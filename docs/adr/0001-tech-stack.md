@@ -24,7 +24,7 @@ One repository, TypeScript throughout.
 | Runtime for tooling | Node.js 24 LTS | 24.x, supported until 2028-04-30 |
 | Language | TypeScript | 6.0.3 |
 | App framework | React with React Router (framework mode, server rendering) | React 19.3.1, React Router 8.5.5 |
-| Build tool | Vite with the Cloudflare plugin | Vite 8.4.5, plugin 2.2.2 |
+| Build tool | Vite with the Cloudflare plugin | Vite 8.4.5, plugin 1.72.3 |
 | Styling | Tailwind CSS | 4.3.5 |
 | Hosting | Cloudflare Workers, deployed with Wrangler | Wrangler 4.176.2 |
 | Database, organiser login, pictures | Supabase, Frankfurt region | supabase-js 2.121.0, CLI 3.7.0 |
@@ -36,6 +36,8 @@ One repository, TypeScript throughout.
 The lockfile is the source of truth for exact versions once the skeleton exists.
 
 **TypeScript 6.0 rather than 7.1:** typescript-eslint 8.77.0 accepts only versions below 6.1. Upgrade when it supports 7.
+
+**Cloudflare plugin 1.x rather than 2.x:** version 2 came out on 2026-12-08 and no longer reads `wrangler.jsonc`. Cloudflare's own starter still uses 1.x, which is still updated. Move to 2.x when the starter does.
 
 **Expected monthly cost**, without the domain:
 
