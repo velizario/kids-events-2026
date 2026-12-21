@@ -29,7 +29,7 @@ From launch: at least 40 upcoming events at any time, and under 30 minutes of ad
 
 ## The first version
 
-1. A scheduled job collects events from 3 to 5 official sources. Complete events are published automatically; incomplete ones are skipped.
+1. A scheduled job collects events from 3 to 5 official sources whose terms are cleared. Events with the required details are published automatically; the rest are skipped.
 2. A parent opens the site on a phone, without an account, and sees this weekend's events.
 3. They filter by day, time of day, child's age, area and price. Results are sorted by start time.
 4. They open an event: short description, address, ages, price, organiser and when it was last checked.
@@ -62,7 +62,9 @@ Parent accounts, any data about children, bookings and payments on our site, man
 
 - An organiser's event is public only after the admin approves it.
 - Cancelling takes effect at once. Other changes wait for approval, and the approved version stays visible.
-- A collected event needs a title, date and time, place, ages and source link. Otherwise it is skipped.
+- A collected event needs a title, date and time, place, source link, and either an age or a clear sign from the source that it is for children. Otherwise it is skipped.
+- An event without an age shows "age not stated". When a parent filters by age, these events are listed separately, below the matches.
+- A source stays switched off until its terms are clear. The owner emails each venue once to ask for permission, including for photos.
 - Collected events are rechecked regularly (**Proposed:** daily). One that disappears from its source is hidden or marked "check with the organiser".
 - The same event from two sources appears once (**Proposed**).
 - Past events leave the list automatically (**Proposed**).
@@ -82,7 +84,7 @@ No data about children is collected. This must be reviewed before registration i
 
 ## Open questions
 
-1. Which 3 to 5 sources come first, and do they publish ages? If most don't, the "skip incomplete" rule leaves the site too empty.
+1. Which sources say yes? Checked 2026-12-21: the puppet theatre, Muzeiko, the opera and the city library look usable, but ages are often missing and Muzeiko's terms say non-commercial use. These four probably fall short of 40 different events, so more sources or early organisers are needed.
 2. Product name and domain.
 3. Hosting and budget (phase 2).
 
