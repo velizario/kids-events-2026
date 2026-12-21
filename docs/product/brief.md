@@ -31,8 +31,8 @@ From launch: at least 40 upcoming events at any time, and under 30 minutes of ad
 
 1. A scheduled job collects events from 3 to 5 official sources whose terms are cleared. Events with the required details are published automatically; the rest are skipped.
 2. A parent opens the site on a phone, without an account, and sees this weekend's events.
-3. They filter by day, time of day, child's age, area and price. Results are sorted by start time.
-4. They open an event: short description, address, ages, price, organiser and when it was last checked.
+3. They filter by day, time of day, child's age, category, area and price. Results are sorted by start time.
+4. They open an event: short description, address, ages, price, organiser and when it was last checked. They can share it, add it to their calendar or open directions.
 5. They follow a link to the organiser or original source to book.
 6. An organiser creates an account and submits an event. The admin approves or rejects it from an email, and the organiser hears the result.
 
@@ -43,8 +43,9 @@ From launch: at least 40 upcoming events at any time, and under 30 minutes of ad
 ## Later
 
 - **First:** registration on our site.
-- **Then:** saved events and reminders, paid promotion (always labelled as paid), cinema, courses and clubs, birthday venues, English, other cities.
-- **Perhaps:** online payments, subscriptions, reviews and ratings, chat, loyalty rewards.
+- **Then:** a weekly email of suitable events, keyword search, organiser pages, a map, saved events and reminders, paid promotion including VIP organiser accounts (always labelled as paid), cinema, courses and clubs, birthday venues, English, other cities.
+- **Perhaps:** online payments with tickets, reviews and ratings, messages between organisers and parents.
+- **Left out:** group chats for events, because they need constant moderation; monthly packages for parents and loyalty points, because they only make sense once tickets are sold here.
 
 ## Out of scope for the first version
 

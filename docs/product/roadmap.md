@@ -13,10 +13,10 @@ Each slice is small and ends with something you can see working. The names are u
 | # | Slice | What someone can do afterwards | Depends on | Tier |
 |---|---|---|---|---|
 | 1 | `weekend-event-list` | A parent opens the site and sees this weekend's events as picture cards, sorted by start time. Uses sample events in the database. | – | 3 |
-| 2 | `event-details` | A parent opens an event, sees all its details and follows a link to the organiser. | 1 | 2 |
+| 2 | `event-details` | A parent opens an event, sees all its details and follows a link to the organiser. They can share it, add it to their calendar or open directions. | 1 | 2 |
 | 3 | `private-preview` | The owner opens the site on their own phone at a private address that search engines can't list. | 2 | 3 |
 | 4 | `collect-first-source` | Real events from one official source appear without anyone typing them. Incomplete ones are skipped, and running it twice creates no duplicates. | 1, 3 | 3 |
-| 5 | `event-filters` | A parent narrows the list by day, time of day, child's age, area and price. Events without an age appear separately, below the matches. | 1 | 2 |
+| 5 | `event-filters` | A parent narrows the list by day, time of day, child's age, category, area and price. Events without an age appear separately, below the matches. | 1 | 2 |
 | 6 | `keep-events-current` | A parent sees when an event was last checked. Changed events are updated and vanished ones are hidden or marked. The owner is told when a source stops working. | 4 | 2 |
 | 7 | `add-more-sources` | A parent sees events from 3 to 5 sources, with the same event shown once. The owner can switch a source off. | 4, 6 | 3 |
 | 8 | `public-launch` | Anyone can find the site and its events through search engines, read the privacy notice and report a wrong listing. Visitors and clicks to organisers are counted without tracking cookies. | 2, 5, 7 | 3 |
@@ -49,6 +49,8 @@ Slice 11 completes the organiser loop. Slice 13 finishes the first version.
 
 ## Later
 
-In this order: `event-registration`, `saved-events`, `event-reminders`, `paid-promotion`, `cinema-events`, `courses-and-clubs`, `birthday-venues`, `english-version`, `more-cities`.
+In this order: `event-registration` (with participant lists, confirmation emails and notices to organisers), `weekly-events-email`, `keyword-search`, `organiser-pages`, `events-map`, `saved-events`, `event-reminders` (then push notifications and a personal calendar), `paid-promotion` (with VIP organiser accounts), `cinema-events`, `courses-and-clubs`, `birthday-venues`, `english-version`, `more-cities`.
 
-Perhaps: `online-payments`, `subscriptions`, `reviews-and-ratings`, `organiser-chat`, `loyalty-rewards`.
+Perhaps: `online-payments` (with electronic tickets and payment history), `reviews-and-ratings`, `organiser-messages`.
+
+Left out: group chats for events, monthly packages for parents, loyalty points. The reasons are in the brief.
