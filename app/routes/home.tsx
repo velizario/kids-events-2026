@@ -1,19 +1,17 @@
-import { env } from "cloudflare:workers";
+import { texts } from "../texts/bg";
 
-import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
-
-export function meta({}: Route.MetaArgs) {
+export function meta() {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: texts.siteName },
+    { name: "description", content: texts.siteDescription },
   ];
 }
 
-export function loader() {
-  return { message: env.VALUE_FROM_CLOUDFLARE };
-}
-
-export default function Home({ loaderData }: Route.ComponentProps) {
-  return <Welcome message={loaderData.message} />;
+export default function Home() {
+  return (
+    <main className="mx-auto max-w-xl p-6">
+      <h1 className="text-3xl font-bold">{texts.siteName}</h1>
+      <p className="mt-2">{texts.comingSoon}</p>
+    </main>
+  );
 }
