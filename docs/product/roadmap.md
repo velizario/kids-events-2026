@@ -17,7 +17,7 @@ Each slice is small and ends with something you can see working. The names are u
 | 3 | `private-preview` | The owner opens the site on their own phone at a private address that search engines can't list. | 2 | 3 |
 | 4 | `collect-first-source` | Real events from one official source appear without anyone typing them. Incomplete ones are skipped, and running it twice creates no duplicates. | 1, 3 | 3 |
 | 5 | `event-filters` | A parent narrows the list by day, time of day, child's age, category, area and price. Events without an age appear separately, below the matches. | 1 | 2 |
-| 6 | `keep-events-current` | A parent sees when an event was last checked. Changed events are updated and vanished ones are hidden or marked. The owner is told when a source stops working. | 4 | 2 |
+| 6 | `keep-events-current` | A parent sees when an event was last checked. Changed events are updated and vanished ones are hidden or marked. The owner is told when a source stops working. | 4 | 3 |
 | 7 | `add-more-sources` | A parent sees events from 3 to 5 sources, with the same event shown once. The owner can switch a source off. | 4, 6 | 3 |
 | 8 | `public-launch` | Anyone can find the site and its events through search engines, read the privacy notice and report a wrong listing. Visitors and clicks to organisers are counted without tracking cookies. | 2, 5, 7 | 3 |
 
