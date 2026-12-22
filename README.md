@@ -76,6 +76,7 @@ npm run verify:browser
 |---|---|
 | `app/routes/` | Pages and endpoints |
 | `app/components/` | Parts of a page |
+| `app/domain/` | Types and rules that need no database, shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `app/lib/` | Shared code; files ending in `.server.ts` stay on the server |
 | `workers/app.ts` | Entry point on Cloudflare Workers |

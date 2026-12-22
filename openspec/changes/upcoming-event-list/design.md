@@ -141,4 +141,4 @@ None. The tables have no fields about organisers or children, and the log holds 
 
 1. The migrations only add things. No existing data needs migrating: there are no tables, and nothing is deployed yet.
 2. Locally: `npx supabase migration up` keeps local data; `npm run db:reset` rebuilds and loads the samples.
-3. **Roll back:** revert the pull request, then run `npm run db:reset` locally. If a deployed database has the migrations by then, add a new migration that drops the function, `event_performances` and then `events`. This deletes stored events, so export them first. The old code works with the tables in place, so the code can be rolled back alone.
+3. **Roll back:** revert the pull request, then run `npm run db:reset` locally. Once the migrations are deployed, the revert must keep the files in `supabase/migrations/`, because `supabase db push` refuses when the database has versions that are missing locally. Add after them a new migration that drops the function, `event_performances` and then `events`. This deletes stored events, so export them first. The old code works with the tables in place, so the code can be rolled back alone.

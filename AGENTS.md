@@ -80,7 +80,7 @@ Business rules: those that decide what is on a page live in database functions (
 - **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database is a local stand-in, so `npm test` needs no Docker, `.env` or network. New tests use `tests/stand-in-database.ts`, which also records what the app asked for and can be made unreachable. Start the app once per file.
 - **Database tests** are in `tests/db/` and run with `npm run verify:db` against local Supabase, not with `npm test`; `npm run verify` must stay usable without Docker. They read and write through `supabase-js` as a visitor or signed-in user, and set up data as administrator with the helpers in `tests/db/database.ts`. They remove their own records and never reset the database.
 - **Browser tests** are in `tests/browser/` and run with `npm run verify:browser` in phone-sized Chromium, not with `npm test` or `npm run verify`. Import `test` from `tests/browser/app-test.ts`: it starts the real app with the stand-in database, so they need no Docker or `.env`, and it fails a test on any browser error. No fixed waits and no automatic retries.
-- Business rules: unit tests without the framework or network.
+- Rules in `app/domain/`: unit tests without the framework or network. Rules in database functions: `tests/db/`.
 - Every permission rule: a test that the wrong user is refused.
 - Main user flows: end-to-end tests, few and stable, as browser tests.
 - Event sources: test against saved sample pages, never live sites.

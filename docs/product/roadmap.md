@@ -16,7 +16,7 @@ Each slice is small and ends with something you can see working. The names are u
 | 2 | `event-details` | A parent opens an event, sees all its details and follows a link to the organiser. They can share it, add it to their calendar or open directions. | 1 | 2 |
 | 3 | `private-preview` | The owner opens the site on their own phone at a private address that search engines can't list. | 2 | 3 |
 | 4 | `collect-first-source` | Real events from one official source appear without anyone typing them. Incomplete ones are skipped, and running it twice creates no duplicates. | 1, 3 | 3 |
-| 5 | `event-filters` | A parent narrows the list by day (weekday or weekend), time of day, child's age, category, area and price. Events without an age appear separately, below the matches. | 1 | 2 |
+| 5 | `event-filters` | A parent narrows the list by day (any day of the week), time of day, child's age, category, area and price. Events without an age appear separately, below the matches. | 1 | 2 |
 | 6 | `submit-event` | The owner or a business fills in one simple form without an account, previews the event and sends it for approval. Spam is kept out. | 1, 3 | 3 |
 | 7 | `approve-event` | The admin approves or rejects an event from an email. Approved events become public and the sender hears the result. | 6 | 3 |
 | 8 | `keep-events-current` | A parent sees when an event was last checked. Changed events are updated and vanished ones are hidden or marked. The owner is told when a source stops working. | 4, 7 | 3 |

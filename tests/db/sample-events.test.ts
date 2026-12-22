@@ -30,8 +30,12 @@ type Facts = {
 const sample = "id::text like '5eed0000-%'";
 const sampleChild = "event_id::text like '5eed0000-%'";
 const unrelated = "00000000-0000-4000-8000-000000000401";
+// What the second run has to undo: a sample that the file no longer has, and a
+// sample whose dates have passed.
+const dropped = "5eed0000-0000-4000-8000-000000009999";
+const passed = "5eed0000-0000-4000-8000-000000000001";
 
-// Runs the file twice and reads the outcome, then fails on purpose: the facts
+// Runs the file twice, with stale samples in between, and reads the outcome, then fails on purpose: the facts
 // leave in the error message, and nothing stays in the database.
 async function runSeedAndUndo(): Promise<Facts> {
   const seed = readFileSync(
@@ -63,6 +67,12 @@ async function runSeedAndUndo(): Promise<Facts> {
 
     execute seed;
     counts_after_one_run := ${counts};
+    insert into public.events (id, title, category, is_published)
+      values ('${dropped}', 'Тест', 'other', true);
+    update public.event_performances
+      set starts_at = starts_at - interval '1 year',
+        ends_at = ends_at - interval '1 year'
+      where event_id = '${passed}';
     execute seed;
 
     set local role anon;
@@ -174,12 +184,25 @@ describe("sample events", () => {
     );
   });
 
-  test("start at sensible Sofia times", () => {
-    for (const { sofia_time } of facts.performances) {
-      expect(sofia_time >= "09:00" && sofia_time <= "20:00", sofia_time).toBe(
-        true,
-      );
-    }
+  // The exact times, so that a fixed offset can't pass in summer or in winter.
+  test("start at the Sofia times that the file states", () => {
+    const stated = [
+      "09:30",
+      "10:00",
+      "10:30",
+      "11:00",
+      "11:30",
+      "12:00",
+      "14:00",
+      "16:00",
+      "17:00",
+      "17:30",
+      "17:45",
+      "18:00",
+      "19:00",
+    ];
+    const found = new Set(facts.performances.map((p) => p.sofia_time));
+    expect([...found].sort()).toEqual(stated);
   });
 
   test("replace the earlier samples and touch nothing else", () => {
@@ -188,6 +211,10 @@ describe("sample events", () => {
       facts.events.length,
       facts.performances.length,
     ]);
+    expect(facts.events.map((event) => event.id)).not.toContain(dropped);
+    const renewed = facts.performances.filter((p) => p.event_id === passed);
+    expect(renewed.length).toBeGreaterThan(0);
+    expect(renewed.filter((p) => !p.is_ahead)).toEqual([]);
     expect(facts.others_after).toBe(facts.others_before);
   });
 });
