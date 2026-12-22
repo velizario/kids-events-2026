@@ -75,6 +75,17 @@ Rules that decide what is on a page live in database functions like this one, be
 |---|---|---|
 | Supabase | HTTPS through `supabase-js` | `supabase/migrations/` |
 
+## Checks on pull requests
+
+| Workflow in `.github/workflows/` | Job | What it runs |
+|---|---|---|
+| `aidd-checks.yml` | `build-and-test` | `npm run verify` |
+| `aidd-checks.yml` | `openspec-validate` | checks the specs and changes |
+| `project-checks.yml` | `database` | starts a new local Supabase, then `npm run verify:db` |
+| `project-checks.yml` | `browser` | installs Chromium, then `npm run verify:browser`; keeps Playwright's traces for 7 days if it fails |
+
+They have read-only access to the repository and need no secrets.
+
 ## Deployment
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
