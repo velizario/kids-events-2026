@@ -3,6 +3,7 @@
   "include": [
     "vite.config.ts",
     "vitest.config.ts",
+    "vitest.db.config.ts",
     "react-router.config.ts",
     "tests/**/*"
   ],

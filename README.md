@@ -37,6 +37,16 @@ npm run verify
 
 This runs lint, type check, tests and build. It needs neither the database nor a `.env` file. Without `.env`, the build warns about missing secrets; that is expected.
 
+The tables and access rules have their own tests, which need the local database:
+
+```sh
+npm run db:start
+npx supabase migration up   # if the database was already there
+npm run verify:db
+```
+
+They add and remove their own records and leave the rest of your local data alone.
+
 ## Where things are
 
 | Path | What it holds |

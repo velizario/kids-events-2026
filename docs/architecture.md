@@ -35,7 +35,9 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | No tables yet; only the `health_check()` function | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The `health_check()` function | this repo |
+
+Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write.
 
 ## Integrations
 

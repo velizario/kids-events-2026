@@ -8,6 +8,7 @@
     "typecheck": "wrangler types && react-router typegen && tsc -b",
     "test": "vitest run",
     "build": "react-router build",
+    "verify:db": "vitest run --config vitest.db.config.ts",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
     "preview": "npm run build && vite preview",
     "deploy": "npm run verify && wrangler deploy",

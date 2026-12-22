@@ -19,10 +19,12 @@ A public website where parents in Sofia find events for children up to 12, on a 
 npm ci                                # install exactly what the lockfile says
 npm run verify                        # VERIFY COMMAND: lint, type check, tests, build
 npm test -- <file>                    # one test file
+npm run verify:db                     # database tests; needs the local database running
 npm run dev                           # run locally, http://localhost:5173
 npm run db:start                      # start the local database (needs Docker)
 npm run db:reset                      # rebuild it from the migrations; deletes local data
 npm run db:stop                       # stop it
+npx supabase migration up             # apply new migrations and keep local data
 openspec validate --all --strict      # check specs and in-progress changes
 ```
 
@@ -70,8 +72,8 @@ TODO: decide where business rules live when the first feature adds some.
 ## Testing rules
 
 - **Tools:** Vitest only, files in `tests/**/*.test.ts`. There is no component-testing or mocking library.
-- **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database address is a closed port (`tests/site.test.ts`) or a local stand-in (`tests/health.test.ts`), so no test needs Docker, `.env` or the network.
-- **Database tests don't exist yet.** Slice 1 (`weekend-event-list`) adds `npm run verify:db`, run against local Supabase. `npm run verify` must stay usable without Docker.
+- **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database address is a closed port (`tests/site.test.ts`) or a local stand-in (`tests/health.test.ts`), so `npm test` needs no Docker, `.env` or network.
+- **Database tests** are in `tests/db/` and run with `npm run verify:db` against local Supabase, not with `npm test`; `npm run verify` must stay usable without Docker. They read and write through `supabase-js` as a visitor or signed-in user, and set up data as administrator with the helpers in `tests/db/database.ts`. They remove their own records and never reset the database.
 - **Browser tests don't exist yet.** Playwright is chosen in the ADR but not installed; slice 2 (`event-details`) adds it.
 - Business rules: unit tests without the framework or network.
 - Every permission rule: a test that the wrong user is refused.
