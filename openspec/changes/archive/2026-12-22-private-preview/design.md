@@ -74,6 +74,7 @@ New `.github/workflows/deploy.yml`:
 - **Jobs:** `verify` runs `npm run verify`; `checks` calls `project-checks.yml`, which gets `workflow_call` as a second way to start and a new job `built-site`; `deploy` needs both.
 - **One at a time:** a `concurrency` group for the workflow, without cancelling. A run in progress finishes. Of several waiting runs only the newest remains, which contains the others.
 - **Rights:** read access to the repository. Only the `deploy` job gets the secrets, and only its one step.
+- **Database ports:** the `database` job reserves them before it starts the database. On this change's pull request, one was already taken, which would also have stopped a deployment.
 - **Actions:** only GitHub's own `checkout` and `setup-node`, as in the other workflows.
 
 `aidd-checks.yml` is managed by AIDD and stays unchanged, so `verify` is repeated here instead of called.
