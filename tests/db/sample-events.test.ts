@@ -12,6 +12,11 @@ type Facts = {
     age_max: number | null;
     price_min: number | null;
     price_max: number | null;
+    description: string | null;
+    venue: string | null;
+    address: string | null;
+    organiser: string | null;
+    organiser_url: string | null;
     is_published: boolean;
   }[];
   performances: {
@@ -182,6 +187,27 @@ describe("sample events", () => {
     expect(new Set(facts.performances.map((p) => p.has_end))).toEqual(
       new Set([true, false]),
     );
+  });
+
+  test("have all, none and some of the details, with made-up links", () => {
+    const details = published().map((event) => [
+      event.description,
+      event.venue,
+      event.address,
+      event.organiser,
+      event.organiser_url,
+    ]);
+    expect(details.some((all) => all.every((one) => one !== null))).toBe(true);
+    expect(details.some((all) => all.every((one) => one === null))).toBe(true);
+    expect(
+      published().some((e) => e.venue !== null && e.address === null),
+    ).toBe(true);
+
+    const links = facts.events.flatMap((e) => e.organiser_url ?? []);
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toMatch(/^https:\/\/example\.org\//);
+    }
   });
 
   // The exact times: a wrong offset on any of the sample days shifts them.
