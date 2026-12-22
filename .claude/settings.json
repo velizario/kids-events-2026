@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "aidd": {
+      "source": {
+        "source": "github",
+        "repo": "velizario/AIDD"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "aidd@aidd": true,
+    "superpowers@aidd": true
+  },
+  "env": {
+    "SUPERPOWERS_DISABLE_TELEMETRY": "1",
+    "OPENSPEC_TELEMETRY": "0"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git checkout -b *)",
+      "Bash(git worktree *)",
+      "Bash(git fetch *)",
+      "Bash(openspec *)",
+      "Bash(npm ci*)",
+      "Bash(npm run *)",
+      "Bash(nvm use*)",
+      "Bash(npm test*)",
+      "Bash(npx vitest *)",
+      "Bash(npx tsc *)",
+      "Bash(npx eslint *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(aws *)",
+      "Bash(curl *)",
+      "Bash(docker *)",
+      "Bash(npm install *)",
+      "Bash(npm uninstall *)",
+      "Bash(npm update *)",
+      "Bash(npx prisma migrate *)",
+      "Bash(npx vercel *)",
+      "Bash(npm run deploy*)",
+      "Bash(npm run db:reset*)",
+      "Bash(npx wrangler deploy*)",
+      "Bash(npx supabase db push*)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push origin main *)",
+      "Bash(git push origin master *)",
+      "Bash(git reset --hard *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(cdk deploy *)",
+      "Bash(kubectl *)",
+      "Read(.env)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(*.p12)",
+      "Read(*.jks)",
+      "Read(**/secrets/**)",
+      "Bash(git push origin dev *)",
+      "Read(.env.local)",
+      "Read(.env.*.local)",
+      "Read(.env.production)",
+      "Read(.env.development)",
+      "Read(.env.test)",
+      "Bash(npm publish*)",
+      "Bash(npx prisma migrate reset*)",
+      "Bash(npx prisma db push*)"
+    ]
+  }
+}

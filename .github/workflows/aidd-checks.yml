@@ -1,0 +1,26 @@
+# AIDD checks for GitHub Actions: Node web app.
+name: AIDD checks
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run verify
+  openspec-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx -y @fission-ai/openspec@2.4.1 validate --all --strict --no-interactive
+      - run: npx -y @fission-ai/openspec@2.4.1 validate --archived --no-interactive
