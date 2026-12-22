@@ -7,15 +7,19 @@ type Answer = { status: number; headers: Headers; body: string };
 type Keeping = "for a year" | "not at all" | "any";
 
 const A_YEAR = /(?:^|[\s,])max-age=31536000(?![0-9])/i;
+const NOT_KEPT = /no-store|no-cache/i;
 const KEPT_AT_ALL = /(?:^|[\s,])(?:(?:s-)?max-?age="?0*[1-9]|immutable)/i;
 
 const DATABASE_UNREACHABLE =
   "The health check: the site can't reach its database";
 
-/** One pass over the site. An empty list means that all is fine. */
+/**
+ * One pass over the site. An empty list means that all is fine. No request goes
+ * on after `until`, a time as in Date.now().
+ */
 export async function checkSite(
   url: string,
-  { requestTimeoutMs = 10_000 } = {},
+  { requestTimeoutMs = 10_000, until = Infinity } = {},
 ): Promise<string[]> {
   if (!URL.canParse(url)) return ["The address isn't a valid web address"];
 
@@ -28,11 +32,16 @@ export async function checkSite(
     keeping: Keeping,
     expected = 200,
   ): Promise<Answer | null> {
+    const timeLeft = until - Date.now();
+    if (timeLeft <= 0) {
+      problems.push(`${kind}: not checked, the time was up`);
+      return null;
+    }
     let answer: Answer;
     try {
       const response = await fetch(new URL(path, url), {
         redirect: "manual",
-        signal: AbortSignal.timeout(requestTimeoutMs),
+        signal: AbortSignal.timeout(Math.min(requestTimeoutMs, timeLeft)),
       });
       answer = {
         status: response.status,
@@ -45,8 +54,7 @@ export async function checkSite(
     }
 
     const { status, headers } = answer;
-    const robots = headers.get("x-robots-tag") ?? "";
-    if (!robots.includes("noindex") || !robots.includes("nofollow")) {
+    if (headers.get("x-robots-tag") !== "noindex, nofollow") {
       problems.push(`${kind}: search engines may list it`);
     }
     if (headers.get("referrer-policy") !== "same-origin") {
@@ -63,7 +71,10 @@ export async function checkSite(
       return null;
     }
     const cacheControl = headers.get("cache-control") ?? "";
-    if (keeping === "for a year" && !A_YEAR.test(cacheControl)) {
+    if (
+      keeping === "for a year" &&
+      (!A_YEAR.test(cacheControl) || NOT_KEPT.test(cacheControl))
+    ) {
       problems.push(`${kind}: browsers can't keep it for a year`);
     }
     if (keeping === "not at all" && KEPT_AT_ALL.test(cacheControl)) {
@@ -106,6 +117,7 @@ export async function checkSite(
 /**
  * Repeats the check, because a new address can take a moment to work, until
  * nothing is wrong or the time has passed. Returns what the last pass found.
+ * A pass that has begun by then gets the time of one more request to finish.
  */
 export async function checkSiteUntilFine(
   url: string,
@@ -117,8 +129,14 @@ export async function checkSiteUntilFine(
 ): Promise<string[]> {
   const end = Date.now() + forMs;
   for (;;) {
-    const problems = await checkSite(url, { requestTimeoutMs });
-    if (problems.length === 0 || Date.now() >= end) return problems;
-    await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    const problems = await checkSite(url, {
+      requestTimeoutMs,
+      until: end + requestTimeoutMs,
+    });
+    if (problems.length === 0) return problems;
+    // One more, because a timer can end a millisecond early.
+    const pause = Math.min(pauseMs, end - Date.now() + 1);
+    if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
+    if (Date.now() >= end) return problems;
   }
 }

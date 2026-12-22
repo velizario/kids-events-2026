@@ -28,7 +28,7 @@ async function expectWholeNotice(page: Page) {
   expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(320);
 }
 
-test("the notice fits a narrow phone on the list and on an event page", async ({
+test("the notice fits a narrow phone on every kind of page", async ({
   page,
   app,
 }) => {
@@ -47,6 +47,9 @@ test("the notice fits a narrow phone on the list and on an event page", async ({
   await expectWholeNotice(page);
 
   await page.reload();
+  await expectWholeNotice(page);
+
+  expect((await page.goto("/no-such-page"))?.status()).toBe(404);
   await expectWholeNotice(page);
 });
 

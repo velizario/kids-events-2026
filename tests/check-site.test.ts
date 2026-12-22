@@ -43,16 +43,23 @@ function workingSite(): Record<string, Answer> {
 let answers: Record<string, Answer>;
 /** While set, nothing is answered. */
 let silent: boolean;
+/** How long each answer takes. */
+let delayMs: number;
+/** What was asked for. */
+let requested: string[];
 let siteUrl: string;
 
 const server = createServer((request, response: ServerResponse) => {
+  requested.push(request.url ?? "");
   if (silent) return;
   const {
     status = 200,
     headers = PROTECTED,
     body = "",
   } = answers[request.url ?? ""] ?? { status: 404 };
-  response.writeHead(status, headers).end(body);
+  const answer = () => response.writeHead(status, headers).end(body);
+  if (delayMs > 0) setTimeout(answer, delayMs);
+  else answer();
 });
 
 beforeAll(async () => {
@@ -69,6 +76,8 @@ afterAll(() => {
 beforeEach(() => {
   answers = workingSite();
   silent = false;
+  delayMs = 0;
+  requested = [];
 });
 
 function expectNoAddress(problems: string[], address: string) {
@@ -122,6 +131,27 @@ test.each([
   ]);
 });
 
+test("a health check that is fine except for its database is reported", async () => {
+  answers["/health"] = { body: '{"site":"ok","database":"unavailable"}' };
+
+  expect(await problemsOfSite()).toEqual([
+    "The health check: the site can't reach its database",
+  ]);
+});
+
+test.each([
+  "noindex",
+  "nofollow",
+  "googlebot: noindex, nofollow",
+  "noindex, nofollow, unavailable_after: 2099-01-01",
+])("the rule %j for search engines isn't enough", async (rule) => {
+  answers[EVENT] = { headers: { ...PROTECTED, "X-Robots-Tag": rule } };
+
+  expect(await problemsOfSite()).toEqual([
+    "The event page: search engines may list it",
+  ]);
+});
+
 test("a missing referrer rule is reported", async () => {
   answers[EVENT] = {
     headers: { "X-Robots-Tag": PROTECTED["X-Robots-Tag"] },
@@ -162,6 +192,22 @@ test.each([
     `${kind}: browsers can't keep it for a year`,
   ]);
 });
+
+test.each(["no-store", "no-cache", "No-Cache"])(
+  "a script file with a year and %s is reported",
+  async (rule) => {
+    answers[SCRIPT] = {
+      headers: {
+        ...PROTECTED,
+        "Cache-Control": `public, max-age=31536000, ${rule}`,
+      },
+    };
+
+    expect(await problemsOfSite()).toEqual([
+      "A script file: browsers can't keep it for a year",
+    ]);
+  },
+);
 
 test("a page that browsers may keep is reported", async () => {
   answers["/"] = { headers: KEPT, body: HOME_HTML };
@@ -236,4 +282,43 @@ test("a site that stays broken is reported after the time has passed", async () 
 
   expect(Date.now() - started).toBeGreaterThanOrEqual(200);
   expect(problems).toEqual(["An unknown address: answered 200, not 404"]);
+});
+
+test("a site that never answers is given up soon after the time", async () => {
+  silent = true;
+  const started = Date.now();
+
+  const problems = await checkSiteUntilFine(siteUrl, {
+    forMs: 200,
+    pauseMs: 50,
+    requestTimeoutMs: 400,
+  });
+
+  // The time and one request, not one for each kind of answer.
+  expect(Date.now() - started).toBeLessThan(900);
+  expect(problems).toContain("The health check: no answer");
+  expect(problems).toContain("The icon: not checked, the time was up");
+  expectNoAddress(problems, siteUrl);
+});
+
+test("no new check starts after the time", async () => {
+  answers[UNKNOWN] = {};
+  const started = Date.now();
+
+  const problems = await checkSiteUntilFine(siteUrl, {
+    forMs: 200,
+    pauseMs: 2_000,
+  });
+
+  expect(Date.now() - started).toBeLessThan(1_000);
+  expect(requested.filter((path) => path === "/health")).toHaveLength(1);
+  expect(problems).toEqual(["An unknown address: answered 200, not 404"]);
+});
+
+test("a check that has started in time may finish after it", async () => {
+  delayMs = 60;
+
+  expect(
+    await checkSiteUntilFine(siteUrl, { forMs: 100, requestTimeoutMs: 5_000 }),
+  ).toEqual([]);
 });

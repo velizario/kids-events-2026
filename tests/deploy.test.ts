@@ -50,7 +50,14 @@ test("the Worker's name and host come from the address", () => {
 test.each([
   ["one slash at the end", `https://${HOST}/`],
   ["exactly 16 random characters", "https://a-0123456789abcdef.b.workers.dev"],
-  ["a name of 63 characters", `https://${"a".repeat(63)}.b.workers.dev`],
+  [
+    "a name of 63 characters",
+    `https://${"a".repeat(47)}0123456789abcdef.b.workers.dev`,
+  ],
+  [
+    "6 different ones among the random characters",
+    "https://kids-0123450000000000.b.workers.dev",
+  ],
 ])("an address with %s is accepted", (_, address) => {
   expect(problemsWith({ PREVIEW_URL: address })).toEqual([]);
 });
@@ -75,7 +82,18 @@ test.each([
   ["on a domain that only looks right", `https://${HOST}.example.com`],
   ["without an account", `https://${NAME}.workers.dev`],
   ["with one part too many", `https://www.${HOST}`],
-  ["with a name of 64 characters", `https://${"a".repeat(64)}.b.workers.dev`],
+  [
+    "with a name of 64 characters",
+    `https://${"a".repeat(48)}0123456789abcdef.b.workers.dev`,
+  ],
+  [
+    "that ends in the same character 16 times",
+    "https://kids-0000000000000000.example-account.workers.dev",
+  ],
+  [
+    "with 5 different ones among the random characters",
+    "https://kids-abcdef0123400000000000.example-account.workers.dev",
+  ],
   ["starting with a dash", `https://-${HOST}`],
   ["with capital letters", `https://${HOST.toUpperCase()}`],
   ["with an underscore", `https://kids_${HOST}`],
@@ -209,16 +227,40 @@ const PUBLISHING = "deploy --config";
 const BUILT_FILE = "build/server/wrangler.json";
 const BUILT = { name: "kids-events", main: "index.js", workers_dev: false };
 
+const DATABASE_FILES = [
+  "supabase/config.jsonc",
+  "supabase/migrations/1_first.sql",
+  "supabase/seed.sql",
+];
+
 let root: string;
+
+/** While set, removing a matching path fails. */
+let unremovable: RegExp | undefined;
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const original = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...original,
+    rm: async (...args: Parameters<typeof original.rm>) => {
+      if (unremovable?.test(String(args[0]))) throw new Error("It's in use");
+      return original.rm(...args);
+    },
+  };
+});
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "deploy-test-"));
   mkdirSync(join(root, "build/server"), { recursive: true });
   writeFileSync(join(root, BUILT_FILE), JSON.stringify(BUILT));
+  mkdirSync(join(root, "supabase/migrations"), { recursive: true });
+  for (const file of [...DATABASE_FILES, ".env", "supabase/.env.local"]) {
+    writeFileSync(join(root, file), "made up");
+  }
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  unremovable = undefined;
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -231,11 +273,18 @@ type Played = {
 
 /** Runs a deployment and collects all it did. */
 async function play({ env = {}, answers = {}, check = () => [] }: Played = {}) {
-  const commands: (Command & { line: string })[] = [];
+  // With the files that were in the command's folder.
+  const commands: (Command & { line: string; files: string[] })[] = [];
   const checked: string[] = [];
   const printed: string[] = [];
   /** The files that exist only while the site is published. */
-  let published = { file: "", folder: "", configuration: {}, secrets: {} };
+  let published = {
+    file: "",
+    folder: "",
+    configuration: {},
+    secrets: {},
+    envFile: "not read",
+  };
   let secretsMode = 0;
 
   const exitCode = await deploy({
@@ -248,7 +297,11 @@ async function play({ env = {}, answers = {}, check = () => [] }: Played = {}) {
     },
     run: async (command) => {
       const line = command.args.slice(1).join(" ");
-      commands.push({ ...command, line });
+      const files = readdirSync(command.cwd, { recursive: true })
+        .map((file) => String(file).replaceAll("\\", "/"))
+        .filter((file) => statSync(join(command.cwd, file)).isFile())
+        .sort();
+      commands.push({ ...command, line, files });
       if (line.startsWith(PUBLISHING)) {
         const [, , , configuration, , file] = command.args;
         published = {
@@ -256,6 +309,7 @@ async function play({ env = {}, answers = {}, check = () => [] }: Played = {}) {
           folder: dirname(configuration),
           configuration: JSON.parse(readFileSync(configuration, "utf8")),
           secrets: JSON.parse(readFileSync(file, "utf8")),
+          envFile: readFileSync(command.args.at(-1)!, "utf8"),
         };
         secretsMode = statSync(file).mode & 0o777;
       }
@@ -307,12 +361,14 @@ test("database changes, samples, site and check follow in this order", async () 
       join(root, "build/server/wrangler.published.json"),
       "--secrets-file",
       published.file,
+      "--env-file",
+      join(dirname(published.file), "empty.env"),
     ],
   ]);
   expect(checked).toEqual([`https://${HOST}`]);
 });
 
-test("the tools are the installed ones and run in the repository", async () => {
+test("the tools are the installed ones", async () => {
   const { commands } = await play();
 
   const tools = commands.map(({ args }) => args[0].replaceAll("\\", "/"));
@@ -320,7 +376,24 @@ test("the tools are the installed ones and run in the repository", async () => {
   expect(tools[1]).toBe(tools[0]);
   expect(tools[2]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
   expect(tools.every((tool) => existsSync(tool))).toBe(true);
-  expect(commands.map(({ cwd }) => cwd)).toEqual([root, root, root]);
+});
+
+// Both tools read `.env` files, which could change the project or the name.
+test("the database tool works on a copy without .env files", async () => {
+  const { commands } = await play();
+
+  for (const { cwd, files } of commands.slice(0, 2)) {
+    expect(files).toEqual(DATABASE_FILES);
+    expect(existsSync(cwd)).toBe(false);
+  }
+});
+
+test("Wrangler gets an empty file instead of the .env files", async () => {
+  const { commands, published } = await play();
+
+  expect(commands[2].cwd).toBe(root);
+  expect(commands[2].args.at(-2)).toBe("--env-file");
+  expect(published.envFile).toBe("");
 });
 
 test("each tool gets only the secrets that it needs", async () => {
@@ -458,6 +531,31 @@ test.each([
   expectNothingLeft(result);
 });
 
+test.each([
+  ["secrets", /deployment-/, "wrangler.published.json"],
+  ["configuration", /published/, "secrets.json"],
+])(
+  "when the %s can't be removed, it fails and the other is still removed",
+  async (_, path, other) => {
+    unremovable = path;
+
+    const { exitCode, log, published } = await play({
+      answers: {
+        [PUBLISHING]: () => ({ exitCode: 0, output: "Uploaded" }),
+      },
+    });
+    const left = [
+      ...readdirSync(join(root, "build/server")),
+      ...(existsSync(published.file) ? ["secrets.json"] : []),
+    ];
+
+    expect(exitCode).toBe(1);
+    expect(log).toContain("Uploaded");
+    expect(log).toContain("It's in use");
+    expect(left).not.toContain(other);
+  },
+);
+
 test("what the check finds is listed, and that the site has changed", async () => {
   const { exitCode, log } = await play({
     check: () => [
@@ -589,6 +687,16 @@ test("a secret isn't torn apart by a warning in the middle of it", async () => {
   expect(output).toContain("a warning");
 });
 
+test("a command that is ended by a signal has failed", async () => {
+  const { exitCode } = await runCommand({
+    args: ["-e", 'process.kill(process.pid, "SIGKILL")'],
+    env: {},
+    cwd: root,
+  });
+
+  expect(exitCode).not.toBe(0);
+});
+
 test("a command that can't start is an error", async () => {
   await expect(
     runCommand({ args: ["-e", ""], env: {}, cwd: join(root, "missing") }),
@@ -611,6 +719,36 @@ test("the script itself starts, and fails without settings", () => {
   for (const name of Object.keys(SETTINGS)) {
     expect(stdout).toContain(`${name} isn't set`);
   }
+});
+
+// Node.js 24.0 and 24.1 don't have `import.meta.main`.
+test("the script also starts where import.meta.main is unknown", () => {
+  const hook = `
+    import { registerHooks } from "node:module";
+    registerHooks({
+      load(url, context, next) {
+        const result = next(url, context);
+        if (!url.endsWith("/scripts/deploy.ts")) return result;
+        const source = String(result.source);
+        return { ...result, source: source.replaceAll("import.meta.main", "undefined") };
+      },
+    });`;
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !(name in SETTINGS)),
+  );
+
+  const { status, stdout } = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(hook)}`,
+      "scripts/deploy.ts",
+    ],
+    { env, encoding: "utf8" },
+  );
+
+  expect(status).toBe(1);
+  expect(stdout).toContain("PREVIEW_URL isn't set");
 });
 
 // The workflows are read as text, because no YAML library is installed. These
@@ -690,6 +828,7 @@ test("nothing is deployed unless every check of main has passed", () => {
   expect(job("deploy.yml", "verify")).toEqual([
     ONLY_MAIN,
     "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
     "    steps:",
     ...INSTALL,
     "      - run: npm run verify",
@@ -713,9 +852,17 @@ test("nothing is deployed unless every check of main has passed", () => {
 test("the checks that the deployment calls can't be skipped", () => {
   const lines = workflow("project-checks.yml");
 
+  // `defaults`, for example, could replace the shell that runs every command.
+  expect(keysAt(lines, 0)).toEqual(["name", "on", "permissions", "jobs"]);
   expect(under(lines, "on")).toEqual(["  pull_request:", "  workflow_call:"]);
   // A step or job that is allowed to fail counts as passed.
   expect(lines.join("\n")).not.toContain("continue-on-error");
+  // The one condition is for keeping the traces of a failed run.
+  const upload = lines.indexOf("      - uses: actions/upload-artifact@v4");
+  expect(lines.filter((line) => /\bif["']?\s*:/.test(line))).toEqual([
+    "        if: failure()",
+  ]);
+  expect(lines[upload + 1]).toBe("        if: failure()");
   expect(keysAt(under(lines, "jobs"), 2)).toEqual([
     "database",
     "browser",
@@ -728,8 +875,8 @@ test("the checks that the deployment calls can't be skipped", () => {
   ] as const) {
     const steps = job("project-checks.yml", name);
     expect(steps).toContain(`      - run: npm run ${command}`);
-    // A skipped job counts as passed.
-    expect(keysAt(steps, 4)).not.toContain("if");
+    // A skipped job counts as passed, so no `if`.
+    expect(keysAt(steps, 4)).toEqual(["runs-on", "timeout-minutes", "steps"]);
   }
   expect(job("project-checks.yml", "built-site")).toEqual([
     "    runs-on: ubuntu-latest",

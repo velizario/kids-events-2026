@@ -1,9 +1,10 @@
 // Puts the site and its database changes online, for the pipeline only:
 // `node scripts/deploy.ts`, after `npm run build`. Stops at the first failure.
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
@@ -101,14 +102,29 @@ export async function deploy({
   // Neither tool sends usage reports.
   commonEnv.DO_NOT_TRACK = "1";
 
+  /** Runs a command, shows its output and says whether it worked. */
+  const works = async (command: Command) => {
+    const { exitCode, output } = await run(command);
+    if (output) say(output);
+    return exitCode === 0;
+  };
+
+  // The tool reads `.env` files in the repository and has no switch against
+  // it. They could bring back settings, so it works on a copy without them.
   const supabase = (...args: string[]) =>
-    run({
-      args: [SUPABASE, ...args],
-      env: {
-        ...commonEnv,
-        SUPABASE_ACCESS_TOKEN: settings.SUPABASE_ACCESS_TOKEN,
-      },
-      cwd: root,
+    withFolder("database-", async (folder) => {
+      await cp(join(root, "supabase"), join(folder, "supabase"), {
+        recursive: true,
+        filter: (path) => !basename(path).startsWith("."),
+      });
+      return works({
+        args: [SUPABASE, ...args],
+        env: {
+          ...commonEnv,
+          SUPABASE_ACCESS_TOKEN: settings.SUPABASE_ACCESS_TOKEN,
+        },
+        cwd: folder,
+      });
     });
   const remote = `--remote=${settings.SUPABASE_PROJECT_REF}`;
 
@@ -130,7 +146,7 @@ export async function deploy({
       name: "publishing the site",
       start: () =>
         publish(built, settings, root, (args) =>
-          run({
+          works({
             args: [WRANGLER, ...args],
             env: {
               ...commonEnv,
@@ -150,9 +166,7 @@ export async function deploy({
     say(`Now: ${name}`);
     let failed: boolean;
     try {
-      const { exitCode, output } = await start();
-      if (output) say(output);
-      failed = exitCode !== 0;
+      failed = !(await start());
     } catch (error) {
       say(messageOf(error));
       failed = true;
@@ -186,36 +200,55 @@ async function publish(
   built: Record<string, unknown>,
   settings: Settings,
   root: string,
-  wrangler: (args: string[]) => Promise<CommandResult>,
-): Promise<CommandResult> {
+  wrangler: (args: string[]) => Promise<boolean>,
+): Promise<boolean> {
   // Beside the built one, because the paths in it are relative.
   const configuration = join(root, "build/server/wrangler.published.json");
-  // Only the current user can open a folder that mkdtemp makes.
-  const folder = await mkdtemp(join(tmpdir(), "deployment-"));
   try {
-    const secrets = join(folder, "secrets.json");
-    await writeFile(
-      secrets,
-      JSON.stringify({
-        SUPABASE_URL: `https://${settings.SUPABASE_PROJECT_REF}.supabase.co`,
-        SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
-      }),
-      { mode: 0o600 },
-    );
-    await writeFile(
-      configuration,
-      JSON.stringify(publishedConfiguration(built, settings.name)),
-    );
-    return await wrangler([
-      "deploy",
-      "--config",
-      configuration,
-      "--secrets-file",
-      secrets,
-    ]);
+    return await withFolder("deployment-", async (folder) => {
+      const secrets = join(folder, "secrets.json");
+      await writeFile(
+        secrets,
+        JSON.stringify({
+          SUPABASE_URL: `https://${settings.SUPABASE_PROJECT_REF}.supabase.co`,
+          SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
+        }),
+        { mode: 0o600 },
+      );
+      await writeFile(
+        configuration,
+        JSON.stringify(publishedConfiguration(built, settings.name)),
+      );
+      // Instead of the `.env` files in the repository, which could bring back
+      // settings. It has to exist: Node.js reads this argument too.
+      const noSettings = join(folder, "empty.env");
+      await writeFile(noSettings, "");
+      return wrangler([
+        "deploy",
+        "--config",
+        configuration,
+        "--secrets-file",
+        secrets,
+        "--env-file",
+        noSettings,
+      ]);
+    });
+  } finally {
+    await rm(configuration, { force: true });
+  }
+}
+
+/** Gives a new temporary folder, and removes it afterwards in any case. */
+async function withFolder<T>(
+  prefix: string,
+  work: (folder: string) => Promise<T>,
+): Promise<T> {
+  // Only the current user can open a folder that mkdtemp makes.
+  const folder = await mkdtemp(join(tmpdir(), prefix));
+  try {
+    return await work(folder);
   } finally {
     await rm(folder, { recursive: true, force: true });
-    await rm(configuration, { force: true });
   }
 }
 
@@ -233,7 +266,10 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-if (import.meta.main) {
+// Not `import.meta.main`: Node.js 24.0 and 24.1 don't have it, and the script
+// would then do nothing and report success.
+const started = process.argv[1];
+if (started && realpathSync(started) === fileURLToPath(import.meta.url)) {
   process.exitCode = await deploy({
     env: process.env,
     run: runCommand,

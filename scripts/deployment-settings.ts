@@ -23,7 +23,12 @@ export type Settings = Record<(typeof NAMES)[number], string> & {
 // break or the usual port.
 const ADDRESS =
   /^https:\/\/((?=[a-z0-9-]{16,63}\.)[a-z0-9][a-z0-9-]*\.[a-z0-9-]+\.workers\.dev)\/?$/;
-const RANDOM_END = /[0-9a-f]{16}$/;
+
+/** Chance gives fewer than 6 different ones about 4 times in 100,000. */
+function endsRandomly(name: string): boolean {
+  const end = /[0-9a-f]{16}$/.exec(name)?.[0] ?? "";
+  return new Set(end).size >= 6;
+}
 
 /** The settings, or everything that is wrong with them. */
 export function readSettings(
@@ -40,9 +45,9 @@ export function readSettings(
   const problems = NAMES.flatMap((setting) => {
     const value = values[setting];
     if (value === "") return [`${setting} isn't set`];
-    if (setting === "PREVIEW_URL" && !RANDOM_END.test(name)) {
+    if (setting === "PREVIEW_URL" && !endsRandomly(name)) {
       return [
-        `${setting} must be https://<name>.<account>.workers.dev and nothing more. The name has at most 63 small letters, digits and dashes, and ends in at least 16 random characters (0-9 and a-f)`,
+        `${setting} must be https://<name>.<account>.workers.dev and nothing more. The name has at most 63 small letters, digits and dashes, and ends in at least 16 random characters (0-9 and a-f, at least 6 different ones)`,
       ];
     }
     if (setting === "SUPABASE_PROJECT_REF" && !/^[a-z0-9]{20}$/.test(value)) {

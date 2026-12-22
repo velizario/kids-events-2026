@@ -34,6 +34,11 @@ const event: EventRow = {
 };
 
 beforeAll(async () => {
+  if (existsSync(".dev.vars")) {
+    throw new Error(
+      "Move .dev.vars away first: its values would replace the stand-in database.",
+    );
+  }
   database = await startStandInDatabase();
   database.answerWithRows([{ ...event, day: "2099-01-09" }]);
   database.answerWithEvents([event]);
