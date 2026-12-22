@@ -32,6 +32,7 @@ export async function startApp() {
       logged.length = 0;
       database.calls.length = 0;
       database.answerWithRows([]);
+      database.answerWithEvents([]);
     },
     /** While this is true, Vite may still reload open pages. */
     preparesDependencies: () =>

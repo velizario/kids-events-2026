@@ -73,6 +73,15 @@ function linksOf(html: string): Record<string, string> {
 const titles = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => `Събитие ${from + i}`);
 
+/** What `linksOf` finds on the cards with these numbers. */
+const cardLinks = (from: number, to: number) =>
+  Object.fromEntries(
+    titles(from, to).map((title, i) => [
+      title,
+      `/events/${row(from + i, "2027-01-08").event_id}`,
+    ]),
+  );
+
 test("the first page has 25 cards by day and a link to the rest", async () => {
   database.answerWithRows(rows(30));
   const before = Date.now();
@@ -92,7 +101,10 @@ test("the first page has 25 cards by day and a link to the rest", async () => {
   expect(sections[1]).toMatch(/^Събота, 9 януари/);
   expect(sections[1]).toContain("Събитие 21");
 
-  expect(linksOf(html)).toEqual({ "Още събития": "/?page=2" });
+  expect(linksOf(html)).toEqual({
+    ...cardLinks(1, 25),
+    "Още събития": "/?page=2",
+  });
   expect(html).not.toContain(ALL_SHOWN);
 
   expect(database.calls).toEqual([
@@ -114,7 +126,10 @@ test("the second page has the other cards and a link to the start", async () => 
   expect(status).toBe(200);
   expect(textsOf(html, "h3")).toEqual(titles(26, 30));
   expect(html).toContain(ALL_SHOWN);
-  expect(linksOf(html)).toEqual({ "Към началото на списъка": "/" });
+  expect(linksOf(html)).toEqual({
+    ...cardLinks(26, 30),
+    "Към началото на списъка": "/",
+  });
   expect(database.calls.map((call) => call.body)).toEqual([
     { as_of: expect.any(String), page_size: 26, page_offset: 25 },
   ]);
@@ -140,7 +155,7 @@ test("exactly one page of cards says that these are all", async () => {
 
   expect(textsOf(html, "h3")).toHaveLength(25);
   expect(html).toContain(ALL_SHOWN);
-  expect(linksOf(html)).toEqual({});
+  expect(linksOf(html)).toEqual(cardLinks(1, 25));
 }, 30_000);
 
 test("an empty list says that there are no upcoming events", async () => {
@@ -238,7 +253,10 @@ test("the last allowed page doesn't link to one that isn't allowed", async () =>
 
   expect(status).toBe(200);
   expect(textsOf(html, "h3")).toHaveLength(25);
-  expect(linksOf(html)).toEqual({ "Към началото на списъка": "/" });
+  expect(linksOf(html)).toEqual({
+    ...cardLinks(1, 25),
+    "Към началото на списъка": "/",
+  });
   expect(html).not.toContain(ALL_SHOWN);
 }, 30_000);
 

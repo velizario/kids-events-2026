@@ -31,7 +31,9 @@ Stop the database with `npm run db:stop`. Rebuild it from the migrations with `n
 
 ## What you see
 
-The home page lists the upcoming events by day, soonest first, one card for each event and day: the times, title, ages, area and price. More cards load while you scroll. Without scripts, a link leads to the next page. Cards don't open anything yet.
+The home page lists the upcoming events by day, soonest first, one card for each event and day: the times, title, ages, area and price. More cards load while you scroll. Without scripts, a link leads to the next page.
+
+A card opens the event's own page, with its dates, place, price and description. From there a parent can go to the organiser's site, get directions, add a date to their calendar or share the event.
 
 ## Sample events
 

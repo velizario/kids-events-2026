@@ -1,15 +1,21 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
 import { startApp } from "../app-server";
-import type { CardRow } from "../stand-in-database";
+import type { CardRow, EventRow } from "../stand-in-database";
 
-type App = Awaited<ReturnType<typeof startApp>>;
+export type App = Awaited<ReturnType<typeof startApp>>;
 
 /**
  * Browser tests against the real app with a stand-in database. A test also
  * fails on any error in the browser, such as a page that React can't take over.
  */
-export const test = base.extend<{ noBrowserErrors: void }, { app: App }>({
+export const test = base.extend<
+  { allowedError: string | null; noBrowserErrors: void },
+  { app: App }
+>({
+  // Part of the one message that a test causes on purpose. Never set for all.
+  allowedError: [null, { option: true }],
+
   app: [
     async ({ browser }, provide) => {
       const app = await startApp();
@@ -26,12 +32,14 @@ export const test = base.extend<{ noBrowserErrors: void }, { app: App }>({
   },
 
   noBrowserErrors: [
-    async ({ page }, provide) => {
+    async ({ page, allowedError }, provide) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(String(error)));
       page.on("console", (message) => {
         // The browser reports each failed load itself; some tests cause them.
-        const expected = message.text().startsWith("Failed to load resource");
+        const expected =
+          message.text().startsWith("Failed to load resource") ||
+          (allowedError !== null && message.text().includes(allowedError));
         if (message.type() === "error" && !expected) {
           errors.push(message.text());
         }
@@ -64,16 +72,42 @@ export function cardRows(count: number): CardRow[] {
   });
 }
 
+/** The event behind a card, with only the details that the card has. */
+export function eventRow(card: CardRow): EventRow {
+  return {
+    ...card,
+    description: null,
+    venue: null,
+    address: null,
+    organiser: null,
+    organiser_url: null,
+    last_performance: card.performances.at(-1) ?? null,
+  };
+}
+
 /**
  * Vite reloads open pages when it finds that they need a library it hasn't
  * prepared. So before the tests, one page uses all the code there is.
  */
 async function prepareDependencies(app: App, page: Page) {
-  app.database.answerWithRows(cardRows(26));
+  const rows = cardRows(26);
+  app.database.answerWithRows(rows);
+  app.database.answerWithEvents([eventRow(rows[0])]);
   await page.goto(app.siteUrl);
-  await expect(page.getByRole("link")).toHaveCount(0);
+  // At least 25, because the page may already have loaded the last one.
+  await expect(
+    page.getByRole("article").nth(24),
+    "the list shows its first 25 cards",
+  ).toBeVisible();
+  // Once React has taken over, the list needs no link to its next page.
+  await expect(page.getByRole("link", { name: "Още събития" })).toHaveCount(0);
   await page.evaluate("scrollTo(0, document.body.scrollHeight)");
   await expect(page.getByRole("article")).toHaveCount(26);
+  await expect.poll(app.preparesDependencies).toBe(false);
+  await page.getByRole("link", { name: rows[0].title, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    rows[0].title,
+  );
   await expect.poll(app.preparesDependencies).toBe(false);
   await page.close();
 }

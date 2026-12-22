@@ -1,0 +1,165 @@
+# event-details Specification
+
+## Purpose
+
+Gives each children's event a page of its own, where a parent without an account learns what they need to decide and goes on to the organiser, their calendar or the way there.
+
+## Requirements
+
+### Requirement: Every published event has its own page
+Each published event SHALL have one page at a permanent address, open to visitors and signed-in users alike. The page SHALL keep working after the event's last date. An event that is unpublished or doesn't exist SHALL give the same 404 page to everyone.
+
+#### Scenario: Published event
+- **WHEN** a visitor without an account opens the address of a published event
+- **THEN** the answer has status 200 and shows that event, with its title in the page title
+
+#### Scenario: Unpublished event
+- **WHEN** a visitor or a signed-in user opens the address of an unpublished event
+- **THEN** the answer has status 404 and says nothing about the event
+
+#### Scenario: Unknown event
+- **WHEN** a visitor opens an event address with an ID that no event has
+- **THEN** the answer has status 404
+
+#### Scenario: Invalid address
+- **WHEN** a visitor opens an event address whose ID is not written as an event ID
+- **THEN** the answer has status 404 and the database is not asked
+
+### Requirement: Page says what a parent needs to decide
+The page SHALL show the picture for the event's category, the title, ages, price in euro, place, address, area, description and organiser. Ages and prices SHALL be written as on the event's card. Line breaks in the description SHALL be kept, and nothing in it SHALL be treated as page code.
+
+#### Scenario: Complete event
+- **GIVEN** an event for ages 3 to 7, for 8 euro, at "Примерен куклен театър", ул. „Примерна“ 1, Център, with a description and an organiser
+- **WHEN** a visitor opens its page
+- **THEN** the page shows all of these, with "3–7 г." and "8 €"
+
+#### Scenario: Description that contains page code
+- **GIVEN** a description containing `<script>`
+- **WHEN** a visitor opens the event's page
+- **THEN** it is shown as text and nothing runs
+
+### Requirement: Missing details are named on the page
+When an event's ages, price, place, address, area, description or organiser are not known, the page SHALL say that this detail is not stated. It SHALL NOT fill in a value.
+
+#### Scenario: Nothing but title and time
+- **GIVEN** an event with only a title, a category and a start time
+- **WHEN** a visitor opens its page
+- **THEN** each of the seven details is named as not stated
+- **AND** there is no link to an organiser and no link to directions
+
+### Requirement: Page shows all remaining dates
+The page SHALL show every performance that hasn't ended, grouped by Sofia day, earliest first, with the weekday, date and 24-hour Sofia time, and the end time when it is known. A performance with no known end SHALL count as ended when it starts.
+
+#### Scenario: Several days
+- **GIVEN** an event on Friday at 11:00 and 16:00 and on Saturday at 11:00
+- **WHEN** a visitor opens its page before Friday
+- **THEN** Friday is shown with 11:00 and 16:00, and then Saturday with 11:00
+
+#### Scenario: Some dates have passed
+- **GIVEN** an event that ended on Friday and also takes place on Saturday
+- **WHEN** a visitor opens its page on Saturday before the start
+- **THEN** only Saturday is shown
+
+#### Scenario: Day when the clocks change
+- **GIVEN** an event at 11:00 Sofia time on Sunday 28 March 2027, the day summer time starts
+- **WHEN** a visitor opens its page before that day
+- **THEN** the page shows Sunday, 11:00
+
+### Requirement: Page without remaining dates says so
+When no performance remains, the page SHALL say that there are no upcoming dates and show the last one, if there was any. It SHALL NOT offer to add a date to a calendar.
+
+#### Scenario: Event is over
+- **GIVEN** an event whose only performance ended yesterday
+- **WHEN** a visitor opens its page
+- **THEN** the page says that there are no upcoming dates, and shows yesterday's date as the last one
+
+#### Scenario: Event that never had a date
+- **GIVEN** a published event without performances
+- **WHEN** a visitor opens its page
+- **THEN** the page says that there are no upcoming dates
+
+### Requirement: Parent can go on to the organiser
+When the organiser's link is known, the page SHALL offer it as a clearly visible link that says it leads to the organiser's site. When it is not known, there SHALL be no such link.
+
+#### Scenario: Known link
+- **WHEN** a visitor opens the page of an event with an organiser's link and follows it
+- **THEN** the organiser's page opens
+
+#### Scenario: Unknown link
+- **WHEN** a visitor opens the page of an event without an organiser's link
+- **THEN** there is no link to an organiser
+
+### Requirement: Parent can share an event
+The page SHALL offer to share the event's title and address through the device's own sharing. Where the device has none, it SHALL copy the address and say so. Stopping halfway SHALL NOT be reported as an error.
+
+#### Scenario: Device with sharing
+- **WHEN** a visitor taps the share button on a device that can share
+- **THEN** the device's sharing opens with the event's title and address
+
+#### Scenario: Device without sharing
+- **WHEN** a visitor taps the share button on a device that can't share
+- **THEN** the event's address is copied, and the page says so, also to screen readers
+
+#### Scenario: Visitor changes their mind
+- **WHEN** a visitor closes the device's sharing without choosing anything
+- **THEN** the page shows no error
+
+#### Scenario: Copying fails
+- **WHEN** the address can't be copied
+- **THEN** the page says so
+
+### Requirement: Parent can add a date to their calendar
+Each remaining performance SHALL have a link that gives a standard calendar file with the title, start, place and address when known, and the address of the event's page. The end SHALL be included only when it is known. Adding the same performance again SHALL carry the same identity, so that a calendar can recognise it.
+
+#### Scenario: Known end
+- **GIVEN** a performance from 10:30 to 11:15 Sofia time
+- **WHEN** a visitor follows its calendar link
+- **THEN** the file holds one entry with that start and end, whatever time zone the device is in
+
+#### Scenario: Unknown end
+- **GIVEN** a performance at 10:30 with no end time
+- **WHEN** a visitor follows its calendar link
+- **THEN** the entry has a start and no end or duration
+
+#### Scenario: Text with special characters
+- **GIVEN** a long Bulgarian title with a comma, a semicolon and a line break
+- **WHEN** a visitor follows the calendar link
+- **THEN** the entry's title reads the same as on the page, with the line break kept or shown as a space
+
+#### Scenario: Performance that can't be added
+- **WHEN** a calendar file is requested for an unpublished or unknown event, or for a start that is not among the event's remaining performances
+- **THEN** the answer has status 404
+
+### Requirement: Parent can get directions
+When the address is known, the page SHALL have a link that opens directions to it in a map service. When it is not known, there SHALL be no such link, even if the place is known.
+
+#### Scenario: Known address
+- **WHEN** a visitor follows the directions link
+- **THEN** the map service opens with the event's address in Sofia as the destination
+
+#### Scenario: Only the place is known
+- **GIVEN** an event with a place but no address
+- **WHEN** a visitor opens its page
+- **THEN** the place is shown, the address is named as not stated, and there is no directions link
+
+### Requirement: Page works without scripts
+The server SHALL send the event page complete, with headings and machine-readable times. Without scripts, everything on it SHALL work except sharing, whose button SHALL then not be shown.
+
+#### Scenario: Page without scripts
+- **WHEN** an event page is fetched without running any script
+- **THEN** it has all details, the dates and the links to the organiser, calendar files, directions and event list, and no share button
+
+### Requirement: Failure to load an event is visible
+When an event can't be loaded, or loading takes longer than 3 seconds, its page and its calendar files SHALL answer with status 503 and SHALL NOT say that the event doesn't exist. The failure SHALL be logged with its cause and a request ID, without personal data.
+
+#### Scenario: Database can't be reached
+- **WHEN** a visitor opens an event page or a calendar file while the database can't be reached
+- **THEN** the answer has status 503
+
+#### Scenario: Database never replies
+- **WHEN** a visitor opens an event page and the database never answers
+- **THEN** the error page arrives after about 3 seconds
+
+#### Scenario: Failure is logged
+- **WHEN** loading an event fails
+- **THEN** one structured log entry holds the cause and the request ID

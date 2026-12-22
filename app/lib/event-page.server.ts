@@ -1,4 +1,4 @@
-import { EventsLoadError, fetchEventPage } from "./events.server";
+import { causeOf, fetchEventPage } from "./events.server";
 import { logFailure } from "./log.server";
 import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
 
@@ -15,12 +15,7 @@ export async function loadEventPage(request: Request, page: number, asOf: Date) 
       AbortSignal.timeout(DATABASE_TIMEOUT_MS),
     );
   } catch (error) {
-    logFailure(request, {
-      event: "event_list_failed",
-      code: error instanceof EventsLoadError ? error.code : undefined,
-      reason:
-        (error instanceof Error && error.message) || "unexpected answer",
-    });
+    logFailure(request, { event: "event_list_failed", ...causeOf(error) });
     return null;
   }
 }

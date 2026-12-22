@@ -3,6 +3,9 @@ export const texts = {
   siteDescription: "Събития за деца в София на едно място.",
   upcomingEvents: "Предстоящи събития",
   moreEvents: "Още събития",
+  loadingPage: "Зарежда се…",
+  listOutdated: "Списъкът може да е остарял.",
+  listRefreshed: "Списъкът е обновен.",
   loadingMore: "Зареждат се още събития…",
   loadingMoreFailed: "Не успяхме да заредим още събития.",
   tryAgain: "Опитайте отново",
@@ -18,7 +21,23 @@ export const texts = {
   agesNotStated: "възраст: не е посочена",
   areaNotStated: "район: не е посочен",
   priceNotStated: "цена: не е посочена",
+  venueNotStated: "място: не е посочено",
+  addressNotStated: "адрес: не е посочен",
+  descriptionNotStated: "описание: не е посочено",
   free: "Безплатно",
+  backToList: "Към всички събития",
+  datesHeading: "Дати и часове",
+  practicalHeading: "Място, цена и организатор",
+  descriptionHeading: "Описание",
+  noUpcomingDates: "Няма предстоящи дати.",
+  lastDate: "Последна дата",
+  directions: "Упътване",
+  addToCalendar: "Добавете в календара",
+  city: "София",
+  toOrganiser: "Към сайта на организатора",
+  share: "Споделете събитието",
+  linkCopied: "Връзката е копирана.",
+  linkNotCopied: "Не успяхме да копираме връзката.",
 };
 
 // Written out by hand where possible: the server and every browser must render
@@ -96,7 +115,7 @@ export function formatAges(min: number | null, max: number | null): string {
   if (min === null) {
     return max === null ? texts.agesNotStated : `до ${max} г.`;
   }
-  if (max === null) return `над ${min} г.`;
+  if (max === null) return `от ${min} г.`;
   return min === max ? `${min} г.` : `${min}–${max} г.`;
 }
 
@@ -110,4 +129,13 @@ export function formatPrice(min: number | null, max: number | null): string {
       ? formatNumber(min)
       : `${formatNumber(min)}–${formatNumber(max)}`;
   return `${range} €`;
+}
+
+/** Tells the calendar links of one day apart. */
+export function formatAddToCalendarAt(time: string): string {
+  return `${texts.addToCalendar} за ${time}`;
+}
+
+export function formatOrganiser(name: string | null): string {
+  return `организатор: ${name ?? "не е посочен"}`;
 }

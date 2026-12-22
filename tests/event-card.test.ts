@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { afterAll, describe, expect, test, vi } from "vitest";
 
 import { EventCardView } from "../app/components/event-card";
@@ -37,7 +38,12 @@ const complete: EventCard = {
 
 function render(changes: Partial<EventCard> = {}): string {
   return renderToStaticMarkup(
-    createElement(EventCardView, { card: { ...complete, ...changes } }),
+    // A link needs a router around it.
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(EventCardView, { card: { ...complete, ...changes } }),
+    ),
   );
 }
 
@@ -81,7 +87,7 @@ describe("event card", () => {
   });
 
   test("shows open-ended ages", () => {
-    expect(ages(5, null)).toBe("над 5 г.");
+    expect(ages(5, null)).toBe("от 5 г.");
     expect(ages(null, 6)).toBe("до 6 г.");
   });
 
@@ -151,10 +157,16 @@ describe("event card", () => {
     expect(html.split(emoji)).toHaveLength(2);
   });
 
-  test("is not a link", () => {
+  test("has one link, named by the title, to the event's page", () => {
     const html = render();
 
-    expect(html).toContain("<h3");
-    expect(html).not.toMatch(/<a\b|<button\b|cursor-pointer|hover:/);
+    const links = [...html.matchAll(/<a\b([^>]*)>(.*?)<\/a>/g)];
+    expect(links).toHaveLength(1);
+    const [[link, attributes, name]] = links;
+    expect(name).toBe("Приказка за снежното мече");
+    expect(attributes).toContain('href="/events/1"');
+    expect(attributes).not.toContain("aria-");
+    expect(html.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1]).toBe(link);
+    expect(html).not.toContain("<button");
   });
 });

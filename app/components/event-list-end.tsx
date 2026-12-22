@@ -1,6 +1,5 @@
-import { useSyncExternalStore } from "react";
-
 import type { EventList } from "../domain/event-list";
+import { useScriptsRun } from "../lib/use-scripts-run";
 import { formatAdded, texts } from "../texts/bg";
 
 type Status = EventList["status"];
@@ -58,17 +57,6 @@ export function EventListEnd({
         {addedCount !== null && announcement(status, addedCount)}
       </p>
     </div>
-  );
-}
-
-const neverChanges = () => () => {};
-
-/** False on the server and while React takes over its page, then true. */
-function useScriptsRun(): boolean {
-  return useSyncExternalStore(
-    neverChanges,
-    () => true,
-    () => false,
   );
 }
 

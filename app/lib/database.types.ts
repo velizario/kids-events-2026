@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"created_at": string,"id": string,"is_published": boolean,"price_max": number | null,"price_min": number | null,"title": string
+                    "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"title": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category": string,"created_at"?: string,"id"?: string,"is_published"?: boolean,"price_max"?: number | null,"price_min"?: number | null,"title": string
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category": string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"title": string,"venue"?: string | null
                   }
                   Update: {
-                    "age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category"?: string,"created_at"?: string,"id"?: string,"is_published"?: boolean,"price_max"?: number | null,"price_min"?: number | null,"title"?: string
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"title"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     
@@ -45,7 +45,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "health_check":
+            "event_details":
+{ Args: { "as_of": string,"wanted_id": string }; Returns: {
+              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
+            }[]
+                           },
+"health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "upcoming_event_cards":

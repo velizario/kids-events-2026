@@ -1,23 +1,41 @@
-import { useRef } from "react";
-import { data } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { data, useLocation } from "react-router";
 
 import { EventCardView } from "../components/event-card";
 import { EventListEnd } from "../components/event-list-end";
-import { groupByDay } from "../domain/event-list";
+import { ListRefresh } from "../components/list-refresh";
+import { groupByDay, isOutdated, loadedSoFar } from "../domain/event-list";
 import { parsePageNumber } from "../domain/page-number";
 import { loadEventPage } from "../lib/event-page.server";
+import {
+  listAddress,
+  type OpenedCard,
+  readSavedList,
+  readShownList,
+  rememberShownList,
+  type SavedList,
+  saveList,
+} from "../lib/saved-list";
 import { useEventList } from "../lib/use-event-list";
+import { useListRefresh } from "../lib/use-list-refresh";
 import { formatDay, texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
-export function meta() {
+export { ErrorPage as ErrorBoundary } from "./error-page";
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  // Without a list the error page has its own title.
+  if (!loaderData) return [];
+
   return [
     { title: texts.siteName },
     { name: "description", content: texts.siteDescription },
   ];
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
+export async function loader({
+  request,
+}: Route.LoaderArgs): Promise<SavedList> {
   const page = parsePageNumber(
     new URL(request.url).searchParams.get("page") ?? "1",
   );
@@ -27,18 +45,129 @@ export async function loader({ request }: Route.LoaderArgs) {
   const loaded = await loadEventPage(request, page, asOf);
   if (loaded === null) throw data(null, { status: 503 });
 
-  return { ...loaded, page, asOf: asOf.toISOString() };
+  return {
+    ...loaded,
+    page,
+    firstPage: page,
+    asOf: asOf.toISOString(),
+    openedCard: null,
+  };
+}
+
+const ANSWER_TIMEOUT_MS = 10_000;
+
+type ReturnedList = SavedList & {
+  /**
+   * Set on every list that the browser gets from the server without opening the
+   * page again, also when there was no earlier one.
+   */
+  startAtTop?: true;
+  /** Set on an old list that couldn't be refreshed: when that was. */
+  refreshFailedAt?: number;
+};
+
+/**
+ * Runs when the list is reached from a page of this site, as on going back, and
+ * when the one on the screen is refreshed.
+ */
+export async function clientLoader({
+  request,
+  serverLoader,
+}: Route.ClientLoaderArgs): Promise<ReturnedList> {
+  const address = listAddress(new URL(request.url));
+  const shown = readShownList(address);
+  const old = shown ?? readSavedList(address);
+  if (!shown && old && !isOutdated(old.asOf, new Date())) return old;
+
+  try {
+    return { ...(await answerInTime(serverLoader())), startAtTop: true };
+  } catch (error) {
+    if (!old) throw error;
+    return { ...old, refreshFailedAt: Date.now() };
+  }
+}
+
+async function answerInTime<T>(answer: Promise<T>): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const tooLate = new Promise<never>((_resolve, reject) => {
+    timeout = setTimeout(
+      () => reject(new Error("no answer in time")),
+      ANSWER_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([answer, tooLate]);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function isWeekend(day: string): boolean {
   return new Date(day).getUTCDay() % 6 === 0;
 }
 
+function isSameCard(card: OpenedCard, other: OpenedCard | null): boolean {
+  return card.eventId === other?.eventId && card.day === other.day;
+}
+
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { page, asOf } = loaderData;
-  const { list, addedCount, endRef, tryAgain } = useEventList(loaderData);
+  const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const failed = refreshFailedAt !== undefined;
+  const { refreshing, refresh } = useListRefresh(asOf, startAtTop === true || failed);
+
+  useEffect(() => {
+    if (!startAtTop) return;
+    // `ScrollRestoration` has gone to the old place, which a new list lacks.
+    scrollTo(0, 0);
+    // What had the focus went away with the old list or its notice.
+    if (document.activeElement === document.body) {
+      headingRef.current?.focus({ preventScroll: true });
+    }
+  }, [startAtTop, asOf]);
+
+  return (
+    <main className="mx-auto max-w-xl p-6">
+      <h1 className="text-3xl font-bold">{texts.siteName}</h1>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="mt-4 text-xl font-bold outline-hidden"
+      >
+        {texts.upcomingEvents}
+      </h2>
+      {/* A new list starts afresh, without what the old one was doing. */}
+      <UpcomingEvents key={asOf} loaded={loaderData} />
+      <ListRefresh
+        result={failed ? "failed" : startAtTop ? "refreshed" : null}
+        attempt={refreshFailedAt ?? asOf}
+        refreshing={refreshing}
+        onTryAgain={refresh}
+      />
+    </main>
+  );
+}
+
+/** The cards by day, with what comes after them. */
+function UpcomingEvents({ loaded }: { loaded: SavedList }) {
+  const { firstPage, asOf, openedCard: returnedFrom } = loaded;
+  const { list, addedCount, endRef, tryAgain } = useEventList(loaded);
   const lastCardRef = useRef<HTMLLIElement>(null);
   const { cards, status } = list;
+  const returnedFromRef = useRef<HTMLAnchorElement>(null);
+  const [openedCard, setOpenedCard] = useState<OpenedCard | null>(returnedFrom);
+  const address = listAddress(useLocation());
+
+  useEffect(() => {
+    const shown = { ...loadedSoFar(list), firstPage, asOf, openedCard };
+    saveList(address, shown);
+    return rememberShownList(address, shown);
+  }, [address, list, firstPage, asOf, openedCard]);
+
+  useEffect(() => {
+    // The place itself is restored by `ScrollRestoration`.
+    returnedFromRef.current?.focus({ preventScroll: true });
+  }, []);
 
   function handleTryAgain() {
     // The button is about to disappear. From the last card, a screen reader
@@ -48,10 +177,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-3xl font-bold">{texts.siteName}</h1>
-      <h2 className="mt-4 text-xl font-bold">{texts.upcomingEvents}</h2>
-
+    // What gets the focus must not end up behind the notice.
+    <div className="[&_a]:scroll-mb-40 [&_button]:scroll-mb-40">
       {groupByDay(cards).map(({ day, cards: dayCards }) => (
         <section key={day} aria-labelledby={`day-${day}`} className="mt-6">
           <h2
@@ -68,7 +195,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 ref={card === cards.at(-1) ? lastCardRef : undefined}
                 tabIndex={-1}
               >
-                <EventCardView card={card} />
+                <EventCardView
+                  card={card}
+                  linkRef={
+                    isSameCard(card, returnedFrom) ? returnedFromRef : undefined
+                  }
+                  onOpen={() =>
+                    setOpenedCard({ eventId: card.eventId, day: card.day })
+                  }
+                />
               </li>
             ))}
           </ul>
@@ -80,15 +215,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           status={status}
           cardCount={cards.length}
           addedCount={addedCount}
-          page={page}
+          page={firstPage}
           onTryAgain={handleTryAgain}
         />
       </div>
-      {page > 1 && (
+      {firstPage > 1 && (
         <a href="/" className="mt-4 inline-block py-2 underline">
           {texts.backToListStart}
         </a>
       )}
-    </main>
+    </div>
   );
 }

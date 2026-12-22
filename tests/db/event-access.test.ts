@@ -23,6 +23,16 @@ const list = (ids: string[]) => ids.map((value) => `'${value}'`).join(", ");
 
 const removeTestEvents = `delete from public.events where id in (${list(allEvents)})`;
 
+// Made up, as all test data is.
+const details = {
+  description: "A test description",
+  venue: "Test venue",
+  address: "ul. Testova 1",
+  organiser: "Test organiser",
+  organiser_url: "https://example.org/events",
+};
+const detailColumns = Object.keys(details).join(", ");
+
 async function storedRows() {
   const [rows] = await selectSql(`
     select
@@ -56,6 +66,10 @@ beforeAll(async () => {
       ('${unpublished}', '2090-01-07 12:00+02'),
       ('${bare}', '2090-01-07 13:00+02'),
       ('${deleted}', '2090-01-07 14:00+02')`,
+    // `bare` stays without them.
+    `update public.events set (${detailColumns}) =
+      (${list(Object.values(details))})
+      where id in ('${published}', '${unpublished}')`,
   );
   signedIn = await user.signIn();
 });
@@ -97,6 +111,22 @@ describe("stored records", () => {
         price_min: null,
         price_max: null,
         ends_at: null,
+      },
+    ]);
+  });
+
+  test("an event stored without the five details has them empty", async () => {
+    const rows = await selectSql(
+      `select ${detailColumns} from public.events where id = '${bare}'`,
+    );
+
+    expect(rows).toEqual([
+      {
+        description: null,
+        venue: null,
+        address: null,
+        organiser: null,
+        organiser_url: null,
       },
     ]);
   });
@@ -162,6 +192,39 @@ describe.each([
     expect(performances.data).not.toContainEqual({ event_id: unpublished });
     expect(byId).toMatchObject({ error: null, data: [] });
     expect(performancesById).toMatchObject({ error: null, data: [] });
+  });
+
+  test("reads the five details of a published event", async () => {
+    const event = await client()
+      .from("events")
+      .select(detailColumns)
+      .eq("id", published);
+
+    expect(event.error).toBeNull();
+    expect(event.data).toEqual([details]);
+  });
+
+  test("gets none of the details of an unpublished event", async () => {
+    const event = await client()
+      .from("events")
+      .select(detailColumns)
+      .eq("id", unpublished);
+
+    expect(event).toMatchObject({ error: null, data: [] });
+  });
+
+  test("can't change any of the five details", async () => {
+    const before = await storedRows();
+
+    for (const column of Object.keys(details)) {
+      const { error } = await client()
+        .from("events")
+        .update({ [column]: "https://example.org/changed" })
+        .eq("id", published);
+
+      expect(error?.code, column).toBe("42501");
+    }
+    expect(await storedRows()).toEqual(before);
   });
 
   test("can't add, change or delete events or performances", async () => {

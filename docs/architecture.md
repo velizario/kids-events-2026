@@ -15,6 +15,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 ### Flow 1: show a page
 1. `workers/app.ts` receives the request and passes it to React Router.
 2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/bg.ts`.
+3. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
 
 ### Flow 2: list upcoming events
 1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. A page number that isn't 1 to 400 is a 404, before any database call.
@@ -31,7 +32,31 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 4. Screen readers hear about loading, the number of added events, failure and the end from one live region in `app/components/event-list-end.tsx`.
 5. Without scripts, the link to the next page stays in place of the loading message.
 
-### Flow 4: health check
+### Flow 4: show one event
+1. `GET /events/<id>` is an event's permanent address. The loader in `app/routes/event.tsx` takes the current moment once and calls `loadEventDetails()` in `app/lib/event-details.server.ts`, which reads the event within 3 seconds.
+2. An ID that isn't a lowercase UUID is a 404, before any database call. An unknown and an unpublished event give the same 404: the database returns no row for either.
+3. If the event can't be loaded, `event_details_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
+4. The page groups the remaining dates by Sofia day, or says that there are none and shows the last one. A detail that isn't known is named as not stated. The page's title and description are also its preview when the link is shared.
+5. Links lead to the organiser's site and, if the address is known, to directions in Google Maps. Google learns about a visitor only when they follow that link.
+6. Each remaining date has a plain link to `GET /events/<id>/calendar.ics?start=<moment>` (`app/routes/event-calendar.ts`). It reads the event the same way, and finds the performance whose start is written exactly like that; anything else is a 404, and a failed load a 503. `app/domain/calendar.ts` writes the file: one entry with times in UTC, no end unless it is known, and the same identity each time. No answer of this address is cached.
+7. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
+
+### Flow 5: return to the list
+1. After each change the home page saves its list in the browser's `sessionStorage`, under the list's address: the cards, the page that was opened and the last one loaded, the moment the list was made for, and the card that was opened. `app/lib/saved-list.ts` reads and writes it. The key has a version number, to be raised when the shape of the list or of a card changes.
+2. Going back from an event runs the `clientLoader` of `app/routes/home.tsx`; the first load of a page doesn't. A saved list that is at most one hour old (`isOutdated()` in `app/domain/event-list.ts`) is shown at once, without asking the server, so this also works without a connection, unless the event page was reloaded: the browser then has to ask for the list's code again. Otherwise the server gives a new list, shown from its top (flow 6).
+3. The saved cards are there at the first render, so React Router finds the full height and restores the place. The opened card gets the focus. A load that was running or had failed starts again when the end of the list is near.
+4. The event page's link to the list goes back in the history when the event was opened from the list. Otherwise, and without scripts, it is a normal link to `/`.
+5. If the browser blocks its storage, or what it holds can't be read, the list comes from the server and starts from the top of its first page.
+
+### Flow 6: refresh an old list
+1. A list more than one hour old is loaded again when a parent returns to it. `useListRefresh()` in `app/lib/use-list-refresh.ts` checks its age when the page opens, becomes visible, comes out of the browser's page cache or gets the focus. There is one refresh at a time, and no timer starts one.
+2. A refresh runs the same `clientLoader` as going back from an event. For a list on the screen it always asks the server, for at most 10 seconds. The old cards stay and can be used meanwhile.
+3. A new list replaces the part of the page that is keyed by the list's moment, so a running load of the old one is cancelled. The page goes to its top, and the focus to the list's heading if it was on something that is gone.
+4. If the refresh fails, the loader gives the old list back, marked with the time of the failure. The list on the screen is remembered in memory for this, so it also works when the browser keeps nothing. Cards, place and loading more stay as they were, and a notice at the bottom of the screen offers to try again.
+5. Screen readers hear about the result from a live region in `app/components/list-refresh.tsx`, outside the part that is replaced.
+6. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
+
+### Flow 7: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
@@ -40,16 +65,23 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | Path | Responsibility |
 |---|---|
 | `workers/app.ts` | Entry point on Cloudflare Workers |
-| `app/root.tsx` | Page shell and error page |
+| `app/root.tsx` | Page shell, with the bar that says the next page is loading |
+| `app/routes/error-page.tsx` | Error page, for the shell and for each page |
 | `app/routes.ts`, `app/routes/` | Addresses, pages and endpoints |
 | `app/components/` | Parts of a page that only display what they are given |
 | `app/lib/supabase.server.ts` | Database client with an anonymous visitor's rights, and the time limit for its calls; server only |
 | `app/lib/events.server.ts` | Reads one page of event cards from the database; server only |
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
+| `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
+| `app/lib/use-list-refresh.ts` | Loads an old list again when a parent returns to it |
+| `app/lib/saved-list.ts` | Keeps the list in the browser while an event is open, and remembers the one on the screen |
+| `app/lib/opened-from-list.ts` | Marks an event opened from the list, and tells a plain click from one for a new tab |
+| `app/lib/use-share.ts` | Shares a page through the device's sharing, or copies its address |
+| `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, grouping cards by day, what the list becomes when more cards arrive, checking page numbers and moments from addresses; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 
@@ -57,7 +89,9 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()` and `upcoming_event_cards()` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()`, `upcoming_event_cards()` and `event_details()` | this repo |
+
+Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
 Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write.
 
@@ -67,7 +101,13 @@ Visitors and signed-in users can only read, and only published events and their 
 - Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
 - It returns at most 100 cards a call, and runs with the caller's rights, so unpublished events stay hidden.
 
-Rules that decide what is on a page live in database functions like this one, because only the database can cut the list at an exact number of cards. Rules that need no stored data are plain functions in `app/domain/`.
+`event_details(wanted_id, as_of)` reads one event for its own page. The site uses it through `loadEventDetails()`.
+
+- It returns one row with the event's details, or none for an unknown or unpublished event: it runs with the caller's rights too.
+- `performances` holds those that haven't ended at `as_of`, earliest first, by the same rule as the list; a database test compares the two functions.
+- `last_performance` is the one with the latest start, or null when the event never had a date.
+
+Rules that decide what is on a page live in database functions like these, because only the database can cut the list at an exact number of cards, and the list and the event page must agree on what is still to come. Rules that need no stored data are plain functions in `app/domain/`.
 
 ## Integrations
 

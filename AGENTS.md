@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events will be collected from official sources or submitted by organisers, and an admin approves submissions. Today it has a home page that lists upcoming events, and a health check. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events will be collected from official sources or submitted by organisers, and an admin approves submissions. Today it has a home page that lists upcoming events, a page for each event with a calendar file for each date, and a health check. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 

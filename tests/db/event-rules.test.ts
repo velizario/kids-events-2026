@@ -77,6 +77,26 @@ test.concurrent.each<[string, Record<string, string>, string]>([
     { price_max: "10" },
     "events_price_max_needs_min",
   ],
+  ...["description", "venue", "address", "organiser"].flatMap(
+    (column): [string, Record<string, string>, string][] => [
+      [`an empty ${column}`, { [column]: "''" }, `events_${column}_not_blank`],
+      [
+        `a blank ${column}`,
+        { [column]: "E' \\t\\r\\n'" },
+        `events_${column}_not_blank`,
+      ],
+    ],
+  ),
+  ...[
+    ["that runs a script", "javascript:alert(1)"],
+    ["without http or https", "www.example.org"],
+    ["that is empty", ""],
+    ["with a space in it", "https://example.org/a page"],
+  ].map(([what, url]): [string, Record<string, string>, string] => [
+    `an organiser's link ${what}`,
+    { organiser_url: `'${url}'` },
+    "events_organiser_url_web_address",
+  ]),
 ])("refuses %s", async (_case, values, constraint) => {
   const row = { id: `'${id(++lastRefused)}'`, ...valid, ...values };
 
@@ -131,6 +151,22 @@ test("refuses a second performance for the same event and start", async () => {
     'violates unique constraint "event_performances_one_per_start"',
   );
 });
+
+test.concurrent.each(["http://example.org", "https://example.org/a?b=1#c"])(
+  "accepts the organiser's link %s",
+  async (url) => {
+    const row = {
+      id: `'${id(++lastRefused)}'`,
+      ...valid,
+      organiser_url: `'${url}'`,
+    };
+
+    await expect(
+      runSql(`insert into public.events (${Object.keys(row).join(", ")})
+        values (${Object.values(row).join(", ")})`),
+    ).resolves.toBeUndefined();
+  },
+);
 
 test("accepts values at the edge of the rules", async () => {
   await runSql(
