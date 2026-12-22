@@ -38,6 +38,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 4. The page groups the remaining dates by Sofia day, or says that there are none and shows the last one. A detail that isn't known is named as not stated. The page's title and description are also its preview when the link is shared.
 5. Links lead to the organiser's site and, if the address is known, to directions in Google Maps. Google learns about a visitor only when they follow that link.
 6. Each remaining date has a plain link to `GET /events/<id>/calendar.ics?start=<moment>` (`app/routes/event-calendar.ts`). It reads the event the same way, and finds the performance whose start is written exactly like that; anything else is a 404, and a failed load a 503. `app/domain/calendar.ts` writes the file: one entry with times in UTC, no end unless it is known, and the same identity each time. No answer of this address is cached.
+7. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
 
 ### Flow 5: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
@@ -56,6 +57,8 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
+| `app/lib/use-share.ts` | Shares a page through the device's sharing, or copies its address |
+| `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
 | `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |

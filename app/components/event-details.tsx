@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { EventDetails } from "../domain/event-details";
 import {
   formatAges,
@@ -12,10 +14,13 @@ import { EventPicture } from "./event-picture";
 export function EventDetailsView({
   event,
   asOf,
+  share,
 }: {
   event: EventDetails;
   /** The moment the page was made for, as ISO 8601. */
   asOf: string;
+  /** How to pass the event on, below everything about it. */
+  share: ReactNode;
 }) {
   return (
     <article className="wrap-anywhere">
@@ -58,6 +63,7 @@ export function EventDetailsView({
             <p className="whitespace-pre-line">{event.description}</p>
           )}
         </section>
+        {share}
       </div>
       {event.organiserUrl !== null && (
         <OrganiserLink address={event.organiserUrl} />

@@ -32,6 +32,9 @@ export const texts = {
   addToCalendar: "Добави в календара",
   city: "София",
   toOrganiser: "Към сайта на организатора",
+  share: "Споделете събитието",
+  linkCopied: "Връзката е копирана.",
+  linkNotCopied: "Не успяхме да копираме връзката.",
 };
 
 // Written out by hand where possible: the server and every browser must render

@@ -11,7 +11,8 @@
     "app/components/**/*",
     "app/texts/**/*",
     "app/lib/database.types.ts",
-    "app/lib/events.server.ts"
+    "app/lib/events.server.ts",
+    "app/lib/use-scripts-run.ts"
   ],
   "compilerOptions": {
     "composite": true,

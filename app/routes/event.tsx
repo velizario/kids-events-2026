@@ -1,7 +1,9 @@
 import { data } from "react-router";
 
 import { EventDetailsView } from "../components/event-details";
+import { ShareEvent } from "../components/share-event";
 import { loadEventDetails } from "../lib/event-details.server";
+import { useShare } from "../lib/use-share";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/event";
 
@@ -30,13 +32,21 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export default function Event({ loaderData }: Route.ComponentProps) {
+  const { result, attempt, share } = useShare(loaderData.event.title);
+
   return (
-    // A link that gets the focus must not end up behind the organiser's button.
-    <main className="mx-auto max-w-xl [&_a]:scroll-mb-24">
+    // What gets the focus must not end up behind the organiser's button.
+    <main className="mx-auto max-w-xl [&_a]:scroll-mb-24 [&_button]:scroll-mb-24">
       <a href="/" className="mx-4 my-2 inline-block py-2 underline">
         {texts.backToList}
       </a>
-      <EventDetailsView event={loaderData.event} asOf={loaderData.asOf} />
+      <EventDetailsView
+        event={loaderData.event}
+        asOf={loaderData.asOf}
+        share={
+          <ShareEvent result={result} attempt={attempt} onShare={share} />
+        }
+      />
     </main>
   );
 }
