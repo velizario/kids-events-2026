@@ -612,3 +612,153 @@ test("the script itself starts, and fails without settings", () => {
     expect(stdout).toContain(`${name} isn't set`);
   }
 });
+
+// The workflows are read as text, because no YAML library is installed. These
+// are a workflow's lines without comments and empty lines.
+function workflow(file: string): string[] {
+  return readFileSync(`.github/workflows/${file}`, "utf8")
+    .split("\n")
+    .filter((line) => !/^\s*(#|$)/.test(line));
+}
+
+/** The lines under `key:`, when the key is written at this indent. */
+function under(lines: string[], key: string, indent = 0): string[] {
+  const start = lines.indexOf(`${" ".repeat(indent)}${key}:`);
+  if (start < 0) return [];
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => line.search(/\S/) <= indent);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+const keysAt = (lines: string[], indent: number) =>
+  lines
+    .filter((line) => line.search(/\S/) === indent)
+    .map((line) => line.trim().replace(/:.*/, ""));
+
+const job = (file: string, name: string) =>
+  under(under(workflow(file), "jobs"), name, 2);
+
+const ONLY_MAIN = "    if: github.ref == 'refs/heads/main'";
+const INSTALL = [
+  "      - uses: actions/checkout@v4",
+  "      - uses: actions/setup-node@v4",
+  "        with:",
+  "          node-version: 24",
+  "          cache: npm",
+  "      - run: npm ci --no-audit --no-fund",
+];
+// The one step with secrets: all that the script reads.
+const DEPLOY_STEP = [
+  "      - run: node scripts/deploy.ts",
+  "        env:",
+  ...Object.keys(SETTINGS).map(
+    (name) => `          ${name}: \${{ secrets.${name} }}`,
+  ),
+];
+
+test("a deployment starts only on a push to main or by hand", () => {
+  const lines = workflow("deploy.yml");
+
+  expect(keysAt(lines, 0)).toEqual([
+    "name",
+    "on",
+    "permissions",
+    "concurrency",
+    "jobs",
+  ]);
+  expect(under(lines, "on")).toEqual([
+    "  push:",
+    "    branches: [main]",
+    "  workflow_dispatch:",
+  ]);
+  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+});
+
+test("a running deployment finishes before the next one starts", () => {
+  expect(under(workflow("deploy.yml"), "concurrency")).toEqual([
+    "  group: deploy-${{ github.ref }}",
+    "  cancel-in-progress: false",
+  ]);
+});
+
+test("nothing is deployed unless every check of main has passed", () => {
+  expect(keysAt(under(workflow("deploy.yml"), "jobs"), 2)).toEqual([
+    "verify",
+    "checks",
+    "deploy",
+  ]);
+  expect(job("deploy.yml", "verify")).toEqual([
+    ONLY_MAIN,
+    "    runs-on: ubuntu-latest",
+    "    steps:",
+    ...INSTALL,
+    "      - run: npm run verify",
+  ]);
+  expect(job("deploy.yml", "checks")).toEqual([
+    ONLY_MAIN,
+    "    uses: ./.github/workflows/project-checks.yml",
+  ]);
+  expect(job("deploy.yml", "deploy")).toEqual([
+    ONLY_MAIN,
+    "    needs: [verify, checks]",
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    steps:",
+    ...INSTALL,
+    "      - run: npm run build",
+    ...DEPLOY_STEP,
+  ]);
+});
+
+test("the checks that the deployment calls can't be skipped", () => {
+  const lines = workflow("project-checks.yml");
+
+  expect(under(lines, "on")).toEqual(["  pull_request:", "  workflow_call:"]);
+  // A step or job that is allowed to fail counts as passed.
+  expect(lines.join("\n")).not.toContain("continue-on-error");
+  expect(keysAt(under(lines, "jobs"), 2)).toEqual([
+    "database",
+    "browser",
+    "built-site",
+  ]);
+  for (const [name, command] of [
+    ["database", "verify:db"],
+    ["browser", "verify:browser"],
+    ["built-site", "verify:built"],
+  ] as const) {
+    const steps = job("project-checks.yml", name);
+    expect(steps).toContain(`      - run: npm run ${command}`);
+    // A skipped job counts as passed.
+    expect(keysAt(steps, 4)).not.toContain("if");
+  }
+  expect(job("project-checks.yml", "built-site")).toEqual([
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    steps:",
+    ...INSTALL,
+    "      - run: npm run verify:built",
+  ]);
+});
+
+test("only the deployment's one step gets secrets, and only it deploys", () => {
+  const names = new RegExp(Object.keys(SETTINGS).join("|"), "i");
+  const files = readdirSync(".github/workflows");
+
+  for (const file of files) {
+    if (file === "deploy.yml") continue;
+    const text = workflow(file).join("\n");
+
+    expect(text, file).not.toMatch(names);
+    expect(text, file).not.toMatch(
+      /secrets\s*:\s*inherit|toJSON\(\s*secrets|secrets\s*\[/i,
+    );
+    expect(text, file).not.toMatch(
+      /scripts\/deploy|wrangler\S* deploy|npm run deploy/,
+    );
+  }
+  const rest = workflow("deploy.yml")
+    .join("\n")
+    .replace(DEPLOY_STEP.join("\n"), "");
+  expect(rest).not.toMatch(/secrets/i);
+  expect(rest).not.toMatch(names);
+});
