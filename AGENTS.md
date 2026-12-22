@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events will be collected from official sources or submitted by organisers, and an admin approves submissions. Today it has a home page that lists upcoming events, a page for each event with a calendar file for each date, and a health check. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events will be collected from official sources or submitted by organisers, and an admin approves submissions. Today it has a home page that lists upcoming events, a page for each event with a calendar file for each date, and a health check. Every page says that this is a trial version with made-up events. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 
@@ -21,6 +21,7 @@ npm run verify                        # VERIFY COMMAND: lint, type check, tests,
 npm test -- <file>                    # one test file
 npm run verify:db                     # database tests; needs the local database running
 npm run verify:browser                # browser tests; needs Chromium: npx playwright install chromium
+npm run verify:built                  # builds the site and checks the build; needs neither Docker nor .env
 npm run dev                           # run locally, http://localhost:5173
 npm run db:start                      # start the local database (needs Docker)
 npm run db:reset                      # rebuild it from the migrations; deletes local data
@@ -31,7 +32,7 @@ openspec validate --all --strict      # check specs and in-progress changes
 ```
 
 - Running locally with a database also needs `.env`, copied from `.env.example`. The verify command needs neither.
-- Never run `npm run deploy` unless the user asks for a deployment.
+- No npm command deploys: only the pipeline does, after a merge to `main` (`docs/deployment.md`). Never run `scripts/deploy.ts` or `wrangler deploy` unless the user asks for a deployment.
 
 ## Project layout
 
@@ -42,12 +43,14 @@ app/components/        parts of a page that only display what they are given
 app/lib/               shared code; files ending in .server.ts never reach the browser
 app/domain/            types and rules that need no database, used by server and browser
 app/texts/             interface text in Bulgarian, kept apart from code
-workers/app.ts         entry point on Cloudflare Workers
+workers/app.ts         entry point on Cloudflare Workers; sets the headers of pages and endpoints
+public/_headers        headers of the built files, which don't pass through the Worker
 supabase/migrations/   database changes
-scripts/               helpers behind npm commands
+scripts/               deployment, the check of a built site, helpers behind npm commands
 tests/                 automated tests, *.test.ts; browser tests are tests/browser/*.spec.ts
 docs/product/          brief and roadmap
 docs/architecture.md   how the parts fit together today
+docs/deployment.md     the owner's guide to putting the site online
 docs/adr/              architecture decisions; do not reverse these without a new ADR
 openspec/specs/        how the app behaves today, one capability per area
 openspec/changes/      proposed changes in progress
@@ -72,6 +75,7 @@ Business rules: those that decide what is on a page live in database functions (
 - Keep secrets and database code on the server, in `.server.ts` files. Never give a secret the `VITE_` prefix: Vite puts those in the browser code.
 - Interface text goes in `app/texts/`, not in components.
 - Database changes go through a migration file. Never edit a migration that has been applied elsewhere.
+- A migration must keep the previous version of the site working: a deployment changes the database first, and the old site runs on it until the new one is published.
 - Never log personal data.
 
 ## Testing rules
@@ -80,6 +84,7 @@ Business rules: those that decide what is on a page live in database functions (
 - **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database is a local stand-in, so `npm test` needs no Docker, `.env` or network. New tests use `tests/stand-in-database.ts`, which also records what the app asked for and can be made unreachable. Start the app once per file.
 - **Database tests** are in `tests/db/` and run with `npm run verify:db` against local Supabase, not with `npm test`; `npm run verify` must stay usable without Docker. They read and write through `supabase-js` as a visitor or signed-in user, and set up data as administrator with the helpers in `tests/db/database.ts`. They remove their own records and never reset the database.
 - **Browser tests** are in `tests/browser/` and run with `npm run verify:browser` in phone-sized Chromium, not with `npm test` or `npm run verify`. Import `test` from `tests/browser/app-test.ts`: it starts the real app with the stand-in database, so they need no Docker or `.env`, and it fails a test on any browser error. No fixed waits and no automatic retries.
+- **Tests of the built site** are in `tests/built/` and run with `npm run verify:built`, not with `npm test` or `npm run verify`. Only they see `public/_headers`: the development server ignores it.
 - Rules in `app/domain/`: unit tests without the framework or network. Rules in database functions: `tests/db/`.
 - Every permission rule: a test that the wrong user is refused.
 - Main user flows: end-to-end tests, few and stable, as browser tests.
