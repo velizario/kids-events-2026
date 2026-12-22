@@ -29,7 +29,7 @@ The database SHALL refuse a record that can't be true or that repeats another, w
 - **THEN** it is refused
 
 #### Scenario: Invalid performance
-- **WHEN** a performance is stored that ends at or before its start, or lasts more than 24 hours
+- **WHEN** a performance is stored that has an infinite start, ends at or before its start, or lasts more than 24 hours
 - **THEN** it is refused
 
 #### Scenario: Repeated performance
