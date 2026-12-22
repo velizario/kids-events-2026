@@ -39,6 +39,16 @@ test("an unknown address answers with a 404 page", async () => {
   expect(await response.text()).toContain("Страницата не е намерена");
 }, 30_000);
 
+test("the 404 page has a title and a link to the home page", async () => {
+  const response = await fetch(new URL("/nyama-takava", siteUrl));
+  const html = await response.text();
+
+  expect(html).toContain(
+    "<title>Страницата не е намерена | Детски събития в София</title>",
+  );
+  expect(html).toMatch(/<a [^>]*href="\/"[^>]*>Към началото<\/a>/);
+}, 30_000);
+
 test("the health check reports a database that can't be reached", async () => {
   const response = await fetch(new URL("/health", siteUrl));
 
