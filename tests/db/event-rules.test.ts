@@ -110,6 +110,18 @@ test.concurrent.each([
   ).rejects.toThrow(`violates check constraint "${constraint}"`);
 });
 
+test.concurrent.each(["infinity", "-infinity"])(
+  "refuses a performance that starts at %s",
+  async (start) => {
+    await expect(
+      runSql(`insert into public.event_performances (event_id, starts_at)
+        values ('${accepted}', '${start}')`),
+    ).rejects.toThrow(
+      'violates check constraint "event_performances_start_is_finite"',
+    );
+  },
+);
+
 test("refuses a second performance for the same event and start", async () => {
   // The same moment, written with another offset.
   await expect(

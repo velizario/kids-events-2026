@@ -40,7 +40,7 @@ See `proposal.md` for why, and `specs/` for the behaviour.
 |---|---|---|
 | `id` | uuid | primary key, generated |
 | `event_id` | uuid | required, references `events`, deleted with it |
-| `starts_at` | timestamptz | required, unique per event |
+| `starts_at` | timestamptz | required, not infinite, unique per event |
 | `ends_at` | timestamptz | optional, after the start, at most 24 hours later |
 
 An index on `starts_at` serves the list. `price_min` = `price_max` is a single price, and only `price_min` means "from".
@@ -57,7 +57,7 @@ Row-level security is on for both tables. `anon` and `authenticated` get `select
 
 ### 3. The database builds the cards
 
-A read function, `upcoming_event_cards(as_of, page_size, page_offset)`, returns one row per card: the event's details, its Sofia day, and the performances that remain at `as_of`. It does the grouping, "stays until it ends" and the sorting, with the `bg-x-icu` collation for titles and the ID as a last tie-break. It runs with the caller's rights (`security invoker`), so the row rules still apply, and returns at most 100 rows a call.
+A read function, `upcoming_event_cards(as_of, page_size, page_offset)`, returns one row per card: the event's details, its Sofia day, and the performances that remain at `as_of`. It does the grouping, "stays until it ends" and the sorting, with the `bg-x-icu` collation for titles and the ID as a last tie-break. It runs with the caller's rights (`security invoker`), so the row rules still apply, and returns at most 100 rows a call. Besides "not ended", it asks for a start less than 24 hours before `as_of`. The 24-hour limit of decision 1 makes this change no result, and it lets the index on `starts_at` be used.
 
 A page is counted in cards, and a card is several performances. Only the database can cut the list at exactly 25 cards without reading more than it needs.
 

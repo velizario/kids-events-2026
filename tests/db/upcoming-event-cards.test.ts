@@ -48,6 +48,7 @@ const twoPerformances = id(21);
 const betweenThem = id(22);
 const pastMidnight = id(23);
 const daily = id(24);
+const longest = id(25);
 
 const events: [id: string, title: string][] = [
   [friday, "Test Friday"],
@@ -72,6 +73,7 @@ const events: [id: string, title: string][] = [
   [betweenThem, "Test B between them"],
   [pastMidnight, "Test past midnight"],
   [daily, "Test daily"],
+  [longest, "Test longest"],
 ];
 
 const performances: [id: string, start: string, end?: string][] = [
@@ -119,6 +121,9 @@ const performances: [id: string, start: string, end?: string][] = [
   [betweenThem, "2099-11-07 15:00+02"],
 
   [pastMidnight, "2099-11-20 22:00+02", "2099-11-21 01:00+02"],
+
+  // As long as a performance may be.
+  [longest, "2099-10-05 10:00+03", "2099-10-06 10:00+03"],
 ];
 
 const user = temporaryUser();
@@ -413,6 +418,17 @@ describe("performances", () => {
     expect(afternoon[1].performances).toEqual([
       { starts_at: "2099-11-07T14:00:00Z", ends_at: "2099-11-07T15:00:00Z" },
     ]);
+  });
+
+  test("of the longest allowed length stay until they end", async () => {
+    const justBefore = await cardsOf(
+      [longest],
+      "2099-10-06T09:59:59.999999+03:00",
+    );
+    const atTheEnd = await cardsOf([longest], "2099-10-06T10:00:00+03:00");
+
+    expect(places(justBefore)).toEqual([[longest, "2099-10-05"]]);
+    expect(atTheEnd).toEqual([]);
   });
 
   test("past midnight stay under the day they started", async () => {
