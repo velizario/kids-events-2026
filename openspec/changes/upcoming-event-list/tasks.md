@@ -5,7 +5,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL) and `specs/event-records
 ## 1. Stored events and access rules
 
 - [x] 1.1 Create the tables with their access rules, and the command that tests them (decisions 1, 2 and 7). First add `vitest.db.config.ts`, the `verify:db` script, the `tests/db/` exclusion in `vitest.config.ts`, and `tests/db/event-access.test.ts` covering ER "Event with several performances", "Details not known", "Deleted event", "New event", "Published event", "Unpublished event", "Visitor tries to change events" and "Signed-in user tries to change events". See them fail because the tables are missing, then add the migration with tables, index, rights and row rules, and apply it with `npx supabase migration up`. Update `AGENTS.md` (commands, testing rules), `README.md` (check commands) and `docs/architecture.md` (data). Verify: `npm run verify:db` passes; it fails with a clear message when pointed at a closed port; `npm test` doesn't run the database tests. Commit: `NOKEY: Store events and let visitors read published ones`
-- [ ] 1.2 Refuse invalid records. Add failing tests in `tests/db/event-rules.test.ts` for every case in ER "Invalid event", "Invalid performance" and "Repeated performance", then add the constraints in a new migration. Verify: `npm run verify:db` passes. Commit: `NOKEY: Refuse invalid event records`
+- [x] 1.2 Refuse invalid records. Add failing tests in `tests/db/event-rules.test.ts` for every case in ER "Invalid event", "Invalid performance" and "Repeated performance", then add the constraints in a new migration. Verify: `npm run verify:db` passes. Commit: `NOKEY: Refuse invalid event records`
 
 ## 2. Choosing the cards
 
