@@ -72,7 +72,7 @@ About half an hour, once. `docs/deployment.md` will give each step. Only the own
 
 1. A Supabase project in the **Frankfurt** region. The region can't be changed later.
 2. A Supabase access token limited to that project. No database password is stored.
-3. A Cloudflare API token that may only deploy Workers.
+3. A Cloudflare API token for this one account, made from Cloudflare's template for deploying Workers. The template probably also allows some related services, which we don't use.
 4. The random address, made with a command from the guide.
 5. These values as secrets of the GitHub repository.
 

@@ -21,11 +21,11 @@ The scenarios are in `specs/site-publishing/spec.md`; "decision N" is in `design
 
 ## 4. Documents
 
-- [ ] 4.1 Write `docs/deployment.md` for the owner, who hasn't done this before: each setup step from the proposal with where to click and which rights to give, the command for a random address, the names of the six secrets, starting a deployment by hand, reading a failed one, resuming a paused database, changing the address, going back to the previous version and taking the site offline. Check each step against the current documentation of Cloudflare, Supabase and GitHub. Update `docs/architecture.md` (deployment, checks, components), `README.md` and `AGENTS.md` (commands, the deployment rule, migrations must keep the previous version working). Add the two reminders to `docs/product/roadmap.md`. Verify: each command in the guide that needs no account runs as written, and a search for `npm run deploy` finds only this change's documents. Commit: `NOKEY: Explain how the site gets online`
+- [x] 4.1 Write `docs/deployment.md` for the owner, who hasn't done this before: each setup step from the proposal with where to click and which rights to give, the command for a random address, the names of the six secrets, starting a deployment by hand, reading a failed one, resuming a paused database, changing the address, going back to the previous version and taking the site offline. Check each step against the current documentation of Cloudflare, Supabase and GitHub. Update `docs/architecture.md` (deployment, checks, components), `README.md` and `AGENTS.md` (commands, the deployment rule, migrations must keep the previous version working). Add the two reminders to `docs/product/roadmap.md`. Verify: each command in the guide that needs no account runs as written, and a search for `npm run deploy` finds only this change's documents. Commit: `NOKEY: Explain how the site gets online`
 
 ## 5. Final check
 
-- [ ] 5.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass, `wrangler deploy --dry-run` accepts the configuration that the script writes, and `AGENTS.md` matches the code. Nothing is deployed. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 5.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass, `wrangler deploy --dry-run` accepts the configuration that the script writes, and `AGENTS.md` matches the code. Nothing is deployed. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 

@@ -82,7 +82,7 @@ New `.github/workflows/deploy.yml`:
 |---|---|---|
 | `PREVIEW_URL` | address and name | – |
 | `CLOUDFLARE_ACCOUNT_ID` | publishing | – |
-| `CLOUDFLARE_API_TOKEN` | publishing | Workers in this account only |
+| `CLOUDFLARE_API_TOKEN` | publishing | this account only: Cloudflare's template for deploying Workers, probably with some related services |
 | `SUPABASE_PROJECT_REF` | choosing the project | – |
 | `SUPABASE_ACCESS_TOKEN` | migrations and samples | this project only: read and change the database, read the project and its connection settings |
 | `SUPABASE_PUBLISHABLE_KEY` | the site's database access | an anonymous visitor's |
@@ -99,7 +99,7 @@ None is stored or shown. The samples are made up. Cloudflare and Supabase see vi
 - **[Someone takes the events for real]** → The notice is on every page.
 - **[A bad migration on the online database]** → The database job applies all migrations to an empty database first. The online data can be made again. This must be thought through anew before slice 4 puts real events there.
 - **[Old and new code meet during a deployment]** → Migrations only add. A page opened before a deployment may ask for a script file that is gone; React Router then reloads the page.
-- **[A pull request could change a workflow to read the secrets]** → Only the owner has write access. The tokens are limited to one project and to Workers.
+- **[A pull request could change a workflow to read the secrets]** → Only the owner has write access. The tokens are limited to one Supabase project and one Cloudflare account.
 - **[Publishing works but the check fails]** → The new version is already online. The run is marked as failed, GitHub notifies the owner, and the way back is below.
 - **[Supabase pauses the project]** → See the proposal's assumptions. `/health` and the error page show it.
 - **[The first real run is after the merge]** → Everything except the calls to Cloudflare and Supabase is tested before. If it fails, nothing or only the samples are online, and a fix goes through a new pull request.
