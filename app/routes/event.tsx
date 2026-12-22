@@ -1,10 +1,15 @@
-import { useEffect, useRef } from "react";
-import { data, useLocation, useNavigationType } from "react-router";
+import { useEffect, useRef, type MouseEvent } from "react";
+import {
+  data,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from "react-router";
 
 import { EventDetailsView } from "../components/event-details";
 import { ShareEvent } from "../components/share-event";
 import { loadEventDetails } from "../lib/event-details.server";
-import { isFromList } from "../lib/opened-from-list";
+import { isFromList, opensHere } from "../lib/opened-from-list";
 import { useShare } from "../lib/use-share";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/event";
@@ -39,6 +44,7 @@ export default function Event({ loaderData }: Route.ComponentProps) {
   const { result, attempt, share } = useShare(loaderData.event.title);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const { state } = useLocation();
+  const navigate = useNavigate();
   // The state outlives a reload, but only following the link is a push.
   const justOpened = useNavigationType() === "PUSH" && isFromList(state);
 
@@ -47,10 +53,21 @@ export default function Event({ loaderData }: Route.ComponentProps) {
     if (justOpened) titleRef.current?.focus({ preventScroll: true });
   }, [justOpened]);
 
+  function handleToList(click: MouseEvent) {
+    if (!isFromList(state) || !opensHere(click)) return;
+    // The list right behind this page is still at the parent's place.
+    click.preventDefault();
+    navigate(-1);
+  }
+
   return (
     // What gets the focus must not end up behind the organiser's button.
     <main className="mx-auto max-w-xl [&_a]:scroll-mb-24 [&_button]:scroll-mb-24">
-      <a href="/" className="mx-4 my-2 inline-block py-2 underline">
+      <a
+        href="/"
+        onClick={handleToList}
+        className="mx-4 my-2 inline-block py-2 underline"
+      >
         {texts.backToList}
       </a>
       <EventDetailsView

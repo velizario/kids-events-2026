@@ -40,7 +40,14 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 6. Each remaining date has a plain link to `GET /events/<id>/calendar.ics?start=<moment>` (`app/routes/event-calendar.ts`). It reads the event the same way, and finds the performance whose start is written exactly like that; anything else is a 404, and a failed load a 503. `app/domain/calendar.ts` writes the file: one entry with times in UTC, no end unless it is known, and the same identity each time. No answer of this address is cached.
 7. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
 
-### Flow 5: health check
+### Flow 5: return to the list
+1. After each change the home page saves its list in the browser's `sessionStorage`, under the list's address: the cards, the page that was opened and the last one loaded, the moment the list was made for, and the card that was opened. `app/lib/saved-list.ts` reads and writes it. The key has a version number, to be raised when the shape of the list or of a card changes.
+2. Going back from an event runs the `clientLoader` of `app/routes/home.tsx`; the first load of a page doesn't. A saved list that is at most one hour old (`isOutdated()` in `app/domain/event-list.ts`) is shown at once, without asking the server, so this also works without a connection, unless the event page was reloaded: the browser then has to ask for the list's code again. Otherwise the server gives a new list, shown from its top.
+3. The saved cards are there at the first render, so React Router finds the full height and restores the place. The opened card gets the focus. A load that was running or had failed starts again when the end of the list is near.
+4. The event page's link to the list goes back in the history when the event was opened from the list. Otherwise, and without scripts, it is a normal link to `/`.
+5. If the browser blocks its storage, or what it holds can't be read, the list comes from the server and starts from the top of its first page.
+
+### Flow 6: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
@@ -58,6 +65,8 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
+| `app/lib/saved-list.ts` | Keeps the list in the browser while an event is open |
+| `app/lib/opened-from-list.ts` | Marks an event opened from the list, and tells a plain click from one for a new tab |
 | `app/lib/use-share.ts` | Shares a page through the device's sharing, or copies its address |
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |

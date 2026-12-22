@@ -536,6 +536,9 @@ test("a list that can't be loaded on the way back gives the error page", async (
     response.end("{}");
   });
 
+  // The browser keeps the list, and asks the server only when it has none.
+  await page.evaluate("sessionStorage.clear()");
+
   await page.goBack();
 
   await expect(pageTitle(page)).toHaveText("Нещо се обърка");

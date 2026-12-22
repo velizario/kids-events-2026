@@ -9,7 +9,13 @@ export type App = Awaited<ReturnType<typeof startApp>>;
  * Browser tests against the real app with a stand-in database. A test also
  * fails on any error in the browser, such as a page that React can't take over.
  */
-export const test = base.extend<{ noBrowserErrors: void }, { app: App }>({
+export const test = base.extend<
+  { allowedError: string | null; noBrowserErrors: void },
+  { app: App }
+>({
+  // Part of the one message that a test causes on purpose. Never set for all.
+  allowedError: [null, { option: true }],
+
   app: [
     async ({ browser }, provide) => {
       const app = await startApp();
@@ -26,12 +32,14 @@ export const test = base.extend<{ noBrowserErrors: void }, { app: App }>({
   },
 
   noBrowserErrors: [
-    async ({ page }, provide) => {
+    async ({ page, allowedError }, provide) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(String(error)));
       page.on("console", (message) => {
         // The browser reports each failed load itself; some tests cause them.
-        const expected = message.text().startsWith("Failed to load resource");
+        const expected =
+          message.text().startsWith("Failed to load resource") ||
+          (allowedError !== null && message.text().includes(allowedError));
         if (message.type() === "error" && !expected) {
           errors.push(message.text());
         }

@@ -1,12 +1,21 @@
+import type { Ref } from "react";
 import { Link } from "react-router";
 
 import type { EventCard } from "../domain/event-card";
-import { FROM_LIST } from "../lib/opened-from-list";
+import { FROM_LIST, opensHere } from "../lib/opened-from-list";
 import { formatAges, formatPrice, texts } from "../texts/bg";
 import { EventPicture } from "./event-picture";
 import { EventTimes } from "./event-times";
 
-export function EventCardView({ card }: { card: EventCard }) {
+export function EventCardView({
+  card,
+  linkRef,
+  onOpen,
+}: {
+  card: EventCard;
+  linkRef?: Ref<HTMLAnchorElement>;
+  onOpen?: () => void;
+}) {
   return (
     <article className="relative overflow-hidden rounded-2xl border border-line bg-white outline-action has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2">
       <EventPicture category={card.category} size="h-28 text-6xl" />
@@ -16,6 +25,10 @@ export function EventCardView({ card }: { card: EventCard }) {
           <Link
             to={`/events/${card.eventId}`}
             state={FROM_LIST}
+            ref={linkRef}
+            onClick={(click) => {
+              if (opensHere(click)) onOpen?.();
+            }}
             className="outline-hidden after:absolute after:inset-0"
           >
             {card.title}

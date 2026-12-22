@@ -4,6 +4,8 @@ import type { EventCard } from "../app/domain/event-card";
 import {
   eventListReducer,
   groupByDay,
+  isOutdated,
+  loadedSoFar,
   startEventList,
   type EventList,
   type EventListAction,
@@ -225,6 +227,37 @@ describe("events that don't fit the list", () => {
 
   test.each(cases)("%s changes nothing", (_, list, action) => {
     expect(eventListReducer(list, action)).toBe(list);
+  });
+});
+
+describe("going on from what was loaded so far", () => {
+  const cases: [string, EventList, EventList][] = [
+    ["a list that can load more", opened(3), opened(3)],
+    ["a finished list", opened(3, false), opened(3, false)],
+    ["a list at the last page", opened(MAX_PAGE), opened(MAX_PAGE)],
+    ["a list whose load was running", after(opened(3), started), opened(3)],
+    [
+      "a list whose load failed",
+      after(opened(3), started, failed(4)),
+      opened(3),
+    ],
+  ];
+
+  test.each(cases)("%s comes back with no load running", (_, left, back) => {
+    expect(startEventList(loadedSoFar(left))).toEqual(back);
+  });
+});
+
+describe("a list from 09:00", () => {
+  const asOf = "2026-12-24T09:00:00.000Z";
+
+  test.each([
+    ["is not outdated just before 10:00", "2026-12-24T09:59:59.999Z", false],
+    ["is not outdated at 10:00", "2026-12-24T10:00:00.000Z", false],
+    ["is outdated just after 10:00", "2026-12-24T10:00:00.001Z", true],
+    ["is not outdated on a slow clock", "2026-12-24T08:00:00.000Z", false],
+  ])("%s", (_, now, outdated) => {
+    expect(isOutdated(asOf, new Date(now))).toBe(outdated);
   });
 });
 
