@@ -1,5 +1,6 @@
 import { createLogger, createServer } from "vite";
 
+import { safePort } from "./safe-port";
 import { startStandInDatabase } from "./stand-in-database";
 
 /**
@@ -19,7 +20,7 @@ export async function startApp() {
   };
 
   const server = await createServer({
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: await safePort() },
     customLogger: logger,
   });
   await server.listen();

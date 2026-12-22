@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { checkSite, checkSiteUntilFine } from "../scripts/check-site";
+import { safePort } from "./safe-port";
 
 type Answer = {
   status?: number;
@@ -63,7 +64,10 @@ const server = createServer((request, response: ServerResponse) => {
 });
 
 beforeAll(async () => {
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const freePort = await safePort();
+  await new Promise<void>((resolve) =>
+    server.listen(freePort, "127.0.0.1", resolve),
+  );
   const { port } = server.address() as AddressInfo;
   siteUrl = `http://127.0.0.1:${port}`;
 });
