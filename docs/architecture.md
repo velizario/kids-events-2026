@@ -18,7 +18,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 ### Flow 2: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
-2. It answers 200 if the database replied, otherwise 503.
+2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
 ## Components
 

@@ -70,7 +70,7 @@ TODO: decide where business rules live when the first feature adds some.
 ## Testing rules
 
 - **Tools:** Vitest only, files in `tests/**/*.test.ts`. There is no component-testing or mocking library.
-- **How existing tests work:** `tests/site.test.ts` starts the real app with Vite in Cloudflare's local runtime and checks real HTTP responses. The database address is a closed port, so no test needs Docker, `.env` or the network.
+- **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database address is a closed port (`tests/site.test.ts`) or a local stand-in (`tests/health.test.ts`), so no test needs Docker, `.env` or the network.
 - **Database tests don't exist yet.** Slice 1 (`weekend-event-list`) adds `npm run verify:db`, run against local Supabase. `npm run verify` must stay usable without Docker.
 - **Browser tests don't exist yet.** Playwright is chosen in the ADR but not installed; slice 2 (`event-details`) adds it.
 - Business rules: unit tests without the framework or network.
