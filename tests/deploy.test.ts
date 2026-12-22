@@ -878,6 +878,16 @@ test("the checks that the deployment calls can't be skipped", () => {
     // A skipped job counts as passed, so no `if`.
     expect(keysAt(steps, 4)).toEqual(["runs-on", "timeout-minutes", "steps"]);
   }
+  // Without the reservation, a download can hold the port that the database needs.
+  expect(job("project-checks.yml", "database")).toEqual([
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    steps:",
+    ...INSTALL,
+    "      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329",
+    "      - run: npm run db:start",
+    "      - run: npm run verify:db",
+  ]);
   expect(job("project-checks.yml", "built-site")).toEqual([
     "    runs-on: ubuntu-latest",
     "    timeout-minutes: 15",
