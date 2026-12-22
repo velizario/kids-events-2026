@@ -4,8 +4,8 @@ The scenarios are in `specs/site-publishing/spec.md`; "decision N" is in `design
 
 ## 1. What the site says about itself
 
-- [ ] 1.1 Every answer of the Worker says that it must not be listed and that the address must not be passed on (decision 1). Failing tests first, in `tests/site.test.ts`, for "Pages and data", "Error page" and "Link to the organiser": the home page, an event page, a calendar file, `/upcoming-events`, `/health`, a 404 and a 503 have both headers, and keep their status and other headers. Add them in `workers/app.ts`. Verify: `npm test`. Commit: `NOKEY: Keep the site out of search engines`
-- [ ] 1.2 Every page shows the notice (decision 1). Failing tests first, for "Shared event" in `tests/site.test.ts` (home page, event page, 404 and 503, in the HTML from the server) and "Narrow phone" in `tests/browser/` (320 pixels, a page with a list and an event page). Add the text "Пробна версия. Събитията са измислени." to `app/texts/bg.ts` and show it in `Layout` in `app/root.tsx`. Verify: `npm test`, `npm run verify:browser`. Commit: `NOKEY: Say that the events are made up`
+- [x] 1.1 Every answer of the Worker says that it must not be listed and that the address must not be passed on (decision 1). Failing tests first, in `tests/site.test.ts`, for "Pages and data", "Error page" and "Link to the organiser": the home page, an event page, a calendar file, `/upcoming-events`, `/health`, a 404 and a 503 have both headers, and keep their status and other headers. Add them in `workers/app.ts`. Verify: `npm test`. Commit: `NOKEY: Keep the site out of search engines`
+- [x] 1.2 Every page shows the notice (decision 1). Failing tests first, for "Shared event" in `tests/site.test.ts` (home page, event page, 404 and 503, in the HTML from the server) and "Narrow phone" in `tests/browser/` (320 pixels, a page with a list and an event page). Add the text "Пробна версия. Събитията са измислени." to `app/texts/bg.ts` and show it in `Layout` in `app/root.tsx`. Verify: `npm test`, `npm run verify:browser`. Commit: `NOKEY: Say that the events are made up`
 
 ## 2. Checking the built site
 
