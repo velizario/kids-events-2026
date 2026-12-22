@@ -53,7 +53,9 @@ export function ListRefresh({
           </button>
         </div>
       )}
-      {/* Not the role "status", which is for loading more events. */}
+      {/* The browser tests find what is said about loading more events as the
+          page's only "status", and the loading bar as the only polite region
+          without a role. So this one has another role. */}
       <div role="log" aria-live="polite" className="sr-only">
         {regionKnown && (
           <span key={`${attempt} ${refreshing}`}>

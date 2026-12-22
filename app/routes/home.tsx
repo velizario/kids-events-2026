@@ -57,7 +57,10 @@ export async function loader({
 const ANSWER_TIMEOUT_MS = 10_000;
 
 type ReturnedList = SavedList & {
-  /** Set on a new list that takes the place of an earlier one. */
+  /**
+   * Set on every list that the browser gets from the server without opening the
+   * page again, also when there was no earlier one.
+   */
   startAtTop?: true;
   /** Set on an old list that couldn't be refreshed: when that was. */
   refreshFailedAt?: number;

@@ -39,14 +39,22 @@ const shared = (page: Page) => page.evaluate("window.shared");
 
 // What runs in the browser is text: the tests are checked without its types.
 
-/** Headless Chromium can't share, so this stands in for a device that can. */
-async function canShare(page: Page, failure?: "AbortError" | "DataError") {
-  const end = failure
-    ? `throw new DOMException("No.", "${failure}");`
-    : "";
+/**
+ * Headless Chromium can't share, so this stands in for a device that can. Each
+ * time it fails with the next of these errors, and then it works.
+ */
+async function canShare(
+  page: Page,
+  ...failures: ("AbortError" | "DataError")[]
+) {
   await page.addInitScript(`
     window.shared = [];
-    navigator.share = async (data) => { window.shared.push(data); ${end} };
+    const failures = ${JSON.stringify(failures)};
+    navigator.share = async (data) => {
+      window.shared.push(data);
+      const failure = failures.shift();
+      if (failure) throw new DOMException("No.", failure);
+    };
   `);
 }
 
@@ -122,6 +130,22 @@ test("closing the device's sharing is not an error", async ({ app, page }) => {
   await expect.poll(() => shared(page)).toHaveLength(1);
   await expect(announcement(page)).toBeEmpty();
   expect(await copied(page)).toBe("untouched");
+});
+
+test("closing the device's sharing clears an earlier message", async ({
+  app,
+  page,
+}) => {
+  await refuseCopying(page);
+  await canShare(page, "DataError", "AbortError");
+  await openEvent(app, page);
+  await shareButton(page).tap();
+  await expect(announcement(page)).toHaveText(NOT_COPIED);
+
+  await shareButton(page).tap();
+
+  await expect.poll(() => shared(page)).toHaveLength(2);
+  await expect(announcement(page)).toBeEmpty();
 });
 
 test("sharing that fails copies the address instead", async ({ app, page }) => {

@@ -23,7 +23,7 @@ Scenario names refer to `specs/event-details/spec.md` (ED), `specs/event-list/sp
 
 ## 4. Final check
 
-- [ ] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser` and `openspec validate --all --strict` pass. In the running site with the sample events, open an event from the list, follow each of its links, and go back. Check that `AGENTS.md` still matches the code. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser` and `openspec validate --all --strict` pass. In the running site with the sample events, open an event from the list, follow each of its links, and go back. Check that `AGENTS.md` still matches the code. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 

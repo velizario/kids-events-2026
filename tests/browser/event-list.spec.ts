@@ -39,10 +39,10 @@ const scrollToEnd = (page: Page, screensLeft = 0) =>
   );
 
 /** For pages where nothing visible changes when React takes over. */
-const waitForReact = (page: Page) =>
+const waitForReact = (page: Page, element = announcement(page)) =>
   expect
     .poll(() =>
-      announcement(page).evaluate((element) =>
+      element.evaluate((element) =>
         Object.keys(element).some((key) => key.startsWith("__reactFiber$")),
       ),
     )
@@ -509,7 +509,30 @@ test("a card whose event is gone leads to the not-found page", async ({
 
   await expect(pageTitle(page)).toHaveText("Страницата не е намерена");
   await expect(page).toHaveTitle(/^Страницата не е намерена/);
+  await expect(pageTitle(page)).toBeFocused();
 });
+
+for (const [what, address] of [
+  ["an event that is gone", `/events/${cardRows(1)[0].event_id}`],
+  ["an unknown address", "/nyama-takava"],
+]) {
+  test(`the error page of ${what} takes no focus when opened directly`, async ({
+    page,
+  }) => {
+    const open = [() => page.goto(address), () => page.reload()];
+    for (const openDirectly of open) {
+      await openDirectly();
+
+      await expect(pageTitle(page)).toHaveText("Страницата не е намерена");
+      await waitForReact(page, pageTitle(page));
+      // Two drawn frames, by which time the focus would have moved.
+      await scrollToStart(page);
+      expect(await page.evaluate("document.activeElement.tagName")).toBe(
+        "BODY",
+      );
+    }
+  });
+}
 
 test("an event that can't be loaded gives the error page", async ({
   app,
@@ -522,6 +545,7 @@ test("an event that can't be loaded gives the error page", async ({
 
   await expect(pageTitle(page)).toHaveText("Нещо се обърка");
   await expect(page).toHaveTitle(/^Нещо се обърка/);
+  await expect(pageTitle(page)).toBeFocused();
 });
 
 test("a list that can't be loaded on the way back gives the error page", async ({
@@ -543,6 +567,7 @@ test("a list that can't be loaded on the way back gives the error page", async (
 
   await expect(pageTitle(page)).toHaveText("Нещо се обърка");
   await expect(page).toHaveTitle(/^Нещо се обърка/);
+  await expect(pageTitle(page)).toBeFocused();
 });
 
 for (const width of [320, 390]) {

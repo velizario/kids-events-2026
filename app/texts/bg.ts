@@ -32,7 +32,7 @@ export const texts = {
   noUpcomingDates: "Няма предстоящи дати.",
   lastDate: "Последна дата",
   directions: "Упътване",
-  addToCalendar: "Добави в календара",
+  addToCalendar: "Добавете в календара",
   city: "София",
   toOrganiser: "Към сайта на организатора",
   share: "Споделете събитието",

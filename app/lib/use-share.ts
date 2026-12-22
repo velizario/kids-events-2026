@@ -25,8 +25,12 @@ export function useShare(title: string) {
         tell(null);
         return;
       } catch (error) {
-        // The parent closed the device's sharing: nothing went wrong.
-        if (error instanceof Error && error.name === "AbortError") return;
+        // The parent closed the device's sharing: nothing went wrong, and an
+        // earlier message is no longer true.
+        if (error instanceof Error && error.name === "AbortError") {
+          tell(null);
+          return;
+        }
       }
     }
     try {

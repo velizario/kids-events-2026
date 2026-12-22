@@ -89,7 +89,13 @@ function directionsUrl(address: string): string {
 function Place({ event }: { event: EventDetails }) {
   return (
     <div className="py-3">
-      <p className="font-bold first-letter:uppercase">
+      <p
+        className={
+          event.venue === null
+            ? "font-bold first-letter:uppercase"
+            : "font-bold"
+        }
+      >
         {event.venue ?? texts.venueNotStated}
       </p>
       <p className={event.address === null ? "first-letter:uppercase" : ""}>

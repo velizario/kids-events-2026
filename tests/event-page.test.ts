@@ -26,7 +26,7 @@ const ORGANISER_LINK = "Към сайта на организатора";
 const DIRECTIONS_LINK = "Упътване";
 const LIST_LINK = "Към всички събития";
 // Its whole name: the day and time are only for screen readers.
-const CALENDAR_LINK = "Добави в календара: Петък, 9 януари 2099 г., 10:30";
+const CALENDAR_LINK = "Добавете в календара: Петък, 9 януари 2099 г., 10:30";
 const CALENDAR_FILE = `${ADDRESS}/calendar.ics?start=2099-01-09T08%3A30%3A00Z`;
 
 const complete: EventRow = {
@@ -345,6 +345,19 @@ test("a known address has directions to it in Sofia", async () => {
   });
 }, 30_000);
 
+test("a place's name is shown exactly as it is stored", async () => {
+  const styleOf = (html: string, text: string) =>
+    html.match(new RegExp(`<p class="([^"]*)">${text}</p>`))?.[1];
+
+  const { html: known } = await openEvent({ venue: "netUP клуб" });
+  const { html: missing } = await openEvent({ venue: null });
+
+  expect(styleOf(known, "netUP клуб")).toBe("font-bold");
+  expect(styleOf(missing, "място: не е посочено")).toBe(
+    "font-bold first-letter:uppercase",
+  );
+}, 30_000);
+
 test("a place without an address has no directions", async () => {
   const { html } = await openEvent({ address: null });
 
@@ -357,11 +370,14 @@ test("a place without an address has no directions", async () => {
   ]);
 }, 30_000);
 
-/** Each calendar link's visible text and whole name, in the page's order. */
+/** Each calendar link's address, visible text and whole name, in order. */
 function calendarLinksOf(html: string) {
   return [
-    ...html.matchAll(/<a [^>]*href="[^"]*calendar\.ics[^"]*"[^>]*>(.*?)<\/a>/gs),
-  ].map(([, inside]) => ({
+    ...html.matchAll(
+      /<a [^>]*href="([^"]*calendar\.ics[^"]*)"[^>]*>(.*?)<\/a>/gs,
+    ),
+  ].map(([, href, inside]) => ({
+    href,
     seen: withoutTags(
       inside.replace(/<span class="sr-only">.*?<\/span>/gs, ""),
     ),
@@ -380,16 +396,19 @@ test("links of several dates and times can be told apart", async () => {
 
   expect(calendarLinksOf(html)).toEqual([
     {
-      seen: "Добави в календара за 11:00",
-      name: "Добави в календара за 11:00: Петък, 9 януари 2099 г.",
+      href: `${ADDRESS}/calendar.ics?start=2099-01-09T09%3A00%3A00Z`,
+      seen: "Добавете в календара за 11:00",
+      name: "Добавете в календара за 11:00: Петък, 9 януари 2099 г.",
     },
     {
-      seen: "Добави в календара за 16:00",
-      name: "Добави в календара за 16:00: Петък, 9 януари 2099 г.",
+      href: `${ADDRESS}/calendar.ics?start=2099-01-09T14%3A00%3A00Z`,
+      seen: "Добавете в календара за 16:00",
+      name: "Добавете в календара за 16:00: Петък, 9 януари 2099 г.",
     },
     {
-      seen: "Добави в календара",
-      name: "Добави в календара: Събота, 10 януари 2099 г., 11:00",
+      href: `${ADDRESS}/calendar.ics?start=2099-01-10T09%3A00%3A00Z`,
+      seen: "Добавете в календара",
+      name: "Добавете в календара: Събота, 10 януари 2099 г., 11:00",
     },
   ]);
 }, 30_000);

@@ -94,6 +94,11 @@ async function prepareDependencies(app: App, page: Page) {
   app.database.answerWithRows(rows);
   app.database.answerWithEvents([eventRow(rows[0])]);
   await page.goto(app.siteUrl);
+  // At least 25, because the page may already have loaded the last one.
+  await expect(
+    page.getByRole("article").nth(24),
+    "the list shows its first 25 cards",
+  ).toBeVisible();
   // Once React has taken over, the list needs no link to its next page.
   await expect(page.getByRole("link", { name: "Още събития" })).toHaveCount(0);
   await page.evaluate("scrollTo(0, document.body.scrollHeight)");

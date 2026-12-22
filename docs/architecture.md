@@ -15,6 +15,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 ### Flow 1: show a page
 1. `workers/app.ts` receives the request and passes it to React Router.
 2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/bg.ts`.
+3. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
 
 ### Flow 2: list upcoming events
 1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. A page number that isn't 1 to 400 is a 404, before any database call.

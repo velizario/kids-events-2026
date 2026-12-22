@@ -70,7 +70,7 @@ The answer is `text/calendar` without `Content-Disposition`, because an iPhone o
 
 ### 5. Sharing and directions
 
-`navigator.share()` where it exists, otherwise `navigator.clipboard`. An `AbortError` means that the parent changed their mind, and is ignored. The button appears only when scripts run, through `useScriptsRun()`, which moves from `event-list-end.tsx` to `app/lib/`.
+`navigator.share()` where it exists, otherwise `navigator.clipboard`. An `AbortError` means that the parent changed their mind: it is not reported, and it clears an earlier message. The button appears only when scripts run, through `useScriptsRun()`, which moves from `event-list-end.tsx` to `app/lib/`.
 
 Directions use Google Maps' documented address, `https://www.google.com/maps/dir/?api=1&destination=<address>, София`, which opens the app on both kinds of phone if it is installed.
 
@@ -82,15 +82,17 @@ Cards become React Router `<Link>`s, with the clickable area stretched over the 
 
 The home route gets a `clientLoader`, which React Router runs for navigations inside the site but not for the first load of a page:
 
-1. A saved list that is at most an hour old is returned at once. Nothing is asked from the server, so going back is instant and works without a connection.
+1. A saved list that is at most an hour old is returned at once, unless it is on the screen: then this is a refresh (decision 7). Nothing is asked from the server, so going back is instant and works without a connection.
 2. Otherwise it asks the server, for at most 10 seconds.
-3. If that fails and there is a saved list, it returns the saved one, marked `outdated`. With no saved list, the failure goes to the error page as today.
+3. If that fails and there is a saved list, it returns the saved one with `refreshFailedAt`, the time of the failure. The page shows its notice by it, and a repeated failure is announced again because the time differs. With no saved list, the failure goes to the error page as today.
 
 Because the cards are there at the first render, `<ScrollRestoration />` finds the full height and restores the place. The opened card is saved too and gets the focus on return.
 
-The event page's link to the list goes back in the history when the parent came from the list (`<Link state>` says so). Otherwise it is a normal link to `/`. On opening an event from the list, the focus moves to its title, since the browser announces nothing on a client-side navigation. A small "Зарежда се…" bar in `app/root.tsx` shows a pending navigation.
+The event page's link to the list goes back in the history when the parent came from the list (`<Link state>` says so). Otherwise it is a normal link to `/`. On opening an event from the list, the focus moves to its title, since the browser announces nothing on a client-side navigation. An error page reached that way does the same. A small "Зарежда се…" bar in `app/root.tsx` shows a pending navigation.
 
-A blocked or full `sessionStorage` is ignored: the list then starts from the top, as today.
+A blocked or full `sessionStorage` is ignored: the list then starts from the top, as today. The list on the screen is also remembered in memory (`rememberShownList()`), so a failed refresh can't lose it even then.
+
+`routeDiscovery: { mode: "initial" }` in `react-router.config.ts` tells the browser about all routes with the first page. By default React Router asks the server about every link that appears, so again for each 25 cards, and there are few routes.
 
 - *Normal links and the browser's own page cache:* no code at all, but browsers built into other apps often lack that cache, and it is off in our test browser, so it couldn't be tested.
 - *Memory only:* lost when the event page is reloaded, for example after a visit to the organiser's site.
