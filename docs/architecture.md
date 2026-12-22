@@ -152,7 +152,7 @@ All workflows have read-only access to the repository. The checks need no secret
 2. Apply the missing migrations with `supabase db push`.
 3. Load the samples from `supabase/seed.sql`, with dates counted from today. Only the earlier samples are replaced.
 4. Publish the site with `wrangler deploy`.
-5. Check the site online with `checkSiteUntilFine()`, again and again for about a minute until nothing is wrong.
+5. Wait ten seconds, because Cloudflare may still serve the previous version, then check the site online with `checkSiteUntilFine()`, again and again for about a minute until nothing is wrong.
 
 - **The database changes before the site**, so the previous version runs on the new database for a moment, or for longer if a later step fails. Each migration has to keep that version working.
 - **A failure before step 4 leaves the previous version online.** When step 5 fails, the new version is already online.

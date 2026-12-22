@@ -118,15 +118,18 @@ export async function checkSite(
  * Repeats the check, because a new address can take a moment to work, until
  * nothing is wrong or the time has passed. Returns what the last pass found.
  * A pass that has begun by then gets the time of one more request to finish.
+ * `waitMs` is for a new version of a site whose old one may still answer.
  */
 export async function checkSiteUntilFine(
   url: string,
   {
+    waitMs = 0,
     forMs = 60_000,
     pauseMs = 5_000,
     requestTimeoutMs = 10_000,
   } = {},
 ): Promise<string[]> {
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
   const end = Date.now() + forMs;
   for (;;) {
     const problems = await checkSite(url, {

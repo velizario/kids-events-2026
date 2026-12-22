@@ -273,7 +273,7 @@ if (started && realpathSync(started) === fileURLToPath(import.meta.url)) {
   process.exitCode = await deploy({
     env: process.env,
     run: runCommand,
-    checkSite: checkSiteUntilFine,
+    checkSite: (url) => checkSiteUntilFine(url, { waitMs: 10_000 }),
     print: console.log,
   });
 }

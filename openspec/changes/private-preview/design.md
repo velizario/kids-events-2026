@@ -61,7 +61,7 @@ The secret `PREVIEW_URL` holds the full address, `https://<name>.<account>.worke
 
 ### 5. One check for the built site, before and after publishing
 
-`scripts/check-site.ts` has `checkSite(url)`, which returns a list of what is wrong. It asks for the health check, the home page, the first event on it, an unknown address and one script file, and checks what the spec's last requirement names. After publishing it repeats for up to one minute, because a new address can take a moment to work.
+`scripts/check-site.ts` has `checkSite(url)`, which returns a list of what is wrong. It asks for the health check, the home page, the first event on it, an unknown address and one script file, and checks what the spec's last requirement names. After publishing it waits ten seconds, because the previous version may still answer, and then repeats for up to one minute, because a new address can take a moment to work.
 
 - **After publishing**, step 5 of the deployment uses it on the online site.
 - **On pull requests**, a new command `npm run verify:built` uses it on the real build, served by `vite preview` with the stand-in database from `tests/stand-in-database.ts`. This is the only place before `main` where `_headers` can be tested, because the development server doesn't use it. It has its own Vitest configuration, like `verify:db`, and needs neither Docker nor `.env`.
@@ -95,12 +95,13 @@ None is stored or shown. The samples are made up. Cloudflare and Supabase see vi
 
 ## Risks / Trade-offs
 
-- **[The address spreads: a shared event contains it]** → Accepted by the owner. There is nothing private behind it. `docs/deployment.md` says how to change it.
+- **[The address spreads: a shared event and a calendar file contain it]** → Accepted by the owner. There is nothing private behind it. `docs/deployment.md` says how to change it.
 - **[Someone takes the events for real]** → The notice is on every page.
 - **[A bad migration on the online database]** → The database job applies all migrations to an empty database first. The online data can be made again. This must be thought through anew before slice 4 puts real events there.
 - **[Old and new code meet during a deployment]** → Migrations only add. A page opened before a deployment may ask for a script file that is gone; React Router then reloads the page.
 - **[A pull request could change a workflow to read the secrets]** → Only the owner has write access. The tokens are limited to one Supabase project and one Cloudflare account.
 - **[Publishing works but the check fails]** → The new version is already online. The run is marked as failed, GitHub notifies the owner, and the way back is below.
+- **[The check gets its answers from the previous version]** → It waits ten seconds first, but doesn't prove which version answered. If a new version takes longer to be in use, a run can be green although that version is broken.
 - **[Supabase pauses the project]** → See the proposal's assumptions. `/health` and the error page show it.
 - **[The first real run is after the merge]** → Everything except the calls to Cloudflare and Supabase is tested before. If it fails, nothing or only the samples are online, and a fix goes through a new pull request.
 

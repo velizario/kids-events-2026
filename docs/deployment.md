@@ -160,7 +160,7 @@ Secret values appear as `***`.
 
 | What is wrong with the site online | What it usually means |
 |---|---|
-| Everything has `no answer` | A new address can take a few minutes: start again. If it stays, compare the subdomain in `PREVIEW_URL` with **Your subdomain** in Cloudflare. |
+| Almost everything has `no answer`, or `answered 404, not 200` together with `search engines may list it` | Your site isn't what answers at this address. A new address can take a few minutes: start again. If it stays, compare the subdomain in `PREVIEW_URL` with **Your subdomain** in Cloudflare. |
 | `the site can't reach its database` | The database is paused, the publishable key is wrong, or the Data API is off. |
 | Anything else | A problem in the code. If the site is unusable, [go back to the previous version](#go-back-to-the-previous-version). |
 

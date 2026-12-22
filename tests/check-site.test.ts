@@ -322,3 +322,20 @@ test("a check that has started in time may finish after it", async () => {
     await checkSiteUntilFine(siteUrl, { forMs: 100, requestTimeoutMs: 5_000 }),
   ).toEqual([]);
 });
+
+test("the first check can wait until the new version is in use", async () => {
+  // The old version is fine, and the new one isn't.
+  setTimeout(() => {
+    answers["/health"] = { status: 503 };
+  }, 100);
+
+  const problems = await checkSiteUntilFine(siteUrl, {
+    waitMs: 300,
+    forMs: 100,
+    pauseMs: 50,
+  });
+
+  expect(problems).toEqual([
+    "The health check: the site can't reach its database",
+  ]);
+});
