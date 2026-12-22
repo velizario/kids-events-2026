@@ -1,7 +1,6 @@
-import { createSupabaseClient } from "../lib/supabase.server";
+import { logFailure } from "../lib/log.server";
+import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "../lib/supabase.server";
 import type { Route } from "./+types/health";
-
-const DATABASE_TIMEOUT_MS = 3_000;
 
 /** Reports whether the site is up and can reach its database. */
 export async function loader({ request }: Route.LoaderArgs) {
@@ -11,15 +10,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   const databaseOk = !error && data === true;
 
   if (!databaseOk) {
-    console.error(
-      JSON.stringify({
-        event: "health_check_failed",
-        // Cloudflare sets cf-ray on every request it passes on.
-        requestId: request.headers.get("cf-ray") ?? crypto.randomUUID(),
-        code: error?.code,
-        reason: error?.message ?? "unexpected answer",
-      }),
-    );
+    logFailure(request, {
+      event: "health_check_failed",
+      code: error?.code,
+      reason: error?.message ?? "unexpected answer",
+    });
   }
 
   return Response.json(

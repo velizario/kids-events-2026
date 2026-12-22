@@ -1,14 +1,18 @@
 import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
-// Runs the real app in Cloudflare's local runtime. No database is needed:
-// the address below is a closed port, so these tests never leave this machine.
+import { startStandInDatabase } from "./stand-in-database";
+
+// Runs the real app in Cloudflare's local runtime, against a stand-in database
+// without events, so these tests never leave this machine.
+let database: Awaited<ReturnType<typeof startStandInDatabase>>;
 let server: ViteDevServer;
 let siteUrl: string;
 
 beforeAll(async () => {
+  database = await startStandInDatabase();
   process.env.CLOUDFLARE_INCLUDE_PROCESS_ENV = "true";
-  process.env.SUPABASE_URL = "http://127.0.0.1:9";
+  process.env.SUPABASE_URL = database.url;
   process.env.SUPABASE_PUBLISHABLE_KEY = "test-key";
 
   server = await createServer({
@@ -21,6 +25,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await server?.close();
+  await database?.stop();
 });
 
 test("the home page is rendered on the server in Bulgarian", async () => {
@@ -50,7 +55,9 @@ test("the 404 page has a title and a link to the home page", async () => {
 }, 30_000);
 
 test("the health check reports a database that can't be reached", async () => {
-  const response = await fetch(new URL("/health", siteUrl));
+  const response = await database.whileUnreachable(() =>
+    fetch(new URL("/health", siteUrl)),
+  );
 
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({

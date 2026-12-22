@@ -1,7 +1,12 @@
 export const texts = {
   siteName: "Детски събития в София",
   siteDescription: "Събития за деца в София на едно място.",
-  comingSoon: "Подготвяме сайта.",
+  upcomingEvents: "Предстоящи събития",
+  moreEvents: "Още събития",
+  allEventsShown: "Това са всички събития.",
+  noUpcomingEvents: "В момента няма предстоящи събития.",
+  noMoreEvents: "Няма повече събития.",
+  backToListStart: "Към началото на списъка",
   notFoundTitle: "Страницата не е намерена",
   notFoundDetails: "Проверете адреса или се върнете в началото.",
   backToHome: "Към началото",
@@ -34,6 +39,48 @@ export function formatTime(moment: string): string {
   const part = (type: "hour" | "minute") =>
     parts.find((p) => p.type === type)?.value;
   return `${part("hour")}:${part("minute")}`;
+}
+
+const weekdays = [
+  "Неделя",
+  "Понеделник",
+  "Вторник",
+  "Сряда",
+  "Четвъртък",
+  "Петък",
+  "Събота",
+];
+
+const months = [
+  "януари",
+  "февруари",
+  "март",
+  "април",
+  "май",
+  "юни",
+  "юли",
+  "август",
+  "септември",
+  "октомври",
+  "ноември",
+  "декември",
+];
+
+const sofiaYear = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Sofia",
+  year: "numeric",
+});
+
+/**
+ * A YYYY-MM-DD date as a heading. It has the year unless that is the current
+ * one in Sofia at `now`, an ISO 8601 moment.
+ */
+export function formatDay(day: string, now: string): string {
+  // A date without a time is midnight in UTC, so only UTC gives it back.
+  const date = new Date(day);
+  const year = String(date.getUTCFullYear());
+  const text = `${weekdays[date.getUTCDay()]}, ${date.getUTCDate()} ${months[date.getUTCMonth()]}`;
+  return year === sofiaYear.format(new Date(now)) ? text : `${text} ${year} г.`;
 }
 
 export function formatAges(min: number | null, max: number | null): string {

@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events will be collected from official sources or submitted by organisers, and an admin approves submissions. Today it is only a skeleton: a home page and a health check. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events will be collected from official sources or submitted by organisers, and an admin approves submissions. Today it has a home page that lists upcoming events, and a health check. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 
@@ -51,7 +51,7 @@ openspec/specs/        how the app behaves today, one capability per area
 openspec/changes/      proposed changes in progress
 ```
 
-Business rules: those that decide what is on a page live in database functions (`supabase/migrations/`), such as `upcoming_event_cards`. Those that need no stored data are plain functions in `app/domain/`; create the folder with the first one.
+Business rules: those that decide what is on a page live in database functions (`supabase/migrations/`), such as `upcoming_event_cards`. Those that need no stored data are plain functions in `app/domain/`.
 
 ## How we work
 
@@ -75,7 +75,7 @@ Business rules: those that decide what is on a page live in database functions (
 ## Testing rules
 
 - **Tools:** Vitest only, files in `tests/**/*.test.ts`. There is no component-testing or mocking library.
-- **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database address is a closed port (`tests/site.test.ts`) or a local stand-in (`tests/health.test.ts`), so `npm test` needs no Docker, `.env` or network.
+- **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database is a local stand-in, so `npm test` needs no Docker, `.env` or network. New tests use `tests/stand-in-database.ts`, which also records what the app asked for and can be made unreachable. Start the app once per file.
 - **Database tests** are in `tests/db/` and run with `npm run verify:db` against local Supabase, not with `npm test`; `npm run verify` must stay usable without Docker. They read and write through `supabase-js` as a visitor or signed-in user, and set up data as administrator with the helpers in `tests/db/database.ts`. They remove their own records and never reset the database.
 - **Browser tests don't exist yet.** Playwright is chosen in the ADR but not installed; slice 2 (`event-details`) adds it.
 - Business rules: unit tests without the framework or network.
