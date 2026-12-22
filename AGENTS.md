@@ -9,7 +9,7 @@ A public website where parents in Sofia find events for children up to 12, on a 
 ## Toolchain
 
 - Node 24 or newer (`engines` in `package.json`). Package manager: npm.
-- TypeScript, React with React Router (framework mode, server rendering), Vite, Tailwind CSS, Cloudflare Workers, Supabase, Vitest. Reasons and version limits: `docs/adr/0001-tech-stack.md`.
+- TypeScript, React with React Router (framework mode, server rendering), Vite, Tailwind CSS, Cloudflare Workers, Supabase, Vitest, Playwright. Reasons and version limits: `docs/adr/0001-tech-stack.md`.
 - Don't add or upgrade dependencies unless the task says so. TypeScript stays on 6.0 and the Cloudflare Vite plugin on 1.x until the ADR's conditions are met.
 - Workers is not a full Node.js server: check that a library supports it before proposing it.
 
@@ -20,6 +20,7 @@ npm ci                                # install exactly what the lockfile says
 npm run verify                        # VERIFY COMMAND: lint, type check, tests, build
 npm test -- <file>                    # one test file
 npm run verify:db                     # database tests; needs the local database running
+npm run verify:browser                # browser tests; needs Chromium: npx playwright install chromium
 npm run dev                           # run locally, http://localhost:5173
 npm run db:start                      # start the local database (needs Docker)
 npm run db:reset                      # rebuild it from the migrations; deletes local data
@@ -37,13 +38,14 @@ openspec validate --all --strict      # check specs and in-progress changes
 ```
 app/routes.ts          list of addresses; every new route is added here
 app/routes/            pages and endpoints: thin, no business rules
+app/components/        parts of a page that only display what they are given
 app/lib/               shared code; files ending in .server.ts never reach the browser
 app/domain/            types and rules that need no database, used by server and browser
 app/texts/             interface text in Bulgarian, kept apart from code
 workers/app.ts         entry point on Cloudflare Workers
 supabase/migrations/   database changes
 scripts/               helpers behind npm commands
-tests/                 automated tests, *.test.ts
+tests/                 automated tests, *.test.ts; browser tests are tests/browser/*.spec.ts
 docs/product/          brief and roadmap
 docs/architecture.md   how the parts fit together today
 docs/adr/              architecture decisions; do not reverse these without a new ADR
@@ -74,13 +76,13 @@ Business rules: those that decide what is on a page live in database functions (
 
 ## Testing rules
 
-- **Tools:** Vitest only, files in `tests/**/*.test.ts`. There is no component-testing or mocking library.
+- **Tools:** Vitest for `tests/**/*.test.ts`, Playwright for `tests/browser/*.spec.ts`. There is no component-testing or mocking library.
 - **How existing tests work:** the tests start the real app with Vite in Cloudflare's local runtime and check real HTTP responses. The database is a local stand-in, so `npm test` needs no Docker, `.env` or network. New tests use `tests/stand-in-database.ts`, which also records what the app asked for and can be made unreachable. Start the app once per file.
 - **Database tests** are in `tests/db/` and run with `npm run verify:db` against local Supabase, not with `npm test`; `npm run verify` must stay usable without Docker. They read and write through `supabase-js` as a visitor or signed-in user, and set up data as administrator with the helpers in `tests/db/database.ts`. They remove their own records and never reset the database.
-- **Browser tests don't exist yet.** Playwright is chosen in the ADR but not installed; slice 2 (`event-details`) adds it.
+- **Browser tests** are in `tests/browser/` and run with `npm run verify:browser` in phone-sized Chromium, not with `npm test` or `npm run verify`. Import `test` from `tests/browser/app-test.ts`: it starts the real app with the stand-in database, so they need no Docker or `.env`, and it fails a test on any browser error. No fixed waits and no automatic retries.
 - Business rules: unit tests without the framework or network.
 - Every permission rule: a test that the wrong user is refused.
-- Main user flows: end-to-end tests, few and stable, once Playwright is in.
+- Main user flows: end-to-end tests, few and stable, as browser tests.
 - Event sources: test against saved sample pages, never live sites.
 - Do not weaken, skip or delete an existing test to make the build pass. If a test seems wrong, stop and ask.
 

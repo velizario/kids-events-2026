@@ -4,6 +4,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.db.config.ts",
+    "playwright.config.ts",
     "react-router.config.ts",
     "tests/**/*",
     "app/domain/**/*",

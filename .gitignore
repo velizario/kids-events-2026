@@ -7,6 +7,10 @@
 /.react-router/
 /build/
 
+# Playwright
+/test-results/
+/playwright-report/
+
 # Cloudflare
 .mf
 .wrangler

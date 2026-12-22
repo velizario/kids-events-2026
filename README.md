@@ -47,13 +47,21 @@ npm run verify:db
 
 They add and remove their own records and leave the rest of your local data alone.
 
+What only happens in a browser, such as loading more events while scrolling, is tested in Chromium at phone size. This needs neither the database nor a `.env` file:
+
+```sh
+npx playwright install chromium   # once, and again after a Playwright update
+npm run verify:browser
+```
+
 ## Where things are
 
 | Path | What it holds |
 |---|---|
 | `app/routes/` | Pages and endpoints |
+| `app/components/` | Parts of a page |
 | `app/texts/` | Interface text, kept apart from code |
-| `app/lib/` | Shared server code |
+| `app/lib/` | Shared code; files ending in `.server.ts` stay on the server |
 | `workers/app.ts` | Entry point on Cloudflare Workers |
 | `supabase/migrations/` | Database changes; never edit one that has been applied |
 | `tests/` | Automated tests |

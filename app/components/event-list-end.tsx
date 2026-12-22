@@ -1,0 +1,89 @@
+import { useSyncExternalStore } from "react";
+
+import type { EventList } from "../domain/event-list";
+import { formatAdded, texts } from "../texts/bg";
+
+type Status = EventList["status"];
+
+const buttonStyle =
+  "rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold";
+
+/** What stands below the cards, and what screen readers hear about loading. */
+export function EventListEnd({
+  status,
+  cardCount,
+  addedCount,
+  page,
+  onTryAgain,
+}: {
+  status: Status;
+  cardCount: number;
+  /** How many cards the last load added, or null before the first load. */
+  addedCount: number | null;
+  /** The number of the page that was opened. */
+  page: number;
+  onTryAgain: () => void;
+}) {
+  const scriptsRun = useScriptsRun();
+  const hasNextPage = status === "ready" || status === "loading";
+
+  return (
+    <div className="mt-6">
+      {hasNextPage && !scriptsRun && (
+        <a href={`/?page=${page + 1}`} className={`block ${buttonStyle}`}>
+          {texts.moreEvents}
+        </a>
+      )}
+      {hasNextPage && scriptsRun && (
+        // Hidden because it is also there before loading starts. Screen readers
+        // hear about the loading itself from the live region below.
+        <p aria-hidden="true" className="py-3 text-center text-muted">
+          {texts.loadingMore}
+        </p>
+      )}
+      {status === "failed" && (
+        <>
+          <p>{texts.loadingMoreFailed}</p>
+          <button
+            type="button"
+            onClick={onTryAgain}
+            className={`mt-3 w-full ${buttonStyle}`}
+          >
+            {texts.tryAgain}
+          </button>
+        </>
+      )}
+      {status === "finished" && <p>{endMessage(cardCount, page)}</p>}
+      <p role="status" className="sr-only">
+        {addedCount !== null && announcement(status, addedCount)}
+      </p>
+    </div>
+  );
+}
+
+const neverChanges = () => () => {};
+
+/** False on the server and while React takes over its page, then true. */
+function useScriptsRun(): boolean {
+  return useSyncExternalStore(
+    neverChanges,
+    () => true,
+    () => false,
+  );
+}
+
+function announcement(status: Status, addedCount: number): string {
+  if (status === "loading") return texts.loadingMore;
+  if (status === "failed") return texts.loadingMoreFailed;
+  return [
+    addedCount > 0 && formatAdded(addedCount),
+    status === "finished" && texts.allEventsShown,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function endMessage(cardCount: number, page: number): string {
+  if (cardCount > 0) return texts.allEventsShown;
+  return page === 1 ? texts.noUpcomingEvents : texts.noMoreEvents;
+}

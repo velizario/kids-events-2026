@@ -33,6 +33,13 @@ export async function startApp() {
       database.calls.length = 0;
       database.answerWithRows([]);
     },
+    /** While this is true, Vite may still reload open pages. */
+    preparesDependencies: () =>
+      Object.values(server.environments).some(
+        ({ depsOptimizer }) =>
+          depsOptimizer &&
+          Object.keys(depsOptimizer.metadata.discovered).length > 0,
+      ),
     async stop() {
       await server.close();
       await database.stop();
