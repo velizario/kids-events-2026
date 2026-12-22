@@ -1,0 +1,196 @@
+# Spec Delta
+
+## Purpose
+
+Shows parents in Sofia, on a phone and without an account, which children's events they can go to next, on any day of the week.
+
+## ADDED Requirements
+
+### Requirement: Home page lists the next events
+The home page SHALL list the published events that are still to come or still running, soonest first, starting from the moment of the visit. It SHALL have no end date and need no account.
+
+#### Scenario: Events on different days
+- **GIVEN** published events on Friday 25 December, Saturday 26 December and Wednesday 6 January
+- **WHEN** a visitor without an account opens the home page on Thursday 24 December
+- **THEN** all three are listed, in that order
+
+#### Scenario: Unpublished event
+- **GIVEN** an upcoming event that is not published
+- **WHEN** a visitor opens the home page
+- **THEN** that event is not listed
+
+#### Scenario: No upcoming events
+- **GIVEN** no published event is still to come or running
+- **WHEN** a visitor opens the home page
+- **THEN** the page says that there are no upcoming events at the moment
+
+### Requirement: Every day of the week is treated the same
+Whether an event is listed, its position and what its card says SHALL NOT depend on the day of the week. Weekend days MAY look different, but the day SHALL always be readable as text.
+
+#### Scenario: Friday and Saturday
+- **GIVEN** two events that differ only in their day, one on Friday and one on Saturday
+- **WHEN** a visitor opens the home page on the Thursday before
+- **THEN** both are listed with the same details on their cards, Friday's first
+
+### Requirement: Events are grouped by day and sorted by time
+The list SHALL have one section for each day that has events, headed with the weekday and date in Bulgarian, plus the year when it is not the current one. Days follow Sofia time. Within a day, cards SHALL be sorted by the earliest time they show, and cards with the same time by title in Bulgarian alphabetical order.
+
+#### Scenario: Order across days
+- **GIVEN** events on Friday at 10:00, Thursday at 16:00 and Thursday at 10:30
+- **WHEN** a visitor opens the home page on the Wednesday before
+- **THEN** the order is Thursday 10:30, Thursday 16:00, Friday 10:00, under one heading per day
+
+#### Scenario: Same start time
+- **GIVEN** "Ябълка" and "Агънце" both on Friday at 11:00
+- **WHEN** a visitor opens the home page before that day
+- **THEN** "Агънце" comes before "Ябълка"
+
+#### Scenario: Days follow Sofia time
+- **GIVEN** an event starting on Saturday at 00:30 Sofia time, which is still Friday in UTC
+- **WHEN** a visitor opens the home page before that day
+- **THEN** the event is under Saturday, at 00:30
+
+#### Scenario: Day when the clocks change
+- **GIVEN** an event at 11:00 Sofia time on Sunday 28 March 2027, the day summer time starts
+- **WHEN** a visitor opens the home page before that day
+- **THEN** the event is under Sunday, at 11:00
+
+#### Scenario: Next year
+- **GIVEN** an event on 6 January 2027
+- **WHEN** a visitor opens the home page in December 2026
+- **THEN** its day heading includes the year 2027
+
+### Requirement: One card per event and day
+An event with several performances on one day SHALL appear as one card for that day, showing all the times still in the list, earliest first. An event on several days SHALL have a card on each.
+
+#### Scenario: Several performances
+- **GIVEN** an event on Friday at 11:00 and 16:00 and on Saturday at 11:00
+- **WHEN** a visitor opens the home page before Friday
+- **THEN** Friday has one card for it showing 11:00 and 16:00, and Saturday has one showing 11:00
+
+### Requirement: Events stay until they end
+A performance SHALL leave the list when it ends. If its end time is not known, it SHALL leave when it starts. A card SHALL leave when none of its performances that day remain.
+
+#### Scenario: Started event with a known end
+- **GIVEN** an event from 11:00 to 12:00
+- **WHEN** a visitor opens the home page that day at 11:20
+- **THEN** the event is listed
+
+#### Scenario: Ended event
+- **GIVEN** an event from 11:00 to 12:00
+- **WHEN** a visitor opens the home page that day at 12:00
+- **THEN** the event is not listed
+
+#### Scenario: Started event without an end time
+- **GIVEN** an event at 11:00 with no end time
+- **WHEN** a visitor opens the home page that day at 11:20
+- **THEN** the event is not listed
+
+#### Scenario: Earlier performance has ended
+- **GIVEN** an event from 11:00 to 12:00 and from 16:00 to 17:00 on the same day
+- **WHEN** a visitor opens the home page that day at 13:00
+- **THEN** its card shows only the 16:00 performance and is sorted by 16:00
+
+### Requirement: The list comes 25 cards at a time
+The home page SHALL first show at most 25 cards. As the visitor nears the end of the list, the next 25 at most SHALL be added below without a click, until there are no more. The page SHALL then say that these are all the events.
+
+#### Scenario: 100 cards
+- **GIVEN** 100 cards to show
+- **WHEN** a visitor opens the home page and scrolls to the end each time
+- **THEN** 25, 50, 75 and then 100 cards are shown, and then the message that these are all
+
+#### Scenario: Exactly one page
+- **GIVEN** 25 cards to show
+- **WHEN** a visitor opens the home page
+- **THEN** all 25 are shown with the message that these are all, and nothing more is loaded
+
+#### Scenario: A day is split between two loads
+- **GIVEN** card 25 and card 26 are on the same day
+- **WHEN** the visitor scrolls and more cards are added
+- **THEN** both cards are under one heading for that day
+
+#### Scenario: Time passes while scrolling
+- **GIVEN** a visitor has 25 cards on screen and one of those events ends
+- **WHEN** they scroll and more cards are added
+- **THEN** no card is skipped or shown twice because of it
+
+#### Scenario: A new event appears while scrolling
+- **GIVEN** a visitor has 25 cards on screen and a new event is published that belongs among them
+- **WHEN** they scroll and more cards are added
+- **THEN** no card is shown twice
+
+### Requirement: Failed loading keeps the list
+When more cards can't be loaded, the cards already shown SHALL stay, and the page SHALL say so and offer to try again. Loading and its result SHALL be announced to screen readers.
+
+#### Scenario: Connection lost while scrolling
+- **GIVEN** a visitor has 25 cards on screen
+- **WHEN** loading more fails
+- **THEN** the 25 cards stay, with a message and a way to try again
+
+#### Scenario: Trying again
+- **GIVEN** loading more has failed
+- **WHEN** the visitor tries again and it works
+- **THEN** the next cards are added and the message is gone
+
+### Requirement: List works without scripts
+Each part of the list SHALL also be a page of its own that the server sends complete, with a link to the next part, so that search engines and browsers without scripts can reach every event. It SHALL use headings, lists and machine-readable times.
+
+#### Scenario: Page without scripts
+- **GIVEN** 30 cards to show
+- **WHEN** the home page is fetched without running any script
+- **THEN** the answer contains the first 25 cards with their day headings and times, and a link to the page with the other 5
+
+#### Scenario: Page after the last one
+- **WHEN** a visitor opens a list page after the last one
+- **THEN** it says that there are no more events and links to the start of the list
+
+#### Scenario: Invalid page address
+- **WHEN** a request for part of the list has a page number that is not a whole number from 1 to 400, or a time that is invalid or in the future
+- **THEN** the answer has status 404 and the database is not asked
+
+### Requirement: Card says what a parent needs to choose
+Each card SHALL show a picture for the event's category, the title, the times in 24-hour Sofia time, the ages, the area and the price in euro. An end time SHALL be shown when it is known. The picture is decoration and SHALL NOT be read out by screen readers.
+
+#### Scenario: Complete event
+- **GIVEN** an event from 10:30 to 11:15, for ages 3 to 7, in Център, for 8 euro
+- **WHEN** a visitor sees its card
+- **THEN** the card shows the title, "10:30–11:15", "3–7 г.", "Център" and "8 €"
+
+#### Scenario: Open-ended ages
+- **WHEN** an event states only a youngest age of 5, or only an oldest age of 6
+- **THEN** its card shows "над 5 г." or "до 6 г."
+
+#### Scenario: Price range
+- **WHEN** an event costs from 7.50 to 12 euro
+- **THEN** its card shows "7,50–12 €"
+
+#### Scenario: Only a lowest price
+- **WHEN** only an event's lowest price is known, 8 euro
+- **THEN** its card shows "от 8 €"
+
+#### Scenario: Free event
+- **WHEN** an event's lowest and highest price are both 0
+- **THEN** its card shows "Безплатно"
+
+### Requirement: Missing details are never guessed
+When an event's ages, area or price are not known, its card SHALL say that this detail is not stated. The site SHALL NOT fill in a value or show the event as free.
+
+#### Scenario: Nothing but title and time
+- **GIVEN** an event with no ages, area or price
+- **WHEN** a visitor sees its card
+- **THEN** the card shows "възраст: не е посочена", "район: не е посочен" and "цена: не е посочена"
+
+### Requirement: Failure to load events is visible
+When events can't be loaded, or loading takes longer than 3 seconds, the home page SHALL answer with status 503 and a Bulgarian message asking the visitor to try again. It SHALL NOT show an empty list. Every failure to load events SHALL be logged with its cause and a request ID, without personal data.
+
+#### Scenario: Database can't be reached
+- **WHEN** a visitor opens the home page while the database can't be reached
+- **THEN** the answer has status 503 and an error message, and does not say that there are no events
+
+#### Scenario: Database never replies
+- **WHEN** a visitor opens the home page and the database accepts the request but never answers
+- **THEN** the error page arrives after about 3 seconds
+
+#### Scenario: Failure is logged
+- **WHEN** loading events fails, for the first cards or for more
+- **THEN** one structured log entry holds the cause and the request ID
