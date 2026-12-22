@@ -1,0 +1,124 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { preview, type PreviewServer } from "vite";
+import { afterAll, beforeAll, expect, test } from "vitest";
+
+import { checkSite } from "../../scripts/check-site";
+import { type EventRow, startStandInDatabase } from "../stand-in-database";
+
+// Builds the app and serves the build, which is the only way to see what the
+// built files are answered with. The development server ignores `_headers`.
+let database: Awaited<ReturnType<typeof startStandInDatabase>>;
+let server: PreviewServer;
+let siteUrl: string;
+
+const EVENT_ID = "5eed0000-0000-4000-8000-000000000001";
+const START = "2099-01-09T08:30:00Z";
+
+const event: EventRow = {
+  event_id: EVENT_ID,
+  title: "Приказка за снежното мече",
+  category: "theatre",
+  area: null,
+  age_min: null,
+  age_max: null,
+  price_min: null,
+  price_max: null,
+  description: null,
+  venue: null,
+  address: null,
+  organiser: null,
+  organiser_url: null,
+  performances: [{ starts_at: START, ends_at: null }],
+  last_performance: { starts_at: START, ends_at: null },
+};
+
+beforeAll(async () => {
+  if (existsSync(".dev.vars")) {
+    throw new Error(
+      "Move .dev.vars away first: its values would replace the stand-in database.",
+    );
+  }
+  database = await startStandInDatabase();
+  database.answerWithRows([{ ...event, day: "2099-01-09" }]);
+  database.answerWithEvents([event]);
+  process.env.CLOUDFLARE_INCLUDE_PROCESS_ENV = "true";
+  process.env.SUPABASE_URL = database.url;
+  process.env.SUPABASE_PUBLISHABLE_KEY = "test-key";
+
+  // The build writes the database's address beside the Worker, and the preview
+  // reads it from there, so it has to be built while the stand-in is running.
+  execFileSync(
+    process.execPath,
+    ["node_modules/@react-router/dev/bin.cjs", "build"],
+    // Vitest sets NODE_ENV to "test", which would change what is built.
+    { env: { ...process.env, NODE_ENV: "production" }, stdio: "pipe" },
+  );
+
+  server = await preview({
+    preview: { host: "127.0.0.1", port: 0 },
+    logLevel: "error",
+  });
+  siteUrl = server.resolvedUrls!.local[0];
+}, 180_000);
+
+afterAll(async () => {
+  await server?.close();
+  await database?.stop();
+});
+
+async function get(path: string) {
+  const response = await fetch(new URL(path, siteUrl));
+  const body = await response.text();
+  return { status: response.status, headers: response.headers, body };
+}
+
+/** The path of a built file that the home page names. */
+async function builtFile(ending: "js" | "css") {
+  const { body } = await get("/");
+  return new RegExp(`"(/assets/[^"]+\\.${ending})"`).exec(body)![1];
+}
+
+test("the built site has nothing wrong", async () => {
+  expect(await checkSite(siteUrl)).toEqual([]);
+  // Not some other database that this machine happens to have.
+  expect(database.calls).not.toEqual([]);
+});
+
+test.each(["js", "css"] as const)(
+  "a %s file must not be listed and can be kept for a year",
+  async (ending) => {
+    const { status, headers } = await get(await builtFile(ending));
+
+    expect(status).toBe(200);
+    expect(headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(headers.get("referrer-policy")).toBe("same-origin");
+    expect(headers.get("cache-control")).toBe(
+      "public, max-age=31536000, immutable",
+    );
+  },
+);
+
+test("the icon must not be listed and isn't kept for a year", async () => {
+  const { status, headers } = await get("/favicon.ico");
+
+  expect(status).toBe(200);
+  expect(headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  expect(headers.get("referrer-policy")).toBe("same-origin");
+  expect(headers.get("cache-control")).not.toContain("31536000");
+});
+
+test.each(["/", `/events/${EVENT_ID}`])(
+  "the page %s isn't kept for later visits",
+  async (path) => {
+    const { status, headers } = await get(path);
+
+    expect(status).toBe(200);
+    expect(headers.get("cache-control")).toBeNull();
+  },
+);
+
+test("the file with the rules is built but isn't a page", async () => {
+  expect(existsSync("build/client/_headers")).toBe(true);
+  expect((await get("/_headers")).status).toBe(404);
+});

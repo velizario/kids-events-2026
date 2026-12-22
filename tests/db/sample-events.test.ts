@@ -23,11 +23,13 @@ type Facts = {
     event_id: string;
     has_end: boolean;
     is_ahead: boolean;
+    days_ahead: number;
     sofia_time: string;
   }[];
   // As a visitor gets them.
   cards: { event_id: string; day: string; performances: unknown[] }[];
   counts_after_one_run: [events: number, performances: number];
+  ids_after_one_run: string[];
   others_before: string;
   others_after: string;
 };
@@ -35,8 +37,8 @@ type Facts = {
 const sample = "id::text like '5eed0000-%'";
 const sampleChild = "event_id::text like '5eed0000-%'";
 const unrelated = "00000000-0000-4000-8000-000000000401";
-// What the second run has to undo: a sample that the file no longer has, and a
-// sample whose dates have passed.
+// What the second run has to undo, besides dates that are two weeks old: a
+// sample that the file no longer has, and a sample whose dates have passed.
 const dropped = "5eed0000-0000-4000-8000-000000009999";
 const passed = "5eed0000-0000-4000-8000-000000000001";
 
@@ -61,6 +63,7 @@ async function runSeedAndUndo(): Promise<Facts> {
     seed text := $file$${seed}$file$;
     others_before text;
     counts_after_one_run jsonb;
+    ids_after_one_run jsonb;
     cards jsonb;
     facts jsonb;
   begin
@@ -72,6 +75,12 @@ async function runSeedAndUndo(): Promise<Facts> {
 
     execute seed;
     counts_after_one_run := ${counts};
+    select jsonb_agg(id) into ids_after_one_run
+      from public.events where ${sample};
+    update public.event_performances
+      set starts_at = starts_at - interval '14 days',
+        ends_at = ends_at - interval '14 days'
+      where ${sampleChild};
     insert into public.events (id, title, category, is_published)
       values ('${dropped}', 'Тест', 'other', true);
     update public.event_performances
@@ -94,11 +103,14 @@ async function runSeedAndUndo(): Promise<Facts> {
           'event_id', p.event_id,
           'has_end', p.ends_at is not null,
           'is_ahead', p.starts_at > now(),
+          'days_ahead', (p.starts_at at time zone 'Europe/Sofia')::date
+            - (now() at time zone 'Europe/Sofia')::date,
           'sofia_time', to_char(p.starts_at at time zone 'Europe/Sofia', 'HH24:MI')
         )), '[]')
         from public.event_performances p where p.${sampleChild}),
       'cards', cards,
       'counts_after_one_run', counts_after_one_run,
+      'ids_after_one_run', ids_after_one_run,
       'others_before', others_before,
       'others_after', ${others});
     raise exception 'FACTS:%:FACTS',
@@ -242,5 +254,17 @@ describe("sample events", () => {
     expect(renewed.length).toBeGreaterThan(0);
     expect(renewed.filter((p) => !p.is_ahead)).toEqual([]);
     expect(facts.others_after).toBe(facts.others_before);
+  });
+
+  test("renew samples that are two weeks old, under the same IDs", () => {
+    const ids = facts.events.map((event) => event.id);
+    expect(ids.sort()).toEqual(facts.ids_after_one_run.sort());
+    const starts = facts.performances.map(
+      (p) => `${p.event_id} ${p.days_ahead} ${p.sofia_time}`,
+    );
+    expect(new Set(starts).size).toBe(starts.length);
+    const days = facts.performances.map((p) => p.days_ahead);
+    expect(Math.min(...days)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...days)).toBeLessThanOrEqual(42);
   });
 });

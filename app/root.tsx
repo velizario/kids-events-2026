@@ -8,6 +8,7 @@ import {
 } from "react-router";
 
 import { LoadingBar } from "./components/loading-bar";
+import { texts } from "./texts/bg";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
+        {/* A landmark, so screen readers can also jump to it. */}
+        <header>
+          <p className="bg-tile-sun px-4 py-2 text-center font-bold">
+            {texts.trialNotice}
+          </p>
+        </header>
         {children}
         <ScrollRestoration />
         <Scripts />

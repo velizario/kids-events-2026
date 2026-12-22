@@ -1,0 +1,911 @@
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import {
+  type Command,
+  type CommandResult,
+  deploy,
+  runCommand,
+} from "../scripts/deploy";
+import {
+  publishedConfiguration,
+  readSettings,
+} from "../scripts/deployment-settings";
+
+// All made up.
+const NAME = "kids-events-0123456789abcdef0123";
+const HOST = `${NAME}.example-account.workers.dev`;
+const SETTINGS = {
+  PREVIEW_URL: `https://${HOST}`,
+  CLOUDFLARE_ACCOUNT_ID: "made-up-cloudflare-account",
+  CLOUDFLARE_API_TOKEN: "made-up-cloudflare-token",
+  SUPABASE_PROJECT_REF: "madeupprojectref1234",
+  SUPABASE_ACCESS_TOKEN: "made-up-supabase-token",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_made-up_key",
+};
+
+function problemsWith(changed: Record<string, string | undefined>) {
+  const result = readSettings({ ...SETTINGS, ...changed });
+  return "problems" in result ? result.problems : [];
+}
+
+test("the Worker's name and host come from the address", () => {
+  expect(readSettings(SETTINGS)).toEqual({
+    settings: { ...SETTINGS, host: HOST, name: NAME },
+  });
+});
+
+test.each([
+  ["one slash at the end", `https://${HOST}/`],
+  ["exactly 16 random characters", "https://a-0123456789abcdef.b.workers.dev"],
+  [
+    "a name of 63 characters",
+    `https://${"a".repeat(47)}0123456789abcdef.b.workers.dev`,
+  ],
+  [
+    "6 different ones among the random characters",
+    "https://kids-0123450000000000.b.workers.dev",
+  ],
+])("an address with %s is accepted", (_, address) => {
+  expect(problemsWith({ PREVIEW_URL: address })).toEqual([]);
+});
+
+test.each([
+  ["without HTTPS", `http://${HOST}`],
+  ["without a scheme", HOST],
+  ["with no random part", "https://kids-events.example-account.workers.dev"],
+  [
+    "with 15 random characters",
+    "https://kids-events-123456789abcdef.example-account.workers.dev",
+  ],
+  [
+    "with the random part first",
+    "https://0123456789abcdef0123-kids.example-account.workers.dev",
+  ],
+  [
+    "with the random part in the account",
+    "https://kids.example-0123456789abcdef.workers.dev",
+  ],
+  ["on another domain", `https://${NAME}.example.com`],
+  ["on a domain that only looks right", `https://${HOST}.example.com`],
+  ["without an account", `https://${NAME}.workers.dev`],
+  ["with one part too many", `https://www.${HOST}`],
+  [
+    "with a name of 64 characters",
+    `https://${"a".repeat(48)}0123456789abcdef.b.workers.dev`,
+  ],
+  [
+    "that ends in the same character 16 times",
+    "https://kids-0000000000000000.example-account.workers.dev",
+  ],
+  [
+    "with 5 different ones among the random characters",
+    "https://kids-abcdef0123400000000000.example-account.workers.dev",
+  ],
+  ["starting with a dash", `https://-${HOST}`],
+  ["with capital letters", `https://${HOST.toUpperCase()}`],
+  ["with an underscore", `https://kids_${HOST}`],
+  ["with a user", `https://someone@${HOST}`],
+  ["with a user and password", `https://someone:word@${HOST}`],
+  ["with a port", `https://${HOST}:8443`],
+  ["with the usual port", `https://${HOST}:443`],
+  ["with a path", `https://${HOST}/events`],
+  ["with two slashes at the end", `https://${HOST}//`],
+  ["with a query", `https://${HOST}?a=b`],
+  ["with an empty query", `https://${HOST}?`],
+  ["with a hash", `https://${HOST}#a`],
+  ["with a line break at the end", `https://${HOST}\n`],
+  ["with a space before it", ` https://${HOST}`],
+])("an address %s is refused without repeating it", (_, address) => {
+  const problems = problemsWith({ PREVIEW_URL: address });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain("PREVIEW_URL");
+  expect(problems[0]).not.toContain(address.trim());
+  expect(problems[0]).not.toContain("example-account");
+  expect(problems[0]).not.toContain("0123456789abcdef");
+});
+
+test("all missing settings are named at once", () => {
+  expect(readSettings({})).toEqual({
+    problems: Object.keys(SETTINGS).map((name) => `${name} isn't set`),
+  });
+});
+
+test.each(["", "  ", undefined])("the value %j counts as missing", (value) => {
+  expect(problemsWith({ CLOUDFLARE_API_TOKEN: value })).toEqual([
+    "CLOUDFLARE_API_TOKEN isn't set",
+  ]);
+});
+
+test("missing and unsafe settings are reported together", () => {
+  const problems = problemsWith({
+    PREVIEW_URL: "https://kids-events.example-account.workers.dev",
+    SUPABASE_ACCESS_TOKEN: "",
+  });
+
+  expect(problems).toHaveLength(2);
+  expect(problems.join()).toContain("PREVIEW_URL");
+  expect(problems.join()).toContain("SUPABASE_ACCESS_TOKEN isn't set");
+});
+
+test.each([
+  ["a privileged key", "sb_secret_made-up"],
+  ["an old kind of key", "eyJhbGciOiJIUzI1NiJ9.made.up"],
+  ["only the beginning of a key", "sb_publishable_"],
+])("%s can't be the site's key", (_, key) => {
+  const problems = problemsWith({ SUPABASE_PUBLISHABLE_KEY: key });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^SUPABASE_PUBLISHABLE_KEY must/);
+  expect(problems[0]).not.toContain("made");
+});
+
+test.each([
+  "postgresql://user:word@db.example.com/postgres",
+  "https://example.com",
+  "madeupprojectref123",
+  "madeupprojectref12345",
+  "MADEUPPROJECTREF1234",
+  "madeupprojectref-123",
+  "madeupprojectref1234\n",
+])("%j isn't a project ID", (value) => {
+  const problems = problemsWith({ SUPABASE_PROJECT_REF: value });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^SUPABASE_PROJECT_REF must/);
+  expect(problems[0]).not.toContain(value.trim());
+});
+
+// A tool would drop the line break, and what it then prints wouldn't be found
+// when the log is searched for the value.
+test.each([
+  "CLOUDFLARE_ACCOUNT_ID",
+  "CLOUDFLARE_API_TOKEN",
+  "SUPABASE_ACCESS_TOKEN",
+  "SUPABASE_PUBLISHABLE_KEY",
+] as const)("%s can't contain a line break", (name) => {
+  const problems = problemsWith({ [name]: `${SETTINGS[name]}\n` });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain(name);
+  expect(problems[0]).not.toContain(SETTINGS[name]);
+});
+
+test("only the name and the address's switch differ from the build", () => {
+  const built = {
+    name: "kids-events",
+    main: "index.js",
+    workers_dev: false,
+    preview_urls: false,
+    assets: { directory: "../client" },
+  };
+
+  expect(publishedConfiguration(built, NAME)).toEqual({
+    ...built,
+    name: NAME,
+    workers_dev: true,
+  });
+});
+
+test("versions get no address of their own, whatever was built", () => {
+  const published = publishedConfiguration({ preview_urls: true }, NAME);
+
+  expect(published.preview_urls).toBe(false);
+});
+
+test("running Wrangler by hand gives no public address", () => {
+  const configuration = readFileSync("wrangler.jsonc", "utf8");
+
+  expect(configuration).toMatch(/^ {2}"workers_dev": false,$/m);
+  expect(configuration).toMatch(/^ {2}"preview_urls": false,$/m);
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+  expect(Object.values(scripts).join()).not.toContain("wrangler deploy");
+});
+
+// From here on: the steps. Nothing online is called, the commands are played.
+
+const PROJECT = SETTINGS.SUPABASE_PROJECT_REF;
+const REMOTE = `--remote=${PROJECT}`;
+const SECRET_TEXTS = [...Object.values(SETTINGS), HOST, NAME];
+const DATABASE_CHANGES = "db push";
+const SAMPLES = "db query";
+const PUBLISHING = "deploy --config";
+
+const BUILT_FILE = "build/server/wrangler.json";
+const BUILT = { name: "kids-events", main: "index.js", workers_dev: false };
+
+const DATABASE_FILES = [
+  "supabase/config.jsonc",
+  "supabase/migrations/1_first.sql",
+  "supabase/seed.sql",
+];
+
+let root: string;
+
+/** While set, removing a matching path fails. */
+let unremovable: RegExp | undefined;
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const original = await importOriginal<typeof import("node:fs/promises")>();
+  return {
+    ...original,
+    rm: async (...args: Parameters<typeof original.rm>) => {
+      if (unremovable?.test(String(args[0]))) throw new Error("It's in use");
+      return original.rm(...args);
+    },
+  };
+});
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "deploy-test-"));
+  mkdirSync(join(root, "build/server"), { recursive: true });
+  writeFileSync(join(root, BUILT_FILE), JSON.stringify(BUILT));
+  mkdirSync(join(root, "supabase/migrations"), { recursive: true });
+  for (const file of [...DATABASE_FILES, ".env", "supabase/.env.local"]) {
+    writeFileSync(join(root, file), "made up");
+  }
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  unremovable = undefined;
+  rmSync(root, { recursive: true, force: true });
+});
+
+type Played = {
+  env?: Record<string, string | undefined>;
+  /** What a command does, chosen by the beginning of its arguments. */
+  answers?: Record<string, () => CommandResult>;
+  check?: () => string[];
+};
+
+/** Runs a deployment and collects all it did. */
+async function play({ env = {}, answers = {}, check = () => [] }: Played = {}) {
+  // With the files that were in the command's folder.
+  const commands: (Command & { line: string; files: string[] })[] = [];
+  const checked: string[] = [];
+  const printed: string[] = [];
+  /** The files that exist only while the site is published. */
+  let published = {
+    file: "",
+    folder: "",
+    configuration: {},
+    secrets: {},
+    envFile: "not read",
+  };
+  let secretsMode = 0;
+
+  const exitCode = await deploy({
+    root,
+    env: { ...SETTINGS, ...env },
+    print: (text) => printed.push(text),
+    checkSite: async (url) => {
+      checked.push(url);
+      return check();
+    },
+    run: async (command) => {
+      const line = command.args.slice(1).join(" ");
+      const files = readdirSync(command.cwd, { recursive: true })
+        .map((file) => String(file).replaceAll("\\", "/"))
+        .filter((file) => statSync(join(command.cwd, file)).isFile())
+        .sort();
+      commands.push({ ...command, line, files });
+      if (line.startsWith(PUBLISHING)) {
+        const [, , , configuration, , file] = command.args;
+        published = {
+          file,
+          folder: dirname(configuration),
+          configuration: JSON.parse(readFileSync(configuration, "utf8")),
+          secrets: JSON.parse(readFileSync(file, "utf8")),
+          envFile: readFileSync(command.args.at(-1)!, "utf8"),
+        };
+        secretsMode = statSync(file).mode & 0o777;
+      }
+      const answer = Object.entries(answers).find(([start]) =>
+        line.startsWith(start),
+      )?.[1];
+      return answer?.() ?? { exitCode: 0, output: "" };
+    },
+  });
+
+  return {
+    exitCode,
+    commands,
+    checked,
+    printed,
+    log: printed.join("\n"),
+    published,
+    secretsMode,
+  };
+}
+
+const failing = (): CommandResult => ({ exitCode: 1, output: "It broke" });
+
+function expectNothingLeft({ published }: { published: { file: string } }) {
+  expect(published.file).not.toBe("");
+  expect(existsSync(published.file)).toBe(false);
+  expect(existsSync(dirname(published.file))).toBe(false);
+  expect(readdirSync(join(root, "build/server"))).toEqual(["wrangler.json"]);
+}
+
+test("database changes, samples, site and check follow in this order", async () => {
+  const { exitCode, commands, checked, published } = await play({
+    // What the tool says when there is nothing new.
+    answers: {
+      [DATABASE_CHANGES]: () => ({
+        exitCode: 0,
+        output: "Remote database is up to date.",
+      }),
+    },
+  });
+
+  expect(exitCode).toBe(0);
+  expect(commands.map(({ args }) => args.slice(1))).toEqual([
+    ["db", "push", "--yes", REMOTE],
+    ["db", "query", "--yes", REMOTE, "-f", "supabase/seed.sql"],
+    [
+      "deploy",
+      "--config",
+      join(root, "build/server/wrangler.published.json"),
+      "--secrets-file",
+      published.file,
+      "--env-file",
+      join(dirname(published.file), "empty.env"),
+    ],
+  ]);
+  expect(checked).toEqual([`https://${HOST}`]);
+});
+
+test("the tools are the installed ones", async () => {
+  const { commands } = await play();
+
+  const tools = commands.map(({ args }) => args[0].replaceAll("\\", "/"));
+  expect(tools[0]).toMatch(/node_modules\/supabase\/dist\/supabase\.js$/);
+  expect(tools[1]).toBe(tools[0]);
+  expect(tools[2]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
+  expect(tools.every((tool) => existsSync(tool))).toBe(true);
+});
+
+// Both tools read `.env` files, which could change the project or the name.
+test("the database tool works on a copy without .env files", async () => {
+  const { commands } = await play();
+
+  for (const { cwd, files } of commands.slice(0, 2)) {
+    expect(files).toEqual(DATABASE_FILES);
+    expect(existsSync(cwd)).toBe(false);
+  }
+});
+
+test("Wrangler gets an empty file instead of the .env files", async () => {
+  const { commands, published } = await play();
+
+  expect(commands[2].cwd).toBe(root);
+  expect(commands[2].args.at(-2)).toBe("--env-file");
+  expect(published.envFile).toBe("");
+});
+
+test("each tool gets only the secrets that it needs", async () => {
+  const { commands } = await play({
+    env: {
+      PATH: "/usr/bin",
+      // Would publish under another name, or send the token elsewhere.
+      WRANGLER_CI_OVERRIDE_NAME: "kids-events",
+      CLOUDFLARE_API_BASE_URL: "https://example.com",
+      SUPABASE_DB_PASSWORD: "made-up-password",
+    },
+  });
+
+  const supabase = {
+    PATH: "/usr/bin",
+    DO_NOT_TRACK: "1",
+    SUPABASE_ACCESS_TOKEN: SETTINGS.SUPABASE_ACCESS_TOKEN,
+  };
+  expect(commands.map(({ env }) => env)).toEqual([
+    supabase,
+    supabase,
+    {
+      PATH: "/usr/bin",
+      DO_NOT_TRACK: "1",
+      WRANGLER_SEND_METRICS: "false",
+      CLOUDFLARE_ACCOUNT_ID: SETTINGS.CLOUDFLARE_ACCOUNT_ID,
+      CLOUDFLARE_API_TOKEN: SETTINGS.CLOUDFLARE_API_TOKEN,
+    },
+  ]);
+});
+
+test("only the project's ID is ever an argument", async () => {
+  const { commands } = await play();
+
+  const lines = commands.map(({ line }) => line).join("\n");
+  for (const secret of SECRET_TEXTS.filter((text) => text !== PROJECT)) {
+    expect(lines).not.toContain(secret);
+  }
+  expect(commands[2].line).not.toContain(PROJECT);
+});
+
+test("the site is published with the secret name and its two secrets", async () => {
+  const { published, secretsMode } = await play();
+
+  expect(published.folder).toBe(join(root, "build/server"));
+  expect(published.configuration).toEqual({
+    ...BUILT,
+    name: NAME,
+    workers_dev: true,
+    preview_urls: false,
+  });
+  expect(published.secrets).toEqual({
+    SUPABASE_URL: `https://${PROJECT}.supabase.co`,
+    SUPABASE_PUBLISHABLE_KEY: SETTINGS.SUPABASE_PUBLISHABLE_KEY,
+  });
+  expect(published.file.startsWith(tmpdir())).toBe(true);
+  // Windows has no such rights.
+  if (process.platform !== "win32") expect(secretsMode).toBe(0o600);
+  expectNothingLeft({ published });
+});
+
+test("an unsafe or missing setting stops it before anything runs", async () => {
+  const { exitCode, commands, checked, log } = await play({
+    env: {
+      GITHUB_ACTIONS: "true",
+      PREVIEW_URL: "https://kids-events.example-account.workers.dev",
+      CLOUDFLARE_API_TOKEN: "",
+    },
+  });
+
+  expect(exitCode).toBe(1);
+  expect(commands).toEqual([]);
+  expect(checked).toEqual([]);
+  expect(log).toContain("PREVIEW_URL must");
+  expect(log).toContain("CLOUDFLARE_API_TOKEN isn't set");
+  expect(log).toContain("Nothing online has changed");
+  expect(log).not.toContain("example-account");
+  for (const secret of SECRET_TEXTS) expect(log).not.toContain(secret);
+});
+
+test("a missing build stops it before anything runs", async () => {
+  rmSync(join(root, BUILT_FILE));
+
+  const { exitCode, commands, checked, log } = await play();
+
+  expect(exitCode).toBe(1);
+  expect(commands).toEqual([]);
+  expect(checked).toEqual([]);
+  expect(log).toContain("npm run build");
+  expect(log).toContain("Nothing online has changed");
+});
+
+test("a failed database change stops it before the samples", async () => {
+  const { exitCode, commands, checked, log } = await play({
+    answers: { [DATABASE_CHANGES]: failing },
+  });
+
+  expect(exitCode).toBe(1);
+  expect(commands).toHaveLength(1);
+  expect(checked).toEqual([]);
+  expect(log).toContain("It broke");
+  expect(log).toContain("Failed: applying the database changes");
+  expect(log).toContain("The site online hasn't changed");
+});
+
+test("failed samples stop it before the site", async () => {
+  const { exitCode, commands, checked, log } = await play({
+    answers: { [SAMPLES]: failing },
+  });
+
+  expect(exitCode).toBe(1);
+  expect(commands).toHaveLength(2);
+  expect(checked).toEqual([]);
+  expect(log).toContain("Failed: loading the sample events");
+  expect(log).toContain("The site online hasn't changed");
+});
+
+test.each([
+  ["fails", failing],
+  [
+    "throws",
+    () => {
+      throw new Error("It broke");
+    },
+  ],
+])("when publishing %s, nothing is checked or left behind", async (_, answer) => {
+  const result = await play({ answers: { [PUBLISHING]: answer } });
+
+  expect(result.exitCode).toBe(1);
+  expect(result.checked).toEqual([]);
+  expect(result.log).toContain("It broke");
+  expect(result.log).toContain("Failed: publishing the site");
+  // Wrangler can fail after the new version is already in use.
+  expect(result.log).toContain("may already have changed");
+  expectNothingLeft(result);
+});
+
+test.each([
+  ["secrets", /deployment-/, "wrangler.published.json"],
+  ["configuration", /published/, "secrets.json"],
+])(
+  "when the %s can't be removed, it fails and the other is still removed",
+  async (_, path, other) => {
+    unremovable = path;
+
+    const { exitCode, log, published } = await play({
+      answers: {
+        [PUBLISHING]: () => ({ exitCode: 0, output: "Uploaded" }),
+      },
+    });
+    const left = [
+      ...readdirSync(join(root, "build/server")),
+      ...(existsSync(published.file) ? ["secrets.json"] : []),
+    ];
+
+    expect(exitCode).toBe(1);
+    expect(log).toContain("Uploaded");
+    expect(log).toContain("It's in use");
+    expect(left).not.toContain(other);
+  },
+);
+
+test("what the check finds is listed, and that the site has changed", async () => {
+  const { exitCode, log } = await play({
+    check: () => [
+      "The home page: search engines may list it",
+      "The health check: the site can't reach its database",
+    ],
+  });
+
+  expect(exitCode).toBe(1);
+  expect(log).toContain("- The home page: search engines may list it");
+  expect(log).toContain(
+    "- The health check: the site can't reach its database",
+  );
+  expect(log).toContain("The new version is already online");
+});
+
+test("a check that breaks also fails the deployment", async () => {
+  const { exitCode, log } = await play({
+    check: () => {
+      throw new Error("It broke");
+    },
+  });
+
+  expect(exitCode).toBe(1);
+  expect(log).toContain("It broke");
+  expect(log).toContain("The new version is already online");
+});
+
+const REVEALING = SECRET_TEXTS.map((text) => `before ${text} after`).join("\n");
+
+test.each<[string, Played]>([
+  [
+    "printed by the tools",
+    {
+      answers: Object.fromEntries(
+        [DATABASE_CHANGES, SAMPLES, PUBLISHING].map((command) => [
+          command,
+          () => ({ exitCode: 0, output: REVEALING }),
+        ]),
+      ),
+    },
+  ],
+  [
+    "printed by a tool that fails",
+    { answers: { [PUBLISHING]: () => ({ exitCode: 1, output: REVEALING }) } },
+  ],
+  [
+    "in an error of a command",
+    {
+      answers: {
+        [DATABASE_CHANGES]: () => {
+          throw new Error(REVEALING);
+        },
+      },
+    },
+  ],
+  [
+    "in an error of the check",
+    {
+      check: () => {
+        throw new Error(REVEALING);
+      },
+    },
+  ],
+  ["in what the check finds", { check: () => [REVEALING] }],
+])("secrets %s don't reach the log", async (_, played) => {
+  const { log } = await play(played);
+
+  expect(log).toContain("before *** after");
+  for (const secret of SECRET_TEXTS) expect(log).not.toContain(secret);
+  // Nor what is left of the address when only a part is taken out of it.
+  expect(log).not.toContain("***.");
+  expect(log).not.toContain("example-account");
+  expect(log).not.toContain("0123456789abcdef");
+  expect(log).not.toContain("::add-mask::");
+});
+
+test("the account's part of the address is hidden on its own too", async () => {
+  const { log } = await play({
+    answers: {
+      [PUBLISHING]: () => ({
+        exitCode: 0,
+        output: "Uses example-account.workers.dev",
+      }),
+    },
+  });
+
+  expect(log).toContain("Uses ***");
+});
+
+test("GitHub is asked first to hide the host and the name", async () => {
+  const { printed } = await play({ env: { GITHUB_ACTIONS: "true" } });
+
+  expect(printed.slice(0, 2)).toEqual([
+    `::add-mask::${HOST}`,
+    `::add-mask::${NAME}`,
+  ]);
+  const rest = printed.slice(2).join("\n");
+  for (const secret of SECRET_TEXTS) expect(rest).not.toContain(secret);
+});
+
+test("a real command gets its arguments as they are and only its environment", async () => {
+  const code =
+    'console.log(process.argv[1], process.env.GIVEN, process.env.OURS); console.error("a warning"); process.exitCode = 3';
+  // Windows itself adds a few, such as PATH.
+  vi.stubEnv("OURS", "ours");
+  const argument = `"a b" $HOME %PATH% & echo x; 'ж'`;
+
+  const { exitCode, output } = await runCommand({
+    args: ["-e", code, argument],
+    env: { GIVEN: "given" },
+    cwd: root,
+  });
+
+  expect(exitCode).toBe(3);
+  expect(output).toContain(`${argument} given undefined`);
+  expect(output).toContain("a warning");
+});
+
+test("a secret isn't torn apart by a warning in the middle of it", async () => {
+  const code = `
+    process.stdout.write("made-up-");
+    setTimeout(() => process.stderr.write("a warning"), 50);
+    setTimeout(() => process.stdout.write("token"), 100);`;
+
+  const { output } = await runCommand({ args: ["-e", code], env: {}, cwd: root });
+
+  expect(output).toContain("made-up-token");
+  expect(output).toContain("a warning");
+});
+
+test("a command that is ended by a signal has failed", async () => {
+  const { exitCode } = await runCommand({
+    args: ["-e", 'process.kill(process.pid, "SIGKILL")'],
+    env: {},
+    cwd: root,
+  });
+
+  expect(exitCode).not.toBe(0);
+});
+
+test("a command that can't start is an error", async () => {
+  await expect(
+    runCommand({ args: ["-e", ""], env: {}, cwd: join(root, "missing") }),
+  ).rejects.toThrow();
+});
+
+test("the script itself starts, and fails without settings", () => {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !(name in SETTINGS)),
+  );
+
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    ["scripts/deploy.ts"],
+    { env, encoding: "utf8" },
+  );
+
+  expect(status).toBe(1);
+  expect(stderr).toBe("");
+  for (const name of Object.keys(SETTINGS)) {
+    expect(stdout).toContain(`${name} isn't set`);
+  }
+});
+
+// Node.js 24.0 and 24.1 don't have `import.meta.main`.
+test("the script also starts where import.meta.main is unknown", () => {
+  const hook = `
+    import { registerHooks } from "node:module";
+    registerHooks({
+      load(url, context, next) {
+        const result = next(url, context);
+        if (!url.endsWith("/scripts/deploy.ts")) return result;
+        const source = String(result.source);
+        return { ...result, source: source.replaceAll("import.meta.main", "undefined") };
+      },
+    });`;
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !(name in SETTINGS)),
+  );
+
+  const { status, stdout } = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(hook)}`,
+      "scripts/deploy.ts",
+    ],
+    { env, encoding: "utf8" },
+  );
+
+  expect(status).toBe(1);
+  expect(stdout).toContain("PREVIEW_URL isn't set");
+});
+
+// The workflows are read as text, because no YAML library is installed. These
+// are a workflow's lines without comments and empty lines.
+function workflow(file: string): string[] {
+  return readFileSync(`.github/workflows/${file}`, "utf8")
+    .split("\n")
+    .filter((line) => !/^\s*(#|$)/.test(line));
+}
+
+/** The lines under `key:`, when the key is written at this indent. */
+function under(lines: string[], key: string, indent = 0): string[] {
+  const start = lines.indexOf(`${" ".repeat(indent)}${key}:`);
+  if (start < 0) return [];
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => line.search(/\S/) <= indent);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+const keysAt = (lines: string[], indent: number) =>
+  lines
+    .filter((line) => line.search(/\S/) === indent)
+    .map((line) => line.trim().replace(/:.*/, ""));
+
+const job = (file: string, name: string) =>
+  under(under(workflow(file), "jobs"), name, 2);
+
+const ONLY_MAIN = "    if: github.ref == 'refs/heads/main'";
+const INSTALL = [
+  "      - uses: actions/checkout@v4",
+  "      - uses: actions/setup-node@v4",
+  "        with:",
+  "          node-version: 24",
+  "          cache: npm",
+  "      - run: npm ci --no-audit --no-fund",
+];
+// The one step with secrets: all that the script reads.
+const DEPLOY_STEP = [
+  "      - run: node scripts/deploy.ts",
+  "        env:",
+  ...Object.keys(SETTINGS).map(
+    (name) => `          ${name}: \${{ secrets.${name} }}`,
+  ),
+];
+
+test("a deployment starts only on a push to main or by hand", () => {
+  const lines = workflow("deploy.yml");
+
+  expect(keysAt(lines, 0)).toEqual([
+    "name",
+    "on",
+    "permissions",
+    "concurrency",
+    "jobs",
+  ]);
+  expect(under(lines, "on")).toEqual([
+    "  push:",
+    "    branches: [main]",
+    "  workflow_dispatch:",
+  ]);
+  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+});
+
+test("a running deployment finishes before the next one starts", () => {
+  expect(under(workflow("deploy.yml"), "concurrency")).toEqual([
+    "  group: deploy-${{ github.ref }}",
+    "  cancel-in-progress: false",
+  ]);
+});
+
+test("nothing is deployed unless every check of main has passed", () => {
+  expect(keysAt(under(workflow("deploy.yml"), "jobs"), 2)).toEqual([
+    "verify",
+    "checks",
+    "deploy",
+  ]);
+  expect(job("deploy.yml", "verify")).toEqual([
+    ONLY_MAIN,
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    steps:",
+    ...INSTALL,
+    "      - run: npm run verify",
+  ]);
+  expect(job("deploy.yml", "checks")).toEqual([
+    ONLY_MAIN,
+    "    uses: ./.github/workflows/project-checks.yml",
+  ]);
+  expect(job("deploy.yml", "deploy")).toEqual([
+    ONLY_MAIN,
+    "    needs: [verify, checks]",
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    steps:",
+    ...INSTALL,
+    "      - run: npm run build",
+    ...DEPLOY_STEP,
+  ]);
+});
+
+test("the checks that the deployment calls can't be skipped", () => {
+  const lines = workflow("project-checks.yml");
+
+  // `defaults`, for example, could replace the shell that runs every command.
+  expect(keysAt(lines, 0)).toEqual(["name", "on", "permissions", "jobs"]);
+  expect(under(lines, "on")).toEqual(["  pull_request:", "  workflow_call:"]);
+  // A step or job that is allowed to fail counts as passed.
+  expect(lines.join("\n")).not.toContain("continue-on-error");
+  // The one condition is for keeping the traces of a failed run.
+  const upload = lines.indexOf("      - uses: actions/upload-artifact@v4");
+  expect(lines.filter((line) => /\bif["']?\s*:/.test(line))).toEqual([
+    "        if: failure()",
+  ]);
+  expect(lines[upload + 1]).toBe("        if: failure()");
+  expect(keysAt(under(lines, "jobs"), 2)).toEqual([
+    "database",
+    "browser",
+    "built-site",
+  ]);
+  for (const [name, command] of [
+    ["database", "verify:db"],
+    ["browser", "verify:browser"],
+    ["built-site", "verify:built"],
+  ] as const) {
+    const steps = job("project-checks.yml", name);
+    expect(steps).toContain(`      - run: npm run ${command}`);
+    // A skipped job counts as passed, so no `if`.
+    expect(keysAt(steps, 4)).toEqual(["runs-on", "timeout-minutes", "steps"]);
+  }
+  expect(job("project-checks.yml", "built-site")).toEqual([
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    steps:",
+    ...INSTALL,
+    "      - run: npm run verify:built",
+  ]);
+});
+
+test("only the deployment's one step gets secrets, and only it deploys", () => {
+  const names = new RegExp(Object.keys(SETTINGS).join("|"), "i");
+  const files = readdirSync(".github/workflows");
+
+  for (const file of files) {
+    if (file === "deploy.yml") continue;
+    const text = workflow(file).join("\n");
+
+    expect(text, file).not.toMatch(names);
+    expect(text, file).not.toMatch(
+      /secrets\s*:\s*inherit|toJSON\(\s*secrets|secrets\s*\[/i,
+    );
+    expect(text, file).not.toMatch(
+      /scripts\/deploy|wrangler\S* deploy|npm run deploy/,
+    );
+  }
+  const rest = workflow("deploy.yml")
+    .join("\n")
+    .replace(DEPLOY_STEP.join("\n"), "");
+  expect(rest).not.toMatch(/secrets/i);
+  expect(rest).not.toMatch(names);
+});

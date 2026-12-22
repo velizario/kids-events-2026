@@ -1,0 +1,279 @@
+// Puts the site and its database changes online, for the pipeline only:
+// `node scripts/deploy.ts`, after `npm run build`. Stops at the first failure.
+import { spawn } from "node:child_process";
+import { realpathSync } from "node:fs";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+
+import { checkSiteUntilFine } from "./check-site.ts";
+import {
+  type Environment,
+  publishedConfiguration,
+  readSettings,
+  type Settings,
+} from "./deployment-settings.ts";
+
+/** A script for Node.js with its arguments. */
+export type Command = { args: string[]; env: Environment; cwd: string };
+export type CommandResult = { exitCode: number; output: string };
+
+const REPOSITORY = fileURLToPath(new URL("..", import.meta.url));
+const SUPABASE = join(REPOSITORY, "node_modules/supabase/dist/supabase.js");
+const WRANGLER = join(REPOSITORY, "node_modules/wrangler/bin/wrangler.js");
+
+// Everything these tools read from the environment, our settings included.
+const TOOL_SETTING = /^(PREVIEW|CLOUDFLARE|CF|WRANGLER|SUPABASE)_/i;
+
+/** Runs a command without a shell and collects what it prints. */
+export function runCommand({
+  args,
+  env,
+  cwd,
+}: Command): Promise<CommandResult> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, args, {
+      cwd,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    // Kept apart, because a warning could tear a secret in two, and then it
+    // wouldn't be found and hidden.
+    let output = "";
+    let warnings = "";
+    child.stdout.setEncoding("utf8").on("data", (text) => (output += text));
+    child.stderr.setEncoding("utf8").on("data", (text) => (warnings += text));
+    child.on("error", reject);
+    child.on("close", (code) =>
+      resolve({
+        exitCode: code ?? 1,
+        output: [output, warnings].filter(Boolean).join("\n"),
+      }),
+    );
+  });
+}
+
+/** Returns the exit code: 0 when the new version is online and fine. */
+export async function deploy({
+  env,
+  run,
+  checkSite,
+  print,
+  root = REPOSITORY,
+}: {
+  env: Environment;
+  run: (command: Command) => Promise<CommandResult>;
+  checkSite: (url: string) => Promise<string[]>;
+  print: (text: string) => void;
+  root?: string;
+}): Promise<0 | 1> {
+  const result = readSettings(env);
+  if ("problems" in result) {
+    print("Failed: checking the settings. Nothing online has changed.");
+    result.problems.forEach((problem) => print(`- ${problem}`));
+    return 1;
+  }
+  const { settings } = result;
+  const say = (text: string) => print(withoutSecrets(text, settings));
+
+  if (env.GITHUB_ACTIONS === "true") {
+    // GitHub hides whole secrets by itself, but not parts of them. It removes
+    // these lines from the log.
+    print(`::add-mask::${settings.host}`);
+    print(`::add-mask::${settings.name}`);
+  }
+
+  let built: Record<string, unknown>;
+  try {
+    const file = join(root, "build/server/wrangler.json");
+    built = JSON.parse(await readFile(file, "utf8"));
+  } catch {
+    say(
+      "Failed: finding the built site. Nothing online has changed. Run `npm run build` first.",
+    );
+    return 1;
+  }
+
+  const commonEnv = Object.fromEntries(
+    Object.entries(env).filter(([name]) => !TOOL_SETTING.test(name)),
+  );
+  // Neither tool sends usage reports.
+  commonEnv.DO_NOT_TRACK = "1";
+
+  /** Runs a command, shows its output and says whether it worked. */
+  const works = async (command: Command) => {
+    const { exitCode, output } = await run(command);
+    if (output) say(output);
+    return exitCode === 0;
+  };
+
+  // The tool reads `.env` files in the repository and has no switch against
+  // it. They could bring back settings, so it works on a copy without them.
+  const supabase = (...args: string[]) =>
+    withFolder("database-", async (folder) => {
+      await cp(join(root, "supabase"), join(folder, "supabase"), {
+        recursive: true,
+        filter: (path) => !basename(path).startsWith("."),
+      });
+      return works({
+        args: [SUPABASE, ...args],
+        env: {
+          ...commonEnv,
+          SUPABASE_ACCESS_TOKEN: settings.SUPABASE_ACCESS_TOKEN,
+        },
+        cwd: folder,
+      });
+    });
+  const remote = `--remote=${settings.SUPABASE_PROJECT_REF}`;
+
+  const steps = [
+    {
+      name: "applying the database changes",
+      start: () => supabase("db", "push", "--yes", remote),
+      afterFailure:
+        "The site online hasn't changed. The database may already have some of the changes.",
+    },
+    {
+      name: "loading the sample events",
+      start: () =>
+        supabase("db", "query", "--yes", remote, "-f", "supabase/seed.sql"),
+      afterFailure:
+        "The site online hasn't changed. The database already has its changes.",
+    },
+    {
+      name: "publishing the site",
+      start: () =>
+        publish(built, settings, root, (args) =>
+          works({
+            args: [WRANGLER, ...args],
+            env: {
+              ...commonEnv,
+              WRANGLER_SEND_METRICS: "false",
+              CLOUDFLARE_ACCOUNT_ID: settings.CLOUDFLARE_ACCOUNT_ID,
+              CLOUDFLARE_API_TOKEN: settings.CLOUDFLARE_API_TOKEN,
+            },
+            cwd: root,
+          }),
+        ),
+      afterFailure:
+        "The site online may already have changed: Cloudflare's dashboard shows which version is in use.",
+    },
+  ];
+
+  for (const { name, start, afterFailure } of steps) {
+    say(`Now: ${name}`);
+    let failed: boolean;
+    try {
+      failed = !(await start());
+    } catch (error) {
+      say(messageOf(error));
+      failed = true;
+    }
+    if (failed) {
+      say(`Failed: ${name}. ${afterFailure}`);
+      return 1;
+    }
+  }
+
+  say("Now: checking the site online");
+  let problems: string[];
+  try {
+    problems = await checkSite(`https://${settings.host}`);
+  } catch (error) {
+    problems = [messageOf(error)];
+  }
+  if (problems.length > 0) {
+    say(
+      "Failed: checking the site online. The new version is already online, but:",
+    );
+    problems.forEach((problem) => say(`- ${problem}`));
+    return 1;
+  }
+  say("Done: the new version is online and fine.");
+  return 0;
+}
+
+/** Writes the two files that publishing needs, and always removes them. */
+async function publish(
+  built: Record<string, unknown>,
+  settings: Settings,
+  root: string,
+  wrangler: (args: string[]) => Promise<boolean>,
+): Promise<boolean> {
+  // Beside the built one, because the paths in it are relative.
+  const configuration = join(root, "build/server/wrangler.published.json");
+  try {
+    return await withFolder("deployment-", async (folder) => {
+      const secrets = join(folder, "secrets.json");
+      await writeFile(
+        secrets,
+        JSON.stringify({
+          SUPABASE_URL: `https://${settings.SUPABASE_PROJECT_REF}.supabase.co`,
+          SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
+        }),
+        { mode: 0o600 },
+      );
+      await writeFile(
+        configuration,
+        JSON.stringify(publishedConfiguration(built, settings.name)),
+      );
+      // Instead of the `.env` files in the repository, which could bring back
+      // settings. It has to exist: Node.js reads this argument too.
+      const noSettings = join(folder, "empty.env");
+      await writeFile(noSettings, "");
+      return wrangler([
+        "deploy",
+        "--config",
+        configuration,
+        "--secrets-file",
+        secrets,
+        "--env-file",
+        noSettings,
+      ]);
+    });
+  } finally {
+    await rm(configuration, { force: true });
+  }
+}
+
+/** Gives a new temporary folder, and removes it afterwards in any case. */
+async function withFolder<T>(
+  prefix: string,
+  work: (folder: string) => Promise<T>,
+): Promise<T> {
+  // Only the current user can open a folder that mkdtemp makes.
+  const folder = await mkdtemp(join(tmpdir(), prefix));
+  try {
+    return await work(folder);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
+function withoutSecrets(text: string, settings: Settings): string {
+  const account = settings.host.slice(settings.name.length + 1);
+  return (
+    [...Object.values(settings), account]
+      // The longest first: a shorter one may be a part of it.
+      .sort((a, b) => b.length - a.length)
+      .reduce((hidden, secret) => hidden.replaceAll(secret, "***"), text)
+  );
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// Not `import.meta.main`: Node.js 24.0 and 24.1 don't have it, and the script
+// would then do nothing and report success.
+const started = process.argv[1];
+if (started && realpathSync(started) === fileURLToPath(import.meta.url)) {
+  process.exitCode = await deploy({
+    env: process.env,
+    run: runCommand,
+    checkSite: (url) => checkSiteUntilFine(url, { waitMs: 10_000 }),
+    print: console.log,
+  });
+}

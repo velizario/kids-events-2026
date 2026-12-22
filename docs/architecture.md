@@ -14,8 +14,10 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 ### Flow 1: show a page
 1. `workers/app.ts` receives the request and passes it to React Router.
-2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/bg.ts`.
-3. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
+2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/bg.ts`. The page shell shows on every page, error pages too, that this is a trial version with made-up events.
+3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites.
+4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
+5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
 
 ### Flow 2: list upcoming events
 1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. A page number that isn't 1 to 400 is a 404, before any database call.
@@ -37,7 +39,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 2. An ID that isn't a lowercase UUID is a 404, before any database call. An unknown and an unpublished event give the same 404: the database returns no row for either.
 3. If the event can't be loaded, `event_details_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
 4. The page groups the remaining dates by Sofia day, or says that there are none and shows the last one. A detail that isn't known is named as not stated. The page's title and description are also its preview when the link is shared.
-5. Links lead to the organiser's site and, if the address is known, to directions in Google Maps. Google learns about a visitor only when they follow that link.
+5. Links lead to the organiser's site and, if the address is known, to directions in Google Maps. Google learns about a visitor only when they follow that link, and neither site is told where the visitor came from.
 6. Each remaining date has a plain link to `GET /events/<id>/calendar.ics?start=<moment>` (`app/routes/event-calendar.ts`). It reads the event the same way, and finds the performance whose start is written exactly like that; anything else is a 404, and a failed load a 503. `app/domain/calendar.ts` writes the file: one entry with times in UTC, no end unless it is known, and the same identity each time. No answer of this address is cached.
 7. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
 
@@ -64,8 +66,9 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 | Path | Responsibility |
 |---|---|
-| `workers/app.ts` | Entry point on Cloudflare Workers |
-| `app/root.tsx` | Page shell, with the bar that says the next page is loading |
+| `workers/app.ts` | Entry point on Cloudflare Workers; adds the headers that all its answers have |
+| `public/_headers` | The headers of the built files, which Cloudflare serves without the Worker |
+| `app/root.tsx` | Page shell, with the trial notice and the bar that says the next page is loading |
 | `app/routes/error-page.tsx` | Error page, for the shell and for each page |
 | `app/routes.ts`, `app/routes/` | Addresses, pages and endpoints |
 | `app/components/` | Parts of a page that only display what they are given |
@@ -84,6 +87,10 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
+| `supabase/seed.sql` | Made-up events, loaded locally and by each deployment |
+| `scripts/deploy.ts` | Puts the database changes, the samples and the site online, step by step; only the pipeline runs it |
+| `scripts/deployment-settings.ts` | Checks the deployment's settings, and makes the configuration that is published |
+| `scripts/check-site.ts` | Finds what is wrong with a built or published site |
 
 ## Data
 
@@ -114,8 +121,11 @@ Rules that decide what is on a page live in database functions like these, becau
 | System | Protocol | Contract file |
 |---|---|---|
 | Supabase | HTTPS through `supabase-js` | `supabase/migrations/` |
+| Supabase and Cloudflare, during a deployment | their command-line tools, `supabase` and `wrangler` | `scripts/deploy.ts` |
 
-## Checks on pull requests
+## Checks
+
+On every pull request:
 
 | Workflow in `.github/workflows/` | Job | What it runs |
 |---|---|---|
@@ -123,11 +133,28 @@ Rules that decide what is on a page live in database functions like these, becau
 | `aidd-checks.yml` | `openspec-validate` | checks the specs and changes |
 | `project-checks.yml` | `database` | starts a new local Supabase, then `npm run verify:db` |
 | `project-checks.yml` | `browser` | installs Chromium, then `npm run verify:browser`; keeps Playwright's traces for 7 days if it fails |
+| `project-checks.yml` | `built-site` | `npm run verify:built`: builds the site, serves the build with a stand-in database and runs `checkSite()` on it |
 
-They have read-only access to the repository and need no secrets.
+Before every deployment, `deploy.yml` runs `npm run verify` and all jobs of `project-checks.yml` again, on the code of `main`.
+
+All workflows have read-only access to the repository. The checks need no secrets.
 
 ## Deployment
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
-- Environments: local only so far; the first deployment is the `private-preview` slice in the roadmap
-- Config and secrets: `.env` locally, Cloudflare secrets when deployed
+- Environments: local, and one trial site online, at a `workers.dev` address with a random part. Anyone who has the address can open it. The first merge with `deploy.yml` creates it
+- Config and secrets: `.env` locally. Online, the site has two Cloudflare secrets, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which each deployment sets. The deployment's own six settings are secrets of the GitHub repository
+- Setup and everyday tasks: `docs/deployment.md`
+
+`.github/workflows/deploy.yml` starts when `main` changes, or by hand for `main`. There is one run at a time, and a run in progress finishes. After the checks, the job `deploy` builds the site and runs `scripts/deploy.ts`, the only step that gets the secrets. It stops at the first failure:
+
+1. Check the settings. An address that isn't HTTPS on `workers.dev`, or has no random part of at least 16 characters, is refused.
+2. Apply the missing migrations with `supabase db push`.
+3. Load the samples from `supabase/seed.sql`, with dates counted from today. Only the earlier samples are replaced.
+4. Publish the site with `wrangler deploy`.
+5. Wait ten seconds, because Cloudflare may still serve the previous version, then check the site online with `checkSiteUntilFine()`, again and again for about a minute until nothing is wrong.
+
+- **The database changes before the site**, so the previous version runs on the new database for a moment, or for longer if a later step fails. Each migration has to keep that version working.
+- **A failure before step 4 leaves the previous version online.** When step 5 fails, the new version is already online.
+- **The address is only in the secret `PREVIEW_URL`.** The Worker's name is its first part. `wrangler.jsonc` turns public addresses off, so running Wrangler by hand gives none; the script turns on the secret one in a copy of the built configuration. Versions get no address of their own.
+- **The log shows no secrets.** The script replaces them, and the parts of the address, in what the tools print.

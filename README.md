@@ -1,11 +1,12 @@
 # Children's events in Sofia
 
-A website where parents in Sofia find events for their children. The home page lists the upcoming events. All events so far are made up, for local use.
+A website where parents in Sofia find events for their children. The home page lists the upcoming events. All events so far are made up, and every page says so.
 
 - [Product brief](docs/product/brief.md)
 - [Roadmap](docs/product/roadmap.md)
 - [Tech stack decision](docs/adr/0001-tech-stack.md)
 - [Principles](constitution.md)
+- [Putting the site online](docs/deployment.md): setup, problems and everyday tasks, for the owner
 
 ## What you need
 
@@ -37,7 +38,7 @@ A card opens the event's own page, with its dates, place, price and description.
 
 ## Sample events
 
-The events in `supabase/seed.sql` are made up. They are loaded by the first `db:start` and by `db:reset`, never by a migration. Their dates are counted from the day you load them and cover the six weeks that follow.
+The events in `supabase/seed.sql` are made up. They are loaded by the first `db:start`, by `db:reset` and by each deployment, never by a migration. Their dates are counted from the day you load them and cover the six weeks that follow.
 
 When the dates have passed, or if your database has no events yet, load them again:
 
@@ -72,6 +73,16 @@ npx playwright install chromium   # once, and again after a Playwright update
 npm run verify:browser
 ```
 
+Some things are only in the built site, such as how long browsers may keep its files. This builds the site and checks it, also without the database and `.env`:
+
+```sh
+npm run verify:built
+```
+
+## Put it online
+
+Merging to `main` does it: the pipeline runs all checks again, then updates the online database and publishes the site. No npm command deploys from your computer. [The guide](docs/deployment.md) explains the setup and what to do when a deployment fails.
+
 ## Where things are
 
 | Path | What it holds |
@@ -83,5 +94,7 @@ npm run verify:browser
 | `app/lib/` | Shared code; files ending in `.server.ts` stay on the server |
 | `workers/app.ts` | Entry point on Cloudflare Workers |
 | `supabase/migrations/` | Database changes; never edit one that has been applied |
-| `supabase/seed.sql` | Made-up events for the local database |
+| `supabase/seed.sql` | Made-up events, for the local database and the trial site |
+| `public/` | Files served as they are, and `_headers` with the rules for the built files |
+| `scripts/` | Deployment, the check of a built site, and helpers behind npm commands |
 | `tests/` | Automated tests |

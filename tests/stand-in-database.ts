@@ -54,6 +54,7 @@ export async function startStandInDatabase() {
     },
     event_details: ({ wanted_id }) =>
       events.filter((event) => event.event_id === wanted_id),
+    health_check: () => true,
   };
   const answerByFunction: RequestListener = (_request, response) => {
     const { path, body } = calls.at(-1)!;

@@ -40,6 +40,8 @@ Slice 13 finishes the first version.
 - **Slice 1, database tests:** add `npm run verify:db`, which tests who can read and change each table against local Supabase. The pipeline runs it on every pull request. `npm run verify` stays usable without Docker.
 - **Slice 1, browser tests:** start using Playwright, because loading while scrolling only happens in a browser. The pipeline runs them on every pull request.
 - **Slice 3, deployment:** the pipeline deploys after all checks pass, instead of the owner's machine.
+- **Slice 4, end of the samples:** when real events arrive, remove the made-up events online, their loading in each deployment, and the notice that events are made up.
+- **Slice 12, end of the trial:** remove the settings that keep the site out of search engines and its address from other sites, and the rule that the address must be secret.
 - **Before slice 4, AI:** decide in an ADR whether collection uses AI and, if so, which service, cost limit and data rules. Start without AI where a page is structured enough.
 
 ## What the owner needs to do, and by when

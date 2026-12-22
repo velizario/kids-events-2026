@@ -4,8 +4,10 @@
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.db.config.ts",
+    "vitest.built.config.ts",
     "playwright.config.ts",
     "react-router.config.ts",
+    "scripts/**/*.ts",
     "tests/**/*",
     "app/domain/**/*",
     "app/components/**/*",
@@ -17,6 +19,7 @@
   ],
   "compilerOptions": {
     "composite": true,
+    "allowImportingTsExtensions": true,
     "strict": true,
     "types": [
       "node"
