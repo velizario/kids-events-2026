@@ -13,7 +13,6 @@
     "verify:browser": "playwright test",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
     "preview": "npm run build && vite preview",
-    "deploy": "npm run verify && wrangler deploy",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
