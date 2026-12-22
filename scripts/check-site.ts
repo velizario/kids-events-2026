@@ -1,0 +1,124 @@
+// What is wrong with a published site. The address is a secret, so no message
+// contains it, and no error's own text, because network errors name the host.
+
+type Answer = { status: number; headers: Headers; body: string };
+
+/** What the browser may do with an answer later. */
+type Keeping = "for a year" | "not at all" | "any";
+
+const A_YEAR = /(?:^|[\s,])max-age=31536000(?![0-9])/i;
+const KEPT_AT_ALL = /(?:^|[\s,])(?:(?:s-)?max-?age="?0*[1-9]|immutable)/i;
+
+const DATABASE_UNREACHABLE =
+  "The health check: the site can't reach its database";
+
+/** One pass over the site. An empty list means that all is fine. */
+export async function checkSite(
+  url: string,
+  { requestTimeoutMs = 10_000 } = {},
+): Promise<string[]> {
+  if (!URL.canParse(url)) return ["The address isn't a valid web address"];
+
+  const problems: string[] = [];
+
+  /** Asks for one thing and reports what every answer must have. */
+  async function ask(
+    kind: string,
+    path: string,
+    keeping: Keeping,
+    expected = 200,
+  ): Promise<Answer | null> {
+    let answer: Answer;
+    try {
+      const response = await fetch(new URL(path, url), {
+        redirect: "manual",
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+      answer = {
+        status: response.status,
+        headers: response.headers,
+        body: await response.text(),
+      };
+    } catch {
+      problems.push(`${kind}: no answer`);
+      return null;
+    }
+
+    const { status, headers } = answer;
+    const robots = headers.get("x-robots-tag") ?? "";
+    if (!robots.includes("noindex") || !robots.includes("nofollow")) {
+      problems.push(`${kind}: search engines may list it`);
+    }
+    if (headers.get("referrer-policy") !== "same-origin") {
+      problems.push(`${kind}: other sites may learn the address`);
+    }
+    // What else a wrong answer has or lacks says nothing about the right one.
+    if (status !== expected) {
+      // The health check answers 503 when it can't reach the database.
+      problems.push(
+        path === "/health" && status === 503
+          ? DATABASE_UNREACHABLE
+          : `${kind}: answered ${status}, not ${expected}`,
+      );
+      return null;
+    }
+    const cacheControl = headers.get("cache-control") ?? "";
+    if (keeping === "for a year" && !A_YEAR.test(cacheControl)) {
+      problems.push(`${kind}: browsers can't keep it for a year`);
+    }
+    if (keeping === "not at all" && KEPT_AT_ALL.test(cacheControl)) {
+      problems.push(`${kind}: browsers may keep it for later visits`);
+    }
+    return answer;
+  }
+
+  const health = await ask("The health check", "/health", "any");
+  if (health && !/"database":\s*"ok"/.test(health.body)) {
+    problems.push(DATABASE_UNREACHABLE);
+  }
+
+  const home = await ask("The home page", "/", "not at all");
+  if (home) {
+    const event = /href="(\/events\/[^"/]+)"/.exec(home.body)?.[1];
+    if (event) {
+      await ask("The event page", event, "not at all");
+    } else {
+      problems.push("The home page: shows no events");
+    }
+    await askNamedFile("A script file", home.body, "js");
+    await askNamedFile("A style file", home.body, "css");
+  }
+
+  await ask("An unknown address", "/no-such-page", "not at all", 404);
+  await ask("The icon", "/favicon.ico", "any");
+  return problems;
+
+  async function askNamedFile(kind: string, html: string, ending: string) {
+    const path = new RegExp(`"(/assets/[^"]+\\.${ending})"`).exec(html)?.[1];
+    if (path) {
+      await ask(kind, path, "for a year");
+    } else {
+      problems.push(`${kind}: the home page names none`);
+    }
+  }
+}
+
+/**
+ * Repeats the check, because a new address can take a moment to work, until
+ * nothing is wrong or the time has passed. Returns what the last pass found.
+ */
+export async function checkSiteUntilFine(
+  url: string,
+  {
+    forMs = 60_000,
+    pauseMs = 5_000,
+    requestTimeoutMs = 10_000,
+  } = {},
+): Promise<string[]> {
+  const end = Date.now() + forMs;
+  for (;;) {
+    const problems = await checkSite(url, { requestTimeoutMs });
+    if (problems.length === 0 || Date.now() >= end) return problems;
+    await new Promise((resolve) => setTimeout(resolve, pauseMs));
+  }
+}

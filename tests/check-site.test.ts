@@ -1,0 +1,239 @@
+import { createServer, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+
+import { checkSite, checkSiteUntilFine } from "../scripts/check-site";
+
+type Answer = {
+  status?: number;
+  headers?: Record<string, string>;
+  body?: string;
+};
+
+const PROTECTED = {
+  "X-Robots-Tag": "noindex, nofollow",
+  "Referrer-Policy": "same-origin",
+};
+const KEPT = {
+  ...PROTECTED,
+  "Cache-Control": "public, max-age=31536000, immutable",
+};
+
+const EVENT = "/events/5eed0000-0000-4000-8000-000000000001";
+const UNKNOWN = "/no-such-page";
+const SCRIPT = "/assets/entry.client-a1b2.js";
+const STYLE = "/assets/root-c3d4.css";
+
+const HOME_HTML = `<link rel="stylesheet" href="${STYLE}"/>
+<a href="${EVENT}">Приказка</a>
+<script type="module">import "${SCRIPT}";</script>`;
+
+function workingSite(): Record<string, Answer> {
+  return {
+    "/health": { body: '{"site":"ok","database":"ok"}' },
+    "/": { body: HOME_HTML },
+    [EVENT]: {},
+    [UNKNOWN]: { status: 404 },
+    [SCRIPT]: { headers: KEPT },
+    [STYLE]: { headers: KEPT },
+    "/favicon.ico": {},
+  };
+}
+
+let answers: Record<string, Answer>;
+/** While set, nothing is answered. */
+let silent: boolean;
+let siteUrl: string;
+
+const server = createServer((request, response: ServerResponse) => {
+  if (silent) return;
+  const {
+    status = 200,
+    headers = PROTECTED,
+    body = "",
+  } = answers[request.url ?? ""] ?? { status: 404 };
+  response.writeHead(status, headers).end(body);
+});
+
+beforeAll(async () => {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  siteUrl = `http://127.0.0.1:${port}`;
+});
+
+afterAll(() => {
+  server.close();
+  server.closeAllConnections();
+});
+
+beforeEach(() => {
+  answers = workingSite();
+  silent = false;
+});
+
+function expectNoAddress(problems: string[], address: string) {
+  const { hostname, port } = new URL(address);
+  for (const problem of problems) {
+    expect(problem).not.toContain(hostname);
+    expect(problem).not.toContain(port);
+  }
+}
+
+async function problemsOfSite() {
+  const problems = await checkSite(siteUrl);
+  expectNoAddress(problems, siteUrl);
+  return problems;
+}
+
+test("a working site has nothing wrong", async () => {
+  expect(await problemsOfSite()).toEqual([]);
+});
+
+test("a site that can't reach its database is reported", async () => {
+  answers["/health"] = {
+    status: 503,
+    body: '{"site":"ok","database":"unavailable"}',
+  };
+  answers["/"] = { status: 503 };
+
+  expect(await problemsOfSite()).toEqual([
+    "The health check: the site can't reach its database",
+    "The home page: answered 503, not 200",
+  ]);
+});
+
+test.each([
+  ["/health", "The health check"],
+  ["/", "The home page"],
+  [EVENT, "The event page"],
+  [UNKNOWN, "An unknown address"],
+  [SCRIPT, "A script file"],
+  [STYLE, "A style file"],
+  ["/favicon.ico", "The icon"],
+])("an answer of %s that may be listed is reported", async (path, kind) => {
+  const { headers = PROTECTED } = answers[path];
+  answers[path] = {
+    ...answers[path],
+    headers: { ...headers, "X-Robots-Tag": "all" },
+  };
+
+  expect(await problemsOfSite()).toEqual([
+    `${kind}: search engines may list it`,
+  ]);
+});
+
+test("a missing referrer rule is reported", async () => {
+  answers[EVENT] = {
+    headers: { "X-Robots-Tag": PROTECTED["X-Robots-Tag"] },
+  };
+
+  expect(await problemsOfSite()).toEqual([
+    "The event page: other sites may learn the address",
+  ]);
+});
+
+test("a home page without events is reported", async () => {
+  answers["/"] = { body: HOME_HTML.replace(EVENT, "/") };
+
+  expect(await problemsOfSite()).toEqual(["The home page: shows no events"]);
+});
+
+test("a home page that names no script or style file is reported", async () => {
+  answers["/"] = { body: `<a href="${EVENT}">Приказка</a>` };
+
+  expect(await problemsOfSite()).toEqual([
+    "A script file: the home page names none",
+    "A style file: the home page names none",
+  ]);
+});
+
+test.each([
+  [SCRIPT, "A script file"],
+  [STYLE, "A style file"],
+])("%s that browsers can't keep is reported", async (path, kind) => {
+  answers[path] = {
+    headers: {
+      ...PROTECTED,
+      "Cache-Control": "public, max-age=0, must-revalidate",
+    },
+  };
+
+  expect(await problemsOfSite()).toEqual([
+    `${kind}: browsers can't keep it for a year`,
+  ]);
+});
+
+test("a page that browsers may keep is reported", async () => {
+  answers["/"] = { headers: KEPT, body: HOME_HTML };
+
+  expect(await problemsOfSite()).toEqual([
+    "The home page: browsers may keep it for later visits",
+  ]);
+});
+
+test("an unknown address that is found is reported", async () => {
+  answers[UNKNOWN] = {};
+
+  expect(await problemsOfSite()).toEqual([
+    "An unknown address: answered 200, not 404",
+  ]);
+});
+
+test("a redirect is not followed", async () => {
+  answers[EVENT] = {
+    status: 302,
+    headers: { ...PROTECTED, Location: "/" },
+  };
+
+  expect(await problemsOfSite()).toEqual([
+    "The event page: answered 302, not 200",
+  ]);
+});
+
+test("a site that never answers is reported", async () => {
+  silent = true;
+
+  const problems = await checkSite(siteUrl, { requestTimeoutMs: 50 });
+
+  expect(problems).toContain("The home page: no answer");
+  expectNoAddress(problems, siteUrl);
+});
+
+test("a site that can't be found is reported without its address", async () => {
+  const address = "https://secret-name-0123456789abcdef.invalid:4443";
+
+  const problems = await checkSite(address);
+
+  expect(problems).toContain("The home page: no answer");
+  expectNoAddress(problems, address);
+});
+
+test("an address that isn't one is reported without repeating it", async () => {
+  expect(await checkSite("secret-name")).toEqual([
+    "The address isn't a valid web address",
+  ]);
+});
+
+test("a site that works only at the second try has nothing wrong", async () => {
+  answers["/health"] = { status: 503 };
+  setTimeout(() => {
+    answers = workingSite();
+  }, 100);
+
+  expect(
+    await checkSiteUntilFine(siteUrl, { forMs: 5_000, pauseMs: 200 }),
+  ).toEqual([]);
+});
+
+test("a site that stays broken is reported after the time has passed", async () => {
+  answers[UNKNOWN] = {};
+  const started = Date.now();
+
+  const problems = await checkSiteUntilFine(siteUrl, {
+    forMs: 200,
+    pauseMs: 50,
+  });
+
+  expect(Date.now() - started).toBeGreaterThanOrEqual(200);
+  expect(problems).toEqual(["An unknown address: answered 200, not 404"]);
+});
