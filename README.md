@@ -1,6 +1,6 @@
 # Children's events in Sofia
 
-A website where parents in Sofia find events for their children. This is the project skeleton; it has no product features yet.
+A website where parents in Sofia find events for their children. The home page lists the upcoming events. All events so far are made up, for local use.
 
 - [Product brief](docs/product/brief.md)
 - [Roadmap](docs/product/roadmap.md)
@@ -28,6 +28,22 @@ The first `db:start` downloads several Docker images and can take a few minutes.
 - Database screen (Supabase Studio): http://localhost:54323
 
 Stop the database with `npm run db:stop`. Rebuild it from the migrations with `npm run db:reset`; this deletes local data.
+
+## What you see
+
+The home page lists the upcoming events by day, soonest first, one card for each event and day: the times, title, ages, area and price. More cards load while you scroll. Without scripts, a link leads to the next page. Cards don't open anything yet.
+
+## Sample events
+
+The events in `supabase/seed.sql` are made up. They are loaded by the first `db:start` and by `db:reset`, never by a migration. Their dates are counted from the day you load them and cover the six weeks that follow.
+
+When the dates have passed, or if your database has no events yet, load them again:
+
+```sh
+npx supabase db query -f supabase/seed.sql
+```
+
+This replaces the earlier samples, whose IDs start with `5eed0000-`, including any changes you made to them. Your other records stay. `npm run db:reset` renews the dates too, but it **deletes all local data**.
 
 ## Check everything
 
@@ -64,4 +80,5 @@ npm run verify:browser
 | `app/lib/` | Shared code; files ending in `.server.ts` stay on the server |
 | `workers/app.ts` | Entry point on Cloudflare Workers |
 | `supabase/migrations/` | Database changes; never edit one that has been applied |
+| `supabase/seed.sql` | Made-up events for the local database |
 | `tests/` | Automated tests |

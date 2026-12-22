@@ -25,7 +25,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL) and `specs/event-records
 
 ## 5. Sample events and pipeline
 
-- [ ] 5.1 Add made-up events in `supabase/seed.sql` (decision 9). Failing test first, in `tests/db/sample-events.test.ts`: run the file inside a transaction that is rolled back, and check that it gives at least 60 upcoming cards, events on all seven weekdays, every category, an unpublished event, an event with two performances on one day, and one with details missing. Update `README.md` (what you see, renewing the dates). Verify: `npm run verify:db` passes. Commit: `NOKEY: Add sample events for local use`
+- [x] 5.1 Add made-up events in `supabase/seed.sql` (decision 9). Failing test first, in `tests/db/sample-events.test.ts`: run the file inside a transaction that is rolled back, and check that it gives at least 60 upcoming cards, events on all seven weekdays, every category, an unpublished event, an event with two performances on one day, and one with details missing. Update `README.md` (what you see, renewing the dates). Verify: `npm run verify:db` passes. Commit: `NOKEY: Add sample events for local use`
 - [ ] 5.2 Run the database and browser tests on every pull request (decision 8). Configuration only, so there is no failing test. Add `.github/workflows/project-checks.yml`, and name both jobs in `docs/architecture.md`. Verify: each job's commands pass locally in the same order, and the file parses as YAML. Commit: `NOKEY: Test the database and scrolling on every pull request`
 
 ## 6. Final check
