@@ -35,9 +35,17 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The `health_check()` function | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()` and `upcoming_event_cards()` | this repo |
 
 Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write.
+
+`upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. No page calls it yet.
+
+- It returns one row per card: an event on one Sofia day, with its performances that haven't ended at `as_of`. A performance without a known end leaves when it starts, and one that runs past midnight stays under the day it started.
+- Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
+- It returns at most 100 cards a call, and runs with the caller's rights, so unpublished events stay hidden.
+
+Rules that decide what is on a page live in database functions like this one, because only the database can cut the list at an exact number of cards. Rules that need no stored data are plain functions in `app/domain/` (planned: the folder doesn't exist yet).
 
 ## Integrations
 

@@ -48,7 +48,7 @@ openspec/specs/        how the app behaves today, one capability per area
 openspec/changes/      proposed changes in progress
 ```
 
-TODO: decide where business rules live when the first feature adds some.
+Business rules: those that decide what is on a page live in database functions (`supabase/migrations/`), such as `upcoming_event_cards`. Those that need no stored data are plain functions in `app/domain/`; create the folder with the first one.
 
 ## How we work
 
