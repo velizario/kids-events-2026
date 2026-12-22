@@ -9,6 +9,7 @@
     "test": "vitest run",
     "build": "react-router build",
     "verify:db": "vitest run --config vitest.db.config.ts",
+    "verify:built": "vitest run --config vitest.built.config.ts",
     "verify:browser": "playwright test",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
     "preview": "npm run build && vite preview",
