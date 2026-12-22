@@ -30,8 +30,8 @@ From launch: at least 40 upcoming events at any time, and under 30 minutes of ad
 ## The first version
 
 1. A scheduled job collects events from 3 to 5 official sources whose terms are cleared. Events with the required details are published automatically; the rest are skipped.
-2. A parent opens the site on a phone, without an account, and sees this weekend's events.
-3. They filter by day, time of day, child's age, category, area and price. Results are sorted by start time.
+2. A parent opens the site on a phone, without an account, and sees the next events, soonest first. Weekdays and weekends count the same; weekends may only look different. More events load as they scroll.
+3. They filter by day (any day of the week), time of day, child's age, category, area and price. Results are sorted by start time.
 4. They open an event: short description, address, ages, price, organiser and when it was last checked. They can share it, add it to their calendar or open directions.
 5. They follow a link to the organiser or original source to book.
 6. A business, or the admin, submits an event through one simple form without an account. The admin approves or rejects it from an email, and the sender hears the result.
@@ -41,7 +41,7 @@ All of this is ready before the public launch. Changing or cancelling an event f
 
 **Content:** dated events for children up to 12: theatre, workshops, concerts, museums, festivals, sport.
 **Language:** Bulgarian, built so that English can be added.
-**Style:** playful but professional. The list uses large picture cards, which look inviting even while there are few events. Sketch: `docs/product/mockups/weekend-list.html` (list B and the event page).
+**Style:** playful but professional. The list uses large picture cards, which look inviting even while there are few events. Sketch: `docs/product/mockups/weekend-list.html` (list B and the event page; its weekend-only heading and day filter are outdated).
 
 ## Later
 
@@ -81,7 +81,7 @@ Parent accounts, any data about children, bookings and payments on our site, and
 - A source stays switched off until its terms are clear. The owner emails each venue once to ask for permission, including for photos. The email says openly that the site will sell promotions.
 - Collected events are rechecked regularly (**Proposed:** daily). One that disappears from its source is hidden or marked "check with the organiser".
 - The same event from two sources appears once (**Proposed**).
-- Past events leave the list automatically (**Proposed**).
+- An event leaves the list when it ends, or when it starts if its end time is not known.
 - Collected events use facts, our own short description, a link to the source, and our own illustrations unless we have permission for a photo.
 
 ## Personal data and legal points

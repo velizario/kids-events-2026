@@ -1,0 +1,73 @@
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parseEnv, promisify } from "node:util";
+import { createClient } from "@supabase/supabase-js";
+
+// The public address and key of the local database. An environment variable
+// can replace the address, never the administrator queries below.
+const example = parseEnv(
+  readFileSync(new URL("../../.env.example", import.meta.url), "utf8"),
+);
+export const databaseUrl = process.env.SUPABASE_URL ?? example.SUPABASE_URL!;
+
+/** A client with a visitor's rights, as long as nobody signs in with it. */
+export function visitorClient() {
+  return createClient(databaseUrl, example.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/** A new temporary user. Call `remove` afterwards, also if `signIn` failed. */
+export function temporaryUser() {
+  const email = `db-test-${randomUUID()}@example.test`;
+  return {
+    async signIn() {
+      const client = visitorClient();
+      const { data, error } = await client.auth.signUp({
+        email,
+        password: randomUUID(),
+      });
+      if (error || data.session?.user.role !== "authenticated") {
+        throw new Error(`Couldn't sign in a test user: ${error?.message}`);
+      }
+      return client;
+    },
+    async remove() {
+      await runSql(`delete from auth.users where email = '${email}'`);
+    },
+  };
+}
+
+const cli = fileURLToPath(
+  new URL("../../node_modules/supabase/dist/supabase.js", import.meta.url),
+);
+
+// `db query` targets the local database unless told otherwise.
+async function supabaseQuery(statement: string) {
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    cli,
+    "db",
+    "query",
+    "--agent=no",
+    "-o",
+    "json",
+    statement,
+  ]);
+  return stdout;
+}
+
+/** Runs statements as administrator, all of them or none. */
+export async function runSql(...statements: string[]) {
+  // The CLI accepts one statement a call, so they go in one block.
+  await supabaseQuery(`do $sql$ begin ${statements.join("; ")}; end $sql$`);
+}
+
+/** Reads rows as administrator, with a single `select`. */
+export async function selectSql(statement: string) {
+  return JSON.parse(await supabaseQuery(statement)) as Record<
+    string,
+    unknown
+  >[];
+}

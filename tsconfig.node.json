@@ -3,8 +3,15 @@
   "include": [
     "vite.config.ts",
     "vitest.config.ts",
+    "vitest.db.config.ts",
+    "playwright.config.ts",
     "react-router.config.ts",
-    "tests/**/*"
+    "tests/**/*",
+    "app/domain/**/*",
+    "app/components/**/*",
+    "app/texts/**/*",
+    "app/lib/database.types.ts",
+    "app/lib/events.server.ts"
   ],
   "compilerOptions": {
     "composite": true,
@@ -17,6 +24,7 @@
     ],
     "target": "ES2022",
     "module": "ES2022",
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx"
   }
 }

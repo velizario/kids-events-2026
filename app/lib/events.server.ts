@@ -1,0 +1,83 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  PAGE_SIZE,
+  type EventCard,
+  type EventCategory,
+} from "../domain/event-card";
+import type { Database } from "./database.types";
+
+type GeneratedRow =
+  Database["public"]["Functions"]["upcoming_event_cards"]["Returns"][number];
+
+// The generated types say that a function's columns are never null and know
+// nothing about what is inside them. This is what the function really returns;
+// the category is limited by a check constraint on the table.
+type CardRow = Pick<GeneratedRow, "event_id" | "day" | "title"> & {
+  category: EventCategory;
+  area: string | null;
+  age_min: number | null;
+  age_max: number | null;
+  price_min: number | null;
+  price_max: number | null;
+  performances: { starts_at: string; ends_at: string | null }[];
+};
+
+export class EventsLoadError extends Error {
+  readonly code: string;
+
+  constructor({ code, message }: { code: string; message: string }) {
+    super(message);
+    this.name = "EventsLoadError";
+    this.code = code;
+  }
+}
+
+/**
+ * One page of the cards that are upcoming at `asOf`; the first page is 1.
+ * Throws if they can't be loaded, so that a failure never looks like no events.
+ */
+export async function fetchEventPage(
+  client: SupabaseClient<Database>,
+  page: number,
+  asOf: Date,
+  signal?: AbortSignal,
+): Promise<{ cards: EventCard[]; hasMore: boolean }> {
+  const query = client.rpc("upcoming_event_cards", {
+    as_of: asOf.toISOString(),
+    // One more than is shown, to learn whether there is a next page.
+    page_size: PAGE_SIZE + 1,
+    page_offset: (page - 1) * PAGE_SIZE,
+  });
+  if (signal) {
+    query.abortSignal(signal);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw new EventsLoadError(error);
+  }
+
+  const rows = data as CardRow[];
+  return {
+    cards: rows.slice(0, PAGE_SIZE).map(toCard),
+    hasMore: rows.length > PAGE_SIZE,
+  };
+}
+
+function toCard(row: CardRow): EventCard {
+  return {
+    eventId: row.event_id,
+    day: row.day,
+    title: row.title,
+    category: row.category,
+    area: row.area,
+    ageMin: row.age_min,
+    ageMax: row.age_max,
+    priceMin: row.price_min,
+    priceMax: row.price_max,
+    performances: row.performances.map((performance) => ({
+      startsAt: performance.starts_at,
+      endsAt: performance.ends_at,
+    })),
+  };
+}
