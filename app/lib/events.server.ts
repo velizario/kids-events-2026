@@ -3,24 +3,31 @@ import {
   PAGE_SIZE,
   type EventCard,
   type EventCategory,
+  type EventPerformance,
 } from "../domain/event-card";
 import type { Database } from "./database.types";
 
 type GeneratedRow =
   Database["public"]["Functions"]["upcoming_event_cards"]["Returns"][number];
 
+export type PerformanceRow = { starts_at: string; ends_at: string | null };
+
 // The generated types say that a function's columns are never null and know
-// nothing about what is inside them. This is what the function really returns;
+// nothing about what is inside them. This is what the functions really return;
 // the category is limited by a check constraint on the table.
-type CardRow = Pick<GeneratedRow, "event_id" | "day" | "title"> & {
+
+/** What the rows of a card and of an event's own page have in common. */
+export type FactsRow = Pick<GeneratedRow, "event_id" | "title"> & {
   category: EventCategory;
   area: string | null;
   age_min: number | null;
   age_max: number | null;
   price_min: number | null;
   price_max: number | null;
-  performances: { starts_at: string; ends_at: string | null }[];
+  performances: PerformanceRow[];
 };
+
+type CardRow = FactsRow & Pick<GeneratedRow, "day">;
 
 export class EventsLoadError extends Error {
   readonly code: string;
@@ -30,6 +37,14 @@ export class EventsLoadError extends Error {
     this.name = "EventsLoadError";
     this.code = code;
   }
+}
+
+/** What the log says about a failed load. */
+export function causeOf(error: unknown) {
+  return {
+    code: error instanceof EventsLoadError ? error.code : undefined,
+    reason: (error instanceof Error && error.message) || "unexpected answer",
+  };
 }
 
 /**
@@ -65,9 +80,12 @@ export async function fetchEventPage(
 }
 
 function toCard(row: CardRow): EventCard {
+  return { ...toFacts(row), day: row.day };
+}
+
+export function toFacts(row: FactsRow): Omit<EventCard, "day"> {
   return {
     eventId: row.event_id,
-    day: row.day,
     title: row.title,
     category: row.category,
     area: row.area,
@@ -75,9 +93,10 @@ function toCard(row: CardRow): EventCard {
     ageMax: row.age_max,
     priceMin: row.price_min,
     priceMax: row.price_max,
-    performances: row.performances.map((performance) => ({
-      startsAt: performance.starts_at,
-      endsAt: performance.ends_at,
-    })),
+    performances: row.performances.map(toPerformance),
   };
+}
+
+export function toPerformance(row: PerformanceRow): EventPerformance {
+  return { startsAt: row.starts_at, endsAt: row.ends_at };
 }

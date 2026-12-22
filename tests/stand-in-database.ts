@@ -19,6 +19,16 @@ export type CardRow = {
   performances: { starts_at: string; ends_at: string | null }[];
 };
 
+/** A row as the database function `event_details` returns it. */
+export type EventRow = Omit<CardRow, "day"> & {
+  description: string | null;
+  venue: string | null;
+  address: string | null;
+  organiser: string | null;
+  organiser_url: string | null;
+  last_performance: CardRow["performances"][number] | null;
+};
+
 type Call = { path: string; body: Record<string, unknown> };
 
 /**
@@ -27,7 +37,32 @@ type Call = { path: string; body: Record<string, unknown> };
  */
 export async function startStandInDatabase() {
   const calls: Call[] = [];
-  let answer: RequestListener;
+  let cards: CardRow[] = [];
+  let events: EventRow[] = [];
+
+  /** What each database function returns for what it was asked. */
+  const functions: Partial<
+    Record<string, (asked: Call["body"]) => unknown>
+  > = {
+    // Cuts the rows as the real function does.
+    upcoming_event_cards: (asked) => {
+      const { page_offset, page_size } = asked as {
+        page_offset: number;
+        page_size: number;
+      };
+      return cards.slice(page_offset, page_offset + page_size);
+    },
+    event_details: ({ wanted_id }) =>
+      events.filter((event) => event.event_id === wanted_id),
+  };
+  const answerByFunction: RequestListener = (_request, response) => {
+    const { path, body } = calls.at(-1)!;
+    const run = functions[path.replace("/rest/v1/rpc/", "")];
+    response.statusCode = run ? 200 : 404;
+    response.setHeader("Content-Type", "application/json");
+    response.end(JSON.stringify(run ? run(body) : {}));
+  };
+  let answer = answerByFunction;
 
   const server = createServer(async (request, response) => {
     calls.push({ path: request.url ?? "", body: await readJson(request) });
@@ -47,28 +82,23 @@ export async function startStandInDatabase() {
       server.closeAllConnections();
     });
 
-  /** Cuts the rows as the real function does. */
-  const answerWithRows = (rows: CardRow[]) => {
-    answer = (_request, response) => {
-      const { page_offset, page_size } = calls.at(-1)!.body as {
-        page_offset: number;
-        page_size: number;
-      };
-      response.setHeader("Content-Type", "application/json");
-      response.end(
-        JSON.stringify(rows.slice(page_offset, page_offset + page_size)),
-      );
-    };
-  };
-
-  answerWithRows([]);
   await listen(0);
   const { port } = server.address() as AddressInfo;
 
   return {
     url: `http://127.0.0.1:${port}`,
     calls,
-    answerWithRows,
+    /** Sets the cards of the event list. */
+    answerWithRows(rows: CardRow[]) {
+      cards = rows;
+      answer = answerByFunction;
+    },
+    /** Sets the events that have a page. */
+    answerWithEvents(rows: EventRow[]) {
+      events = rows;
+      answer = answerByFunction;
+    },
+    /** Answers every call this way, whatever its function. */
     answerWith(listener: RequestListener) {
       answer = listener;
     },

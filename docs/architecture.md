@@ -31,7 +31,14 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 4. Screen readers hear about loading, the number of added events, failure and the end from one live region in `app/components/event-list-end.tsx`.
 5. Without scripts, the link to the next page stays in place of the loading message.
 
-### Flow 4: health check
+### Flow 4: show one event
+1. `GET /events/<id>` is an event's permanent address. The loader in `app/routes/event.tsx` takes the current moment once and calls `loadEventDetails()` in `app/lib/event-details.server.ts`, which reads the event within 3 seconds.
+2. An ID that isn't a lowercase UUID is a 404, before any database call. An unknown and an unpublished event give the same 404: the database returns no row for either.
+3. If the event can't be loaded, `event_details_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
+4. The page groups the remaining dates by Sofia day, or says that there are none and shows the last one. A detail that isn't known is named as not stated. The page's title and description are also its preview when the link is shared.
+5. Links lead to the organiser's site and, if the address is known, to directions in Google Maps. Google learns about a visitor only when they follow that link.
+
+### Flow 5: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
@@ -46,10 +53,11 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/lib/supabase.server.ts` | Database client with an anonymous visitor's rights, and the time limit for its calls; server only |
 | `app/lib/events.server.ts` | Reads one page of event cards from the database; server only |
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
+| `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, grouping cards by day, what the list becomes when more cards arrive, checking page numbers and moments from addresses; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 
@@ -69,7 +77,7 @@ Visitors and signed-in users can only read, and only published events and their 
 - Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
 - It returns at most 100 cards a call, and runs with the caller's rights, so unpublished events stay hidden.
 
-`event_details(wanted_id, as_of)` reads one event for its own page; the site doesn't call it yet.
+`event_details(wanted_id, as_of)` reads one event for its own page. The site uses it through `loadEventDetails()`.
 
 - It returns one row with the event's details, or none for an unknown or unpublished event: it runs with the caller's rights too.
 - `performances` holds those that haven't ended at `as_of`, earliest first, by the same rule as the list; a database test compares the two functions.

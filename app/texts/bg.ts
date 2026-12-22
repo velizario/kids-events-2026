@@ -18,7 +18,19 @@ export const texts = {
   agesNotStated: "възраст: не е посочена",
   areaNotStated: "район: не е посочен",
   priceNotStated: "цена: не е посочена",
+  venueNotStated: "място: не е посочено",
+  addressNotStated: "адрес: не е посочен",
+  descriptionNotStated: "описание: не е посочено",
   free: "Безплатно",
+  backToList: "Към всички събития",
+  datesHeading: "Дати и часове",
+  practicalHeading: "Място, цена и организатор",
+  descriptionHeading: "Описание",
+  noUpcomingDates: "Няма предстоящи дати.",
+  lastDate: "Последна дата",
+  directions: "Упътване",
+  city: "София",
+  toOrganiser: "Към сайта на организатора",
 };
 
 // Written out by hand where possible: the server and every browser must render
@@ -110,4 +122,8 @@ export function formatPrice(min: number | null, max: number | null): string {
       ? formatNumber(min)
       : `${formatNumber(min)}–${formatNumber(max)}`;
   return `${range} €`;
+}
+
+export function formatOrganiser(name: string | null): string {
+  return `организатор: ${name ?? "не е посочен"}`;
 }
