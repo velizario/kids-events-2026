@@ -142,3 +142,33 @@ test.each([
   },
   30_000,
 );
+
+// Before any other text of the page, so it is at the top without scripts.
+const NOTICE_FIRST =
+  /<body[^>]*>(<[a-z][^>]*>)*Пробна версия\. Събитията са измислени\.</;
+
+test.each([
+  ["the home page", "/", 200],
+  ["a shared event page", eventPage, 200],
+  ["the 404 page", "/nyama-takava", 404],
+])(
+  "%s says at the top that the events are made up",
+  async (_name, address, status) => {
+    database.answerWithEvents([event]);
+
+    const response = await fetch(new URL(address, siteUrl));
+
+    expect(response.status).toBe(status);
+    expect(await response.text()).toMatch(NOTICE_FIRST);
+  },
+  30_000,
+);
+
+test("the 503 page says at the top that the events are made up", async () => {
+  const response = await database.whileUnreachable(() =>
+    fetch(new URL(eventPage, siteUrl)),
+  );
+
+  expect(response.status).toBe(503);
+  expect(await response.text()).toMatch(NOTICE_FIRST);
+}, 30_000);
