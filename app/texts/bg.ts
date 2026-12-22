@@ -29,6 +29,7 @@ export const texts = {
   noUpcomingDates: "Няма предстоящи дати.",
   lastDate: "Последна дата",
   directions: "Упътване",
+  addToCalendar: "Добави в календара",
   city: "София",
   toOrganiser: "Към сайта на организатора",
 };
@@ -122,6 +123,11 @@ export function formatPrice(min: number | null, max: number | null): string {
       ? formatNumber(min)
       : `${formatNumber(min)}–${formatNumber(max)}`;
   return `${range} €`;
+}
+
+/** Tells the calendar links of one day apart. */
+export function formatAddToCalendarAt(time: string): string {
+  return `${texts.addToCalendar} за ${time}`;
 }
 
 export function formatOrganiser(name: string | null): string {

@@ -30,6 +30,7 @@ export function EventDetailsView({
           <section className="py-3">
             <h2 className="sr-only">{texts.datesHeading}</h2>
             <EventDates
+              eventId={event.eventId}
               performances={event.performances}
               lastPerformance={event.lastPerformance}
               asOf={asOf}

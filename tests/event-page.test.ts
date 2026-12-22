@@ -25,6 +25,9 @@ const NO_DATES = "Няма предстоящи дати.";
 const ORGANISER_LINK = "Към сайта на организатора";
 const DIRECTIONS_LINK = "Упътване";
 const LIST_LINK = "Към всички събития";
+// Its whole name: the day and time are only for screen readers.
+const CALENDAR_LINK = "Добави в календара: Петък, 9 януари 2099 г., 10:30";
+const CALENDAR_FILE = `${ADDRESS}/calendar.ics?start=2099-01-09T08%3A30%3A00Z`;
 
 const complete: EventRow = {
   event_id: ID,
@@ -92,7 +95,7 @@ const mainText = (html: string) => textsOf(html, "main")[0];
 function linksOf(html: string): Record<string, string> {
   return Object.fromEntries(
     [...html.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gs)].map(
-      ([, href, text]) => [text, href.replaceAll("&amp;", "&")],
+      ([, href, text]) => [withoutTags(text), href.replaceAll("&amp;", "&")],
     ),
   );
 }
@@ -243,7 +246,10 @@ test("an event with only a title and a time names what is missing", async () => 
   ]) {
     expect(text.split(missing)).toHaveLength(2);
   }
-  expect(linksOf(html)).toEqual({ [LIST_LINK]: "/" });
+  expect(linksOf(html)).toEqual({
+    [LIST_LINK]: "/",
+    [CALENDAR_LINK]: CALENDAR_FILE,
+  });
 }, 30_000);
 
 test("several days are shown in order, each with its times", async () => {
@@ -294,6 +300,7 @@ test("an event that is over shows its last date", async () => {
   expect(mainText(html)).toContain(NO_DATES);
   expect(mainText(html)).toContain("Последна дата");
   expect(datesOf(html)).toEqual([["Петък, 25 декември 2020 г.", "11:00–12:00"]]);
+  expect(html).not.toContain("calendar.ics");
 }, 30_000);
 
 test("an event that never had a date says that there are none", async () => {
@@ -318,7 +325,11 @@ test("without an organiser's link there is only the name", async () => {
   const { html } = await openEvent({ organiser_url: null });
 
   expect(mainText(html)).toContain("Трупа „Снежинка“");
-  expect(Object.keys(linksOf(html))).toEqual([LIST_LINK, DIRECTIONS_LINK]);
+  expect(Object.keys(linksOf(html))).toEqual([
+    LIST_LINK,
+    CALENDAR_LINK,
+    DIRECTIONS_LINK,
+  ]);
 }, 30_000);
 
 test("a known address has directions to it in Sofia", async () => {
@@ -339,7 +350,83 @@ test("a place without an address has no directions", async () => {
 
   expect(mainText(html)).toContain("Примерен куклен театър");
   expect(mainText(html)).toContain("адрес: не е посочен");
-  expect(Object.keys(linksOf(html))).toEqual([LIST_LINK, ORGANISER_LINK]);
+  expect(Object.keys(linksOf(html))).toEqual([
+    LIST_LINK,
+    CALENDAR_LINK,
+    ORGANISER_LINK,
+  ]);
+}, 30_000);
+
+/** Each calendar link's visible text and whole name, in the page's order. */
+function calendarLinksOf(html: string) {
+  return [
+    ...html.matchAll(/<a [^>]*href="[^"]*calendar\.ics[^"]*"[^>]*>(.*?)<\/a>/gs),
+  ].map(([, inside]) => ({
+    seen: withoutTags(
+      inside.replace(/<span class="sr-only">.*?<\/span>/gs, ""),
+    ),
+    name: withoutTags(inside),
+  }));
+}
+
+test("links of several dates and times can be told apart", async () => {
+  const { html } = await openEvent({
+    performances: [
+      { starts_at: "2099-01-09T09:00:00Z", ends_at: null },
+      { starts_at: "2099-01-09T14:00:00Z", ends_at: null },
+      { starts_at: "2099-01-10T09:00:00Z", ends_at: null },
+    ],
+  });
+
+  expect(calendarLinksOf(html)).toEqual([
+    {
+      seen: "Добави в календара за 11:00",
+      name: "Добави в календара за 11:00: Петък, 9 януари 2099 г.",
+    },
+    {
+      seen: "Добави в календара за 16:00",
+      name: "Добави в календара за 16:00: Петък, 9 януари 2099 г.",
+    },
+    {
+      seen: "Добави в календара",
+      name: "Добави в календара: Събота, 10 януари 2099 г., 11:00",
+    },
+  ]);
+}, 30_000);
+
+test("without scripts the page has everything and no button", async () => {
+  const { status, html } = await openEvent();
+
+  expect(status).toBe(200);
+  const text = mainText(html);
+  for (const detail of [
+    "Приказка за снежното мече",
+    "3–7 г.",
+    "8 €",
+    "Примерен куклен театър",
+    "ул. „Примерна“ 1",
+    "Център",
+    "Малко мече търси първия сняг.",
+    "Трупа „Снежинка“",
+  ]) {
+    expect(text).toContain(detail);
+  }
+  expect(datesOf(html)).toEqual([["Петък, 9 януари 2099 г.", "10:30–11:15"]]);
+  const links = linksOf(html);
+  expect(Object.keys(links)).toEqual([
+    LIST_LINK,
+    CALENDAR_LINK,
+    DIRECTIONS_LINK,
+    ORGANISER_LINK,
+  ]);
+  expect(links[LIST_LINK]).toBe("/");
+  expect(links[DIRECTIONS_LINK]).toContain("https://www.google.com/maps/dir/");
+  expect(links[ORGANISER_LINK]).toBe("https://example.org/meche?a=1");
+  expect(html).not.toContain("<button");
+
+  const file = await open(links[CALENDAR_LINK]);
+  expect(file.status).toBe(200);
+  expect(file.sent).toContain("BEGIN:VEVENT");
 }, 30_000);
 
 test("no heading level is skipped", async () => {

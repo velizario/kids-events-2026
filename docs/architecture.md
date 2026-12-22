@@ -37,6 +37,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 3. If the event can't be loaded, `event_details_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
 4. The page groups the remaining dates by Sofia day, or says that there are none and shows the last one. A detail that isn't known is named as not stated. The page's title and description are also its preview when the link is shared.
 5. Links lead to the organiser's site and, if the address is known, to directions in Google Maps. Google learns about a visitor only when they follow that link.
+6. Each remaining date has a plain link to `GET /events/<id>/calendar.ics?start=<moment>` (`app/routes/event-calendar.ts`). It reads the event the same way, and finds the performance whose start is written exactly like that; anything else is a 404, and a failed load a 503. `app/domain/calendar.ts` writes the file: one entry with times in UTC, no end unless it is known, and the same identity each time. No answer of this address is cached.
 
 ### Flow 5: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
@@ -57,7 +58,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 
