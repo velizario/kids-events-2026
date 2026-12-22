@@ -35,7 +35,7 @@ This probably fixes one of the known limits of `event-details`: going back witho
 
 ### 3. The address is one secret, and everything else follows from it
 
-The secret `PREVIEW_URL` holds the full address, `https://<name>.<account>.workers.dev`. The Worker's name is its first part, so the two can't disagree. `scripts/deploy.ts` accepts it only if it is HTTPS, ends in `.workers.dev` and its name ends in at least 16 hexadecimal characters. `docs/deployment.md` gives a command that makes 20.
+The secret `PREVIEW_URL` holds the full address, `https://<name>.<account>.workers.dev`. The Worker's name is its first part, so the two can't disagree. `scripts/deploy.ts` accepts it only if it is HTTPS, ends in `.workers.dev` and its name ends in at least 16 hexadecimal characters, at least 6 of the last 16 different, so that `0000000000000000` is refused. `docs/deployment.md` gives a command that makes 20.
 
 - `wrangler.jsonc` gets `"workers_dev": false` and `"preview_urls": false`, so running Wrangler by hand gives no public address. The script writes a copy of the built configuration with the real name and `workers_dev: true`, and publishes that. `preview_urls` stays off: it would give every version its own address.
 - HTTPS needs no code: browsers never open a `.dev` address without it.
@@ -52,6 +52,7 @@ The secret `PREVIEW_URL` holds the full address, `https://<name>.<account>.worke
 4. `wrangler deploy` with the configuration from decision 3. The Worker's two secrets go along in a temporary JSON file outside the repository, which is deleted afterwards, also after a failure.
 5. Check the online site (decision 5).
 
+- **No settings from `.env` files.** Both tools read them from the folder they work in. Wrangler gets an empty one instead, and the Supabase tool works in a temporary copy of `supabase/` without hidden files.
 - **Why a script:** the order and the stopping are requirements, and a workflow file can't be tested before it is on `main`. The script takes the function that runs a command as a parameter, so tests can check order, stopping and what is printed without touching anything online.
 - Node 24 runs TypeScript directly, so no build step or tool is needed. The command-line tools are started from `node_modules`, as in `scripts/db-types.js`.
 - `db push --include-seed` is not used: it is meant for loading a seed once, and we need fresh dates each time. The seed file replaces only IDs that start with `5eed0000-`, in one statement, so a failure leaves the earlier samples.
