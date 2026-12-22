@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kids-events",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-12-17",
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  // Values come from .env locally and from Cloudflare secrets when deployed.
+  "secrets": {
+    "required": ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"]
+  }
+}

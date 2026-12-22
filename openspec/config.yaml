@@ -1,0 +1,34 @@
+presets:
+  - repo: https://github.com/velizario/AIDD.git
+    sha: 6e6a758438589dfe6ae7b924212e65dbafb290cf
+    use: [aidd]
+
+schema: spec-driven
+skillsScope: project
+
+# Project context and rules, combined with the AIDD preset's.
+context: |
+  Repo: kids-events, a TypeScript web app (React Router with server rendering on Cloudflare Workers, Supabase Postgres).
+  Product scope and slice order are in docs/product/brief.md and docs/product/roadmap.md. Use the roadmap's slice names as change names.
+  Capabilities are named by area, for example event-search or event-submission.
+  Interface text is in Bulgarian. Specs and other documents are in English.
+  Verify command: npm run verify
+
+rules:
+  specs:
+    - Describe what users see and do, and what is stored or sent. For every action say which roles may do it, with a scenario where another role is refused.
+  design:
+    - List the personal data the change stores or shows, why it is needed, and who can see it.
+    - For a database change, say whether existing data needs migrating and how to roll back.
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
