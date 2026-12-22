@@ -1,14 +1,26 @@
+import { Link } from "react-router";
+
 import type { EventCard } from "../domain/event-card";
+import { FROM_LIST } from "../lib/opened-from-list";
 import { formatAges, formatPrice, texts } from "../texts/bg";
 import { EventPicture } from "./event-picture";
 import { EventTimes } from "./event-times";
 
 export function EventCardView({ card }: { card: EventCard }) {
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-white">
+    <article className="relative overflow-hidden rounded-2xl border border-line bg-white outline-action has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2">
       <EventPicture category={card.category} size="h-28 text-6xl" />
       <div className="px-4 py-3 wrap-anywhere">
-        <h3 className="text-lg font-bold">{card.title}</h3>
+        <h3 className="text-lg font-bold">
+          {/* It lies over the whole card, which also shows its focus. */}
+          <Link
+            to={`/events/${card.eventId}`}
+            state={FROM_LIST}
+            className="outline-hidden after:absolute after:inset-0"
+          >
+            {card.title}
+          </Link>
+        </h3>
         <p className="mt-1 text-muted">
           <EventTimes performances={card.performances} />
           {" · "}

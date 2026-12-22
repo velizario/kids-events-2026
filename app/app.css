@@ -11,6 +11,14 @@
   --color-tile-mint: #bfe3cf;
   --color-tile-peach: #ffc3b0;
   --color-tile-blue: #c3dcf5;
+
+  /* Hidden at first, for screen readers too, so what is quick doesn't flash. */
+  --animate-appear-late: appear-late 0s 300ms backwards;
+  @keyframes appear-late {
+    from {
+      visibility: hidden;
+    }
+  }
 }
 
 @layer base {

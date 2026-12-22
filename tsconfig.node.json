@@ -12,6 +12,7 @@
     "app/texts/**/*",
     "app/lib/database.types.ts",
     "app/lib/events.server.ts",
+    "app/lib/opened-from-list.ts",
     "app/lib/use-scripts-run.ts"
   ],
   "compilerOptions": {

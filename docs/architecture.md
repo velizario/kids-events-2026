@@ -49,7 +49,8 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | Path | Responsibility |
 |---|---|
 | `workers/app.ts` | Entry point on Cloudflare Workers |
-| `app/root.tsx` | Page shell and error page |
+| `app/root.tsx` | Page shell, with the bar that says the next page is loading |
+| `app/routes/error-page.tsx` | Error page, for the shell and for each page |
 | `app/routes.ts`, `app/routes/` | Addresses, pages and endpoints |
 | `app/components/` | Parts of a page that only display what they are given |
 | `app/lib/supabase.server.ts` | Database client with an anonymous visitor's rights, and the time limit for its calls; server only |

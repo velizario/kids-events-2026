@@ -10,7 +10,12 @@ import { useEventList } from "../lib/use-event-list";
 import { formatDay, texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
-export function meta() {
+export { ErrorPage as ErrorBoundary } from "./error-page";
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  // Without a list the error page has its own title.
+  if (!loaderData) return [];
+
   return [
     { title: texts.siteName },
     { name: "description", content: texts.siteDescription },

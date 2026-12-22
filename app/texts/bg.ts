@@ -3,6 +3,7 @@ export const texts = {
   siteDescription: "Събития за деца в София на едно място.",
   upcomingEvents: "Предстоящи събития",
   moreEvents: "Още събития",
+  loadingPage: "Зарежда се…",
   loadingMore: "Зареждат се още събития…",
   loadingMoreFailed: "Не успяхме да заредим още събития.",
   tryAgain: "Опитайте отново",

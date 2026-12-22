@@ -1,11 +1,15 @@
-import { data } from "react-router";
+import { useEffect, useRef } from "react";
+import { data, useLocation, useNavigationType } from "react-router";
 
 import { EventDetailsView } from "../components/event-details";
 import { ShareEvent } from "../components/share-event";
 import { loadEventDetails } from "../lib/event-details.server";
+import { isFromList } from "../lib/opened-from-list";
 import { useShare } from "../lib/use-share";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/event";
+
+export { ErrorPage as ErrorBoundary } from "./error-page";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   // Without an event the error page has its own title.
@@ -33,6 +37,15 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export default function Event({ loaderData }: Route.ComponentProps) {
   const { result, attempt, share } = useShare(loaderData.event.title);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const { state } = useLocation();
+  // The state outlives a reload, but only following the link is a push.
+  const justOpened = useNavigationType() === "PUSH" && isFromList(state);
+
+  useEffect(() => {
+    // The browser announces no new page when the site changes it by itself.
+    if (justOpened) titleRef.current?.focus({ preventScroll: true });
+  }, [justOpened]);
 
   return (
     // What gets the focus must not end up behind the organiser's button.
@@ -43,6 +56,7 @@ export default function Event({ loaderData }: Route.ComponentProps) {
       <EventDetailsView
         event={loaderData.event}
         asOf={loaderData.asOf}
+        titleRef={titleRef}
         share={
           <ShareEvent result={result} attempt={attempt} onShare={share} />
         }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import type { EventDetails } from "../domain/event-details";
 import {
@@ -14,11 +14,14 @@ import { EventPicture } from "./event-picture";
 export function EventDetailsView({
   event,
   asOf,
+  titleRef,
   share,
 }: {
   event: EventDetails;
   /** The moment the page was made for, as ISO 8601. */
   asOf: string;
+  /** For moving the focus to the title. */
+  titleRef: Ref<HTMLHeadingElement>;
   /** How to pass the event on, below everything about it. */
   share: ReactNode;
 }) {
@@ -26,7 +29,13 @@ export function EventDetailsView({
     <article className="wrap-anywhere">
       <EventPicture category={event.category} size="h-40 text-7xl" />
       <div className="px-4 py-4">
-        <h1 className="text-2xl font-bold">{event.title}</h1>
+        <h1
+          ref={titleRef}
+          tabIndex={-1}
+          className="text-2xl font-bold outline-hidden"
+        >
+          {event.title}
+        </h1>
         <p className="mt-1 text-muted first-letter:uppercase">
           {formatAges(event.ageMin, event.ageMax)}
         </p>

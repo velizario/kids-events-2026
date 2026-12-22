@@ -1,14 +1,13 @@
 import {
-  isRouteErrorResponse,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
+  useNavigation,
 } from "react-router";
 
-import type { Route } from "./+types/root";
-import { texts } from "./texts/bg";
+import { LoadingBar } from "./components/loading-bar";
 import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -30,26 +29,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
-}
-
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const notFound = isRouteErrorResponse(error) && error.status === 404;
-  const title = notFound ? texts.notFoundTitle : texts.errorTitle;
-  const stack =
-    import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
+  const navigation = useNavigation();
 
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <title>{`${title} | ${texts.siteName}`}</title>
-      <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="mt-2">
-        {notFound ? texts.notFoundDetails : texts.errorDetails}
-      </p>
-      <a href="/" className="mt-4 inline-block py-2 underline">
-        {texts.backToHome}
-      </a>
-      {stack && <pre className="mt-4 overflow-x-auto">{stack}</pre>}
-    </main>
+    <>
+      <LoadingBar loading={navigation.state !== "idle"} />
+      <Outlet />
+    </>
   );
 }
+
+export { ErrorPage as ErrorBoundary } from "./routes/error-page";

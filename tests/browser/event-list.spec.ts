@@ -1,12 +1,13 @@
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 
-import { cardRows, expect, test } from "./app-test";
+import { type App, cardRows, eventRow, expect, test } from "./app-test";
 
 const ALL_SHOWN = "Това са всички събития.";
 const LOADING = "Зареждат се още събития…";
 const FAILED = "Не успяхме да заредим още събития.";
 const TRY_AGAIN = "Опитайте отново";
 const MORE = "Още събития";
+const OPENING = "Зарежда се…";
 
 const titles = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => `Събитие ${from + i}`);
@@ -336,6 +337,211 @@ test("trying again from the keyboard keeps the place in the list", async ({
   await expect(lastShown).toBeFocused();
 });
 
+const pageTitle = (page: Page) => page.getByRole("heading", { level: 1 });
+const cardLink = (page: Page, title: string) =>
+  page.getByRole("link", { name: title, exact: true });
+
+/** Touches the middle of it, whatever lies on top there. */
+async function touch(page: Page, target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await target.boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+}
+
+/** Opens a list of this many cards, each with an event behind it. */
+async function openList(
+  app: App,
+  page: Page,
+  count = 3,
+) {
+  const rows = cardRows(count);
+  app.database.answerWithRows(rows);
+  app.database.answerWithEvents(rows.map(eventRow));
+  await page.goto("/");
+  await waitForReact(page);
+  return rows;
+}
+
+for (const [part, find] of [
+  ["picture", (card: Locator) => card.getByText("🎭")],
+  ["title", (card: Locator) => card.getByRole("heading")],
+  ["details", (card: Locator) => card.getByRole("paragraph")],
+] as const) {
+  test(`tapping a card's ${part} opens its event`, async ({ app, page }) => {
+    const [, second] = await openList(app, page);
+
+    await touch(page, find(cards(page).nth(1)));
+
+    await expect(pageTitle(page)).toHaveText(second.title);
+    await expect(page).toHaveURL(`/events/${second.event_id}`);
+  });
+}
+
+test("cards of one event on two days open the same page", async ({
+  app,
+  page,
+}) => {
+  const [friday] = cardRows(1);
+  const saturday = { ...friday, day: "2027-01-09" };
+  app.database.answerWithRows([friday, saturday]);
+  app.database.answerWithEvents([eventRow(friday)]);
+
+  for (const index of [0, 1]) {
+    await page.goto("/");
+    await expect(cards(page)).toHaveCount(2);
+    await touch(page, cards(page).nth(index));
+
+    await expect(pageTitle(page)).toHaveText(friday.title);
+    await expect(page).toHaveURL(`/events/${friday.event_id}`);
+  }
+});
+
+test("a screen reader goes on from the title of the opened event", async ({
+  app,
+  page,
+}) => {
+  const rows = await openList(app, page, 20);
+  const { title } = rows[19];
+
+  await cardLink(page, title).focus();
+  await page.keyboard.press("Enter");
+
+  await expect(pageTitle(page)).toHaveText(title);
+  await expect(pageTitle(page)).toBeFocused();
+  // The page starts at its top, with the way back in sight.
+  await expect(page.getByRole("link").first()).toBeInViewport();
+});
+
+test("an event that wasn't opened from the list leaves the focus alone", async ({
+  app,
+  page,
+}) => {
+  const [{ event_id, title }] = await openList(app, page);
+  const scriptsRun = page.getByRole("button", { name: "Споделете" });
+  await cardLink(page, title).tap();
+  await expect(pageTitle(page)).toBeFocused();
+
+  // The browser remembers across a reload how the page was opened.
+  await page.reload();
+  await expect(scriptsRun).toBeVisible();
+  await expect(pageTitle(page)).not.toBeFocused();
+
+  await page.goto(`/events/${event_id}`);
+  await expect(scriptsRun).toBeVisible();
+  await expect(pageTitle(page)).not.toBeFocused();
+});
+
+test("the keyboard focus is shown around the whole card", async ({
+  app,
+  page,
+}) => {
+  await openList(app, page);
+  const card = cards(page).first();
+  await expect(card).toHaveCSS("outline-style", "none");
+
+  await page.keyboard.press("Tab");
+
+  await expect(cardLink(page, "Събитие 1")).toBeFocused();
+  await expect(card).toHaveCSS("outline-style", "solid");
+});
+
+test("a bar says that an event is loading, and moves nothing", async ({
+  app,
+  page,
+}) => {
+  const [{ title }] = await openList(app, page);
+  const region = page.locator("[aria-live=polite]:not([role])");
+  await expect(region).toBeEmpty();
+  // Screen readers follow the element they found first, so it must stay.
+  const sameRegion = (await region.elementHandle())!;
+  const place = await cards(page).first().boundingBox();
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/events\//, async (route) => {
+    await released;
+    await route.continue();
+  });
+
+  await cardLink(page, title).tap();
+
+  await expect(region).toHaveText(OPENING);
+  await expect(page.getByText(OPENING)).toBeVisible();
+  await expect(page.getByText(OPENING)).toBeInViewport();
+  expect(await cards(page).first().boundingBox()).toEqual(place);
+
+  release();
+  await expect(pageTitle(page)).toHaveText(title);
+  await expect(region).toBeEmpty();
+  expect(
+    await region.evaluate((element, first) => element === first, sameRegion),
+  ).toBe(true);
+});
+
+test("the loading bar is hidden at first, so a quick page doesn't flash it", async ({
+  app,
+  page,
+}) => {
+  const [{ title }] = await openList(app, page);
+  await page.evaluate(`
+    new MutationObserver((changes) => {
+      for (const node of changes.flatMap((c) => [...c.addedNodes])) {
+        if (node.textContent === "${OPENING}" && node instanceof Element) {
+          window.atFirst ??= getComputedStyle(node).visibility;
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true })
+  `);
+
+  await cardLink(page, title).tap();
+
+  await expect(pageTitle(page)).toHaveText(title);
+  expect(await page.evaluate("window.atFirst")).toBe("hidden");
+});
+
+test("a card whose event is gone leads to the not-found page", async ({
+  app,
+  page,
+}) => {
+  const [{ title }] = await openList(app, page);
+  app.database.answerWithEvents([]);
+
+  await cardLink(page, title).tap();
+
+  await expect(pageTitle(page)).toHaveText("Страницата не е намерена");
+  await expect(page).toHaveTitle(/^Страницата не е намерена/);
+});
+
+test("an event that can't be loaded gives the error page", async ({
+  app,
+  page,
+}) => {
+  const [{ title }] = await openList(app, page);
+  await page.route(/\/events\/[^/]+\.data/, (route) => route.abort());
+
+  await cardLink(page, title).tap();
+
+  await expect(pageTitle(page)).toHaveText("Нещо се обърка");
+  await expect(page).toHaveTitle(/^Нещо се обърка/);
+});
+
+test("a list that can't be loaded on the way back gives the error page", async ({
+  app,
+  page,
+}) => {
+  const [{ title }] = await openList(app, page);
+  await cardLink(page, title).tap();
+  await expect(pageTitle(page)).toHaveText(title);
+  app.database.answerWith((_request, response) => {
+    response.statusCode = 500;
+    response.end("{}");
+  });
+
+  await page.goBack();
+
+  await expect(pageTitle(page)).toHaveText("Нещо се обърка");
+  await expect(page).toHaveTitle(/^Нещо се обърка/);
+});
+
 for (const width of [320, 390]) {
   test.describe(`on a screen ${width} pixels wide`, () => {
     test.use({ viewport: { width, height: 844 } });
@@ -377,5 +583,16 @@ test.describe("without scripts", () => {
 
     await expect(page).toHaveURL(/\/\?page=2$/);
     await expect(cardTitles(page)).toHaveText(titles(26, 30));
+  });
+
+  test("a card opens its event", async ({ app, page }) => {
+    const [row] = cardRows(1);
+    app.database.answerWithRows([row]);
+    app.database.answerWithEvents([eventRow(row)]);
+    await page.goto("/");
+
+    await touch(page, cards(page));
+
+    await expect(pageTitle(page)).toHaveText(row.title);
   });
 });
