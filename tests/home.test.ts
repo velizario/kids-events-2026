@@ -1,44 +1,23 @@
-import { createLogger, createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
-import { startStandInDatabase, type CardRow } from "./stand-in-database";
+import { startApp } from "./app-server";
+import type { CardRow } from "./stand-in-database";
 
 // Runs the real app against a stand-in database. The app uses the real clock,
 // so dates that depend on the current year are worked out from it.
-let database: Awaited<ReturnType<typeof startStandInDatabase>>;
-let server: ViteDevServer;
+let app: Awaited<ReturnType<typeof startApp>>;
+let database: (typeof app)["database"];
 let siteUrl: string;
-let logged: string[] = [];
+let logged: string[];
 
 beforeAll(async () => {
-  database = await startStandInDatabase();
-  process.env.CLOUDFLARE_INCLUDE_PROCESS_ENV = "true";
-  process.env.SUPABASE_URL = database.url;
-  process.env.SUPABASE_PUBLISHABLE_KEY = "test-key";
-
-  const logger = createLogger("info");
-  logger.info = logger.warn = logger.error = (message) => {
-    logged.push(message);
-  };
-
-  server = await createServer({
-    server: { host: "127.0.0.1", port: 0 },
-    customLogger: logger,
-  });
-  await server.listen();
-  siteUrl = server.resolvedUrls!.local[0];
+  app = await startApp();
+  ({ database, siteUrl, logged } = app);
 }, 60_000);
 
-beforeEach(() => {
-  logged = [];
-  database.calls.length = 0;
-  database.answerWithRows([]);
-});
+beforeEach(() => app.reset());
 
-afterAll(async () => {
-  await server?.close();
-  await database?.stop();
-});
+afterAll(() => app?.stop());
 
 const ALL_SHOWN = "Това са всички събития.";
 const NONE_UPCOMING = "В момента няма предстоящи събития.";

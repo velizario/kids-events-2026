@@ -21,6 +21,8 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 2. The loader in `app/routes/home.tsx` takes the current moment once and calls `loadEventPage()` in `app/lib/event-page.server.ts`, which reads the cards within 3 seconds.
 3. The page groups the cards by day. It uses the loader's moment, not the browser's clock, so the server and the browser render the same text.
 4. If the cards can't be loaded, `event_list_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
+5. `GET /upcoming-events?page=2&from=<moment>` (`app/routes/upcoming-events.ts`) gives the same cards as JSON, `{ cards, hasMore }`, for loading more while a parent scrolls (planned: the home page doesn't call it yet). `from` is the moment the home page was made for, which the home page hands to the browser, so that events ending in the meantime don't shift the pages.
+6. Both parameters are required. The moment must be written as `toISOString()` writes it and must not be in the future. A wrong or missing value is a 404, before any database call; a failed load is a 503, logged like the home page's. All answers are JSON and are never cached.
 
 ### Flow 3: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
@@ -39,7 +41,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, grouping cards by day, checking page numbers; shared by server and browser |
+| `app/domain/` | What an event card holds, grouping cards by day, checking page numbers and moments from addresses; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 
@@ -51,7 +53,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write.
 
-`upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page uses it through `loadEventPage()`.
+`upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
 - It returns one row per card: an event on one Sofia day, with its performances that haven't ended at `as_of`. A performance without a known end leaves when it starts, and one that runs past midnight stays under the day it started.
 - Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
