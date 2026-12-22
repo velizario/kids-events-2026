@@ -45,7 +45,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "health_check":
+            "event_details":
+{ Args: { "as_of": string,"wanted_id": string }; Returns: {
+              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
+            }[]
+                           },
+"health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "upcoming_event_cards":

@@ -57,7 +57,7 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()` and `upcoming_event_cards()` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()`, `upcoming_event_cards()` and `event_details()` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -69,7 +69,13 @@ Visitors and signed-in users can only read, and only published events and their 
 - Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
 - It returns at most 100 cards a call, and runs with the caller's rights, so unpublished events stay hidden.
 
-Rules that decide what is on a page live in database functions like this one, because only the database can cut the list at an exact number of cards. Rules that need no stored data are plain functions in `app/domain/`.
+`event_details(wanted_id, as_of)` reads one event for its own page; the site doesn't call it yet.
+
+- It returns one row with the event's details, or none for an unknown or unpublished event: it runs with the caller's rights too.
+- `performances` holds those that haven't ended at `as_of`, earliest first, by the same rule as the list; a database test compares the two functions.
+- `last_performance` is the one with the latest start, or null when the event never had a date.
+
+Rules that decide what is on a page live in database functions like these, because only the database can cut the list at an exact number of cards, and the list and the event page must agree on what is still to come. Rules that need no stored data are plain functions in `app/domain/`.
 
 ## Integrations
 
