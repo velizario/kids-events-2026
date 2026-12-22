@@ -184,7 +184,7 @@ describe("sample events", () => {
     );
   });
 
-  // The exact times, so that a fixed offset can't pass in summer or in winter.
+  // The exact times: a wrong offset on any of the sample days shifts them.
   test("start at the Sofia times that the file states", () => {
     const stated = [
       "09:30",

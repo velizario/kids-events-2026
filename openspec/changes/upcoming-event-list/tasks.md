@@ -30,7 +30,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL) and `specs/event-records
 
 ## 6. Final check
 
-- [ ] 6.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser` and `openspec validate --all --strict` pass, and the running site shows the sample events and loads more on scroll. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 6.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser` and `openspec validate --all --strict` pass, and the running site shows the sample events and loads more on scroll. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 
