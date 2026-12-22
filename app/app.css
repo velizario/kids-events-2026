@@ -1,1 +1,19 @@
 @import "tailwindcss" source(".");
+
+/* Warm colours of the picture cards. */
+@theme {
+  --color-cream: #fffaf3;
+  --color-ink: #26324a;
+  --color-muted: #5c667a;
+  --color-line: #ece4d8;
+  --color-tile-sun: #ffd978;
+  --color-tile-mint: #bfe3cf;
+  --color-tile-peach: #ffc3b0;
+  --color-tile-blue: #c3dcf5;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-ink;
+  }
+}

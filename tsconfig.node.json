@@ -7,6 +7,8 @@
     "react-router.config.ts",
     "tests/**/*",
     "app/domain/**/*",
+    "app/components/**/*",
+    "app/texts/**/*",
     "app/lib/database.types.ts",
     "app/lib/events.server.ts"
   ],
@@ -21,6 +23,7 @@
     ],
     "target": "ES2022",
     "module": "ES2022",
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx"
   }
 }
