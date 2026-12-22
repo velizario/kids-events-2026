@@ -28,6 +28,9 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/root.tsx` | Page shell and error page |
 | `app/routes.ts`, `app/routes/` | Addresses, pages and endpoints |
 | `app/lib/supabase.server.ts` | Database client with an anonymous visitor's rights; server only |
+| `app/lib/events.server.ts` | Reads one page of event cards from the database; server only |
+| `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
+| `app/domain/` | What an event card holds, shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 
@@ -39,13 +42,13 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write.
 
-`upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. No page calls it yet.
+`upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. No page calls that yet.
 
 - It returns one row per card: an event on one Sofia day, with its performances that haven't ended at `as_of`. A performance without a known end leaves when it starts, and one that runs past midnight stays under the day it started.
 - Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
 - It returns at most 100 cards a call, and runs with the caller's rights, so unpublished events stay hidden.
 
-Rules that decide what is on a page live in database functions like this one, because only the database can cut the list at an exact number of cards. Rules that need no stored data are plain functions in `app/domain/` (planned: the folder doesn't exist yet).
+Rules that decide what is on a page live in database functions like this one, because only the database can cut the list at an exact number of cards. Rules that need no stored data are plain functions in `app/domain/`.
 
 ## Integrations
 

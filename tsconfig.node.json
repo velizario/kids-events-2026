@@ -5,7 +5,10 @@
     "vitest.config.ts",
     "vitest.db.config.ts",
     "react-router.config.ts",
-    "tests/**/*"
+    "tests/**/*",
+    "app/domain/**/*",
+    "app/lib/database.types.ts",
+    "app/lib/events.server.ts"
   ],
   "compilerOptions": {
     "composite": true,

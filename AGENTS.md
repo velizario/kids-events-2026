@@ -24,6 +24,7 @@ npm run dev                           # run locally, http://localhost:5173
 npm run db:start                      # start the local database (needs Docker)
 npm run db:reset                      # rebuild it from the migrations; deletes local data
 npm run db:stop                       # stop it
+npm run db:types                      # rewrite app/lib/database.types.ts from the local database; run after a migration and commit it
 npx supabase migration up             # apply new migrations and keep local data
 openspec validate --all --strict      # check specs and in-progress changes
 ```
@@ -37,9 +38,11 @@ openspec validate --all --strict      # check specs and in-progress changes
 app/routes.ts          list of addresses; every new route is added here
 app/routes/            pages and endpoints: thin, no business rules
 app/lib/               shared code; files ending in .server.ts never reach the browser
+app/domain/            types and rules that need no database, used by server and browser
 app/texts/             interface text in Bulgarian, kept apart from code
 workers/app.ts         entry point on Cloudflare Workers
 supabase/migrations/   database changes
+scripts/               helpers behind npm commands
 tests/                 automated tests, *.test.ts
 docs/product/          brief and roadmap
 docs/architecture.md   how the parts fit together today
