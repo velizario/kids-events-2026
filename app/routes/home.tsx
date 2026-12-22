@@ -3,6 +3,7 @@ import { data, useLocation } from "react-router";
 
 import { EventCardView } from "../components/event-card";
 import { EventListEnd } from "../components/event-list-end";
+import { ListRefresh } from "../components/list-refresh";
 import { groupByDay, isOutdated, loadedSoFar } from "../domain/event-list";
 import { parsePageNumber } from "../domain/page-number";
 import { loadEventPage } from "../lib/event-page.server";
@@ -10,10 +11,13 @@ import {
   listAddress,
   type OpenedCard,
   readSavedList,
+  readShownList,
+  rememberShownList,
   type SavedList,
   saveList,
 } from "../lib/saved-list";
 import { useEventList } from "../lib/use-event-list";
+import { useListRefresh } from "../lib/use-list-refresh";
 import { formatDay, texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
@@ -50,14 +54,49 @@ export async function loader({
   };
 }
 
-/** Runs only when the list is reached from a page of this site, as on going back. */
+const ANSWER_TIMEOUT_MS = 10_000;
+
+type ReturnedList = SavedList & {
+  /** Set on a new list that takes the place of an earlier one. */
+  startAtTop?: true;
+  /** Set on an old list that couldn't be refreshed: when that was. */
+  refreshFailedAt?: number;
+};
+
+/**
+ * Runs when the list is reached from a page of this site, as on going back, and
+ * when the one on the screen is refreshed.
+ */
 export async function clientLoader({
   request,
   serverLoader,
-}: Route.ClientLoaderArgs): Promise<SavedList & { startAtTop?: boolean }> {
-  const saved = readSavedList(listAddress(new URL(request.url)));
-  if (saved && !isOutdated(saved.asOf, new Date())) return saved;
-  return { ...(await serverLoader()), startAtTop: true };
+}: Route.ClientLoaderArgs): Promise<ReturnedList> {
+  const address = listAddress(new URL(request.url));
+  const shown = readShownList(address);
+  const old = shown ?? readSavedList(address);
+  if (!shown && old && !isOutdated(old.asOf, new Date())) return old;
+
+  try {
+    return { ...(await answerInTime(serverLoader())), startAtTop: true };
+  } catch (error) {
+    if (!old) throw error;
+    return { ...old, refreshFailedAt: Date.now() };
+  }
+}
+
+async function answerInTime<T>(answer: Promise<T>): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const tooLate = new Promise<never>((_resolve, reject) => {
+    timeout = setTimeout(
+      () => reject(new Error("no answer in time")),
+      ANSWER_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([answer, tooLate]);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function isWeekend(day: string): boolean {
@@ -69,28 +108,63 @@ function isSameCard(card: OpenedCard, other: OpenedCard | null): boolean {
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { firstPage, asOf, openedCard: returnedFrom } = loaderData;
-  const { list, addedCount, endRef, tryAgain } = useEventList(loaderData);
+  const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const failed = refreshFailedAt !== undefined;
+  const { refreshing, refresh } = useListRefresh(asOf, startAtTop === true || failed);
+
+  useEffect(() => {
+    if (!startAtTop) return;
+    // `ScrollRestoration` has gone to the old place, which a new list lacks.
+    scrollTo(0, 0);
+    // What had the focus went away with the old list or its notice.
+    if (document.activeElement === document.body) {
+      headingRef.current?.focus({ preventScroll: true });
+    }
+  }, [startAtTop, asOf]);
+
+  return (
+    <main className="mx-auto max-w-xl p-6">
+      <h1 className="text-3xl font-bold">{texts.siteName}</h1>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="mt-4 text-xl font-bold outline-hidden"
+      >
+        {texts.upcomingEvents}
+      </h2>
+      {/* A new list starts afresh, without what the old one was doing. */}
+      <UpcomingEvents key={asOf} loaded={loaderData} />
+      <ListRefresh
+        result={failed ? "failed" : startAtTop ? "refreshed" : null}
+        attempt={refreshFailedAt ?? asOf}
+        refreshing={refreshing}
+        onTryAgain={refresh}
+      />
+    </main>
+  );
+}
+
+/** The cards by day, with what comes after them. */
+function UpcomingEvents({ loaded }: { loaded: SavedList }) {
+  const { firstPage, asOf, openedCard: returnedFrom } = loaded;
+  const { list, addedCount, endRef, tryAgain } = useEventList(loaded);
   const lastCardRef = useRef<HTMLLIElement>(null);
   const { cards, status } = list;
   const returnedFromRef = useRef<HTMLAnchorElement>(null);
   const [openedCard, setOpenedCard] = useState<OpenedCard | null>(returnedFrom);
-  const startAtTop = "startAtTop" in loaderData && loaderData.startAtTop;
   const address = listAddress(useLocation());
 
   useEffect(() => {
-    saveList(address, { ...loadedSoFar(list), firstPage, asOf, openedCard });
+    const shown = { ...loadedSoFar(list), firstPage, asOf, openedCard };
+    saveList(address, shown);
+    return rememberShownList(address, shown);
   }, [address, list, firstPage, asOf, openedCard]);
 
   useEffect(() => {
     // The place itself is restored by `ScrollRestoration`.
     returnedFromRef.current?.focus({ preventScroll: true });
   }, []);
-
-  useEffect(() => {
-    // `ScrollRestoration` has gone to the old place, which a new list lacks.
-    if (startAtTop) scrollTo(0, 0);
-  }, [startAtTop]);
 
   function handleTryAgain() {
     // The button is about to disappear. From the last card, a screen reader
@@ -100,10 +174,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-3xl font-bold">{texts.siteName}</h1>
-      <h2 className="mt-4 text-xl font-bold">{texts.upcomingEvents}</h2>
-
+    // What gets the focus must not end up behind the notice.
+    <div className="[&_a]:scroll-mb-40 [&_button]:scroll-mb-40">
       {groupByDay(cards).map(({ day, cards: dayCards }) => (
         <section key={day} aria-labelledby={`day-${day}`} className="mt-6">
           <h2
@@ -149,6 +221,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           {texts.backToListStart}
         </a>
       )}
-    </main>
+    </div>
   );
 }

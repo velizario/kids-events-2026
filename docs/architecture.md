@@ -42,12 +42,20 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 ### Flow 5: return to the list
 1. After each change the home page saves its list in the browser's `sessionStorage`, under the list's address: the cards, the page that was opened and the last one loaded, the moment the list was made for, and the card that was opened. `app/lib/saved-list.ts` reads and writes it. The key has a version number, to be raised when the shape of the list or of a card changes.
-2. Going back from an event runs the `clientLoader` of `app/routes/home.tsx`; the first load of a page doesn't. A saved list that is at most one hour old (`isOutdated()` in `app/domain/event-list.ts`) is shown at once, without asking the server, so this also works without a connection, unless the event page was reloaded: the browser then has to ask for the list's code again. Otherwise the server gives a new list, shown from its top.
+2. Going back from an event runs the `clientLoader` of `app/routes/home.tsx`; the first load of a page doesn't. A saved list that is at most one hour old (`isOutdated()` in `app/domain/event-list.ts`) is shown at once, without asking the server, so this also works without a connection, unless the event page was reloaded: the browser then has to ask for the list's code again. Otherwise the server gives a new list, shown from its top (flow 6).
 3. The saved cards are there at the first render, so React Router finds the full height and restores the place. The opened card gets the focus. A load that was running or had failed starts again when the end of the list is near.
 4. The event page's link to the list goes back in the history when the event was opened from the list. Otherwise, and without scripts, it is a normal link to `/`.
 5. If the browser blocks its storage, or what it holds can't be read, the list comes from the server and starts from the top of its first page.
 
-### Flow 6: health check
+### Flow 6: refresh an old list
+1. A list more than one hour old is loaded again when a parent returns to it. `useListRefresh()` in `app/lib/use-list-refresh.ts` checks its age when the page opens, becomes visible, comes out of the browser's page cache or gets the focus. There is one refresh at a time, and no timer starts one.
+2. A refresh runs the same `clientLoader` as going back from an event. For a list on the screen it always asks the server, for at most 10 seconds. The old cards stay and can be used meanwhile.
+3. A new list replaces the part of the page that is keyed by the list's moment, so a running load of the old one is cancelled. The page goes to its top, and the focus to the list's heading if it was on something that is gone.
+4. If the refresh fails, the loader gives the old list back, marked with the time of the failure. The list on the screen is remembered in memory for this, so it also works when the browser keeps nothing. Cards, place and loading more stay as they were, and a notice at the bottom of the screen offers to try again.
+5. Screen readers hear about the result from a live region in `app/components/list-refresh.tsx`, outside the part that is replaced.
+6. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
+
+### Flow 7: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
@@ -65,7 +73,8 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
-| `app/lib/saved-list.ts` | Keeps the list in the browser while an event is open |
+| `app/lib/use-list-refresh.ts` | Loads an old list again when a parent returns to it |
+| `app/lib/saved-list.ts` | Keeps the list in the browser while an event is open, and remembers the one on the screen |
 | `app/lib/opened-from-list.ts` | Marks an event opened from the list, and tells a plain click from one for a new tab |
 | `app/lib/use-share.ts` | Shares a page through the device's sharing, or copies its address |
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |

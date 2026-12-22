@@ -4,6 +4,8 @@ export const texts = {
   upcomingEvents: "Предстоящи събития",
   moreEvents: "Още събития",
   loadingPage: "Зарежда се…",
+  listOutdated: "Списъкът може да е остарял.",
+  listRefreshed: "Списъкът е обновен.",
   loadingMore: "Зареждат се още събития…",
   loadingMoreFailed: "Не успяхме да заредим още събития.",
   tryAgain: "Опитайте отново",
