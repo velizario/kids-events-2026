@@ -96,7 +96,7 @@ export function formatAges(min: number | null, max: number | null): string {
   if (min === null) {
     return max === null ? texts.agesNotStated : `до ${max} г.`;
   }
-  if (max === null) return `над ${min} г.`;
+  if (max === null) return `от ${min} г.`;
   return min === max ? `${min} г.` : `${min}–${max} г.`;
 }
 

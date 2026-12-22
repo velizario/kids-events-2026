@@ -81,7 +81,7 @@ describe("event card", () => {
   });
 
   test("shows open-ended ages", () => {
-    expect(ages(5, null)).toBe("над 5 г.");
+    expect(ages(5, null)).toBe("от 5 г.");
     expect(ages(null, 6)).toBe("до 6 г.");
   });
 
