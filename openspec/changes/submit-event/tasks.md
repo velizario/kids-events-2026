@@ -24,7 +24,7 @@ Scenario names refer to `specs/event-submission/spec.md` (ES), `specs/privacy-no
 
 ### Task 2.3: Send the event
 
-- [ ] 2.3 Send the event (decisions 3 and 6). Failing tests first, with `submit_event` added to `tests/stand-in-database.ts`. In `tests/submit-event.test.ts`: ES "Sent", "Preview left open too long", "Hidden field filled in", "Too many events", "Database can't be reached", a database that never answers, and "Log entry" for both kinds of failure; a repeat gives the same confirmation. In `tests/browser/submit-event.spec.ts`: "Without scripts" to the end, "Reloading the confirmation" and "Sent twice". Add the address to `tests/routes.test.ts`. Update the flow in `docs/architecture.md`. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Send an event for approval`
+- [x] 2.3 Send the event (decisions 3 and 6). Failing tests first, with `submit_event` added to `tests/stand-in-database.ts`. In `tests/submit-event.test.ts`: ES "Sent", "Preview left open too long", "Hidden field filled in", "Too many events", "Database can't be reached", a database that never answers, and "Log entry" for both kinds of failure; a repeat gives the same confirmation. In `tests/browser/submit-event.spec.ts`: "Without scripts" to the end, "Reloading the confirmation" and "Sent twice". Add the address to `tests/routes.test.ts`. Update the flow in `docs/architecture.md`. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Send an event for approval`
 
 ### Task 2.4: Add the privacy notice and the link on the home page
 
