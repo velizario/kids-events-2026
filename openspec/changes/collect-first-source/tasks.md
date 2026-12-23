@@ -38,7 +38,7 @@ Scenarios are in `specs/`; "decision N" is in `design.md`.
 
 ## 7. Final check
 
-- [ ] 7.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. The theatre's site isn't called. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 7.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. The theatre's site isn't called. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 

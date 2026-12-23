@@ -79,7 +79,7 @@ Parent accounts, any data about children, bookings and payments on our site, and
 - A collected event needs a title, date and time, place, source link, and either an age or a clear sign from the source that it is for children. Otherwise it is skipped.
 - An event without an age shows "age not stated". When a parent filters by age, these events are listed separately, below the matches.
 - A source stays switched off until its terms are clear. The owner emails each venue once to ask for permission, including for photos. The email says openly that the site will sell promotions.
-- Collected events are rechecked regularly (**Proposed:** daily). One that disappears from its source is hidden or marked "check with the organiser".
+- Collected events are rechecked regularly (**Proposed:** daily). Dates that disappear from a source disappear from the site, and the event's page stays.
 - The same event from two sources appears once (**Proposed**).
 - An event leaves the list when it ends, or when it starts if its end time is not known.
 - Collected events use facts, our own short description, a link to the source, and our own illustrations unless we have permission for a photo.

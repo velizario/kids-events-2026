@@ -35,7 +35,7 @@ The site shows only made-up events. This change brings in the first real ones, f
 
 ## Impact
 
-- **New:** `collector/`, `.github/workflows/collect.yml`, one migration, `docs/sources/`, `docs/adr/0002-event-collection.md`
+- **New:** `collector/`, `.github/workflows/collect.yml`, four migrations, `docs/sources/`, `docs/adr/0002-event-collection.md`
 - **Changed:** `scripts/deploy.ts`, `scripts/check-site.ts`, `app/root.tsx`, the event page and its texts, tests, `docs/`, `README.md`, `AGENTS.md`
 - **Database:** additive for the site, its only consumer. `event_details()` returns one more column, which the previous version ignores. The migration deletes the made-up events, also locally; `npm run db:reset` brings them back there.
 - **New development dependency:** `node-html-parser` 9.0.22 (MIT), used only by the job
