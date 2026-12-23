@@ -33,6 +33,8 @@ export function createPageFetcher({
     if (!origins.includes(url.origin)) {
       throw new Error(`${url} isn't an address of the source`);
     }
+    // What follows # never reaches the site, so it's the same page.
+    url.hash = "";
     if (requested.has(url.href)) {
       throw new Error(`${url} was already requested`);
     }

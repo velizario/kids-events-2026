@@ -938,7 +938,7 @@ test("a collection runs only for main, with two secrets in its last step", () =>
   expect(job("collect.yml", "collect")).toEqual([
     ONLY_MAIN,
     "    runs-on: ubuntu-latest",
-    "    timeout-minutes: 15",
+    "    timeout-minutes: 25",
     "    steps:",
     ...INSTALL,
     ...COLLECT_STEP,

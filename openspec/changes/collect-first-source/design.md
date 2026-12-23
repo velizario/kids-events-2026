@@ -72,7 +72,7 @@ Dates go in as Sofia date and time. The database converts them, so summer time i
 **The key:** `store_collection` is called with a Supabase secret key made for this job. That role has no rights to the tables, so the key can only call the function. It could still manage login accounts, of which there are none yet; to be reviewed before slice 10. The alternative, the deployment's token, could change the whole database.
 
 ### 6. The pipeline
-- `collect.yml` starts on a schedule or by hand, with two inputs: the source, and "accept fewer performances". It runs only for `main`, has read-only rights, its own group without cancelling, and a limit of 15 minutes. Only the last step gets `SUPABASE_PROJECT_REF` and `SUPABASE_COLLECTOR_KEY`.
+- `collect.yml` starts on a schedule or by hand, with two inputs: the source, and "accept fewer performances". It runs only for `main`, has read-only rights, its own group without cancelling, and a limit of 25 minutes. Only the last step gets `SUPABASE_PROJECT_REF` and `SUPABASE_COLLECTOR_KEY`.
 - The owner stops collection by disabling the workflow on GitHub.
 - `tests/deploy.test.ts` says today that no other workflow uses a deployment secret. That test is narrowed on purpose: `collect.yml` may use these two and nothing else.
 - Log lines are JSON with the run's ID, numbers, and titles of skipped shows. Never the key or the project's ID.

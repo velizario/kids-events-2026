@@ -241,6 +241,17 @@ describe("fetching a page", () => {
     expect(site.requests.map(({ path }) => path)).toEqual(["/a", "/b"]);
   });
 
+  test("takes an address with another fragment for the same page", async () => {
+    const site = await startSite(page("text"));
+    const fetchPage = fetcherFor(site.url);
+    await fetchPage(`${site.url}/a#one`);
+
+    await expect(fetchPage(`${site.url}/a#two`)).rejects.toThrow(
+      `${site.url}/a was already requested`,
+    );
+    expect(site.requests).toHaveLength(1);
+  });
+
   test("fails with a page that is too large", async () => {
     const site = await startSite(page("x".repeat(1_001)));
 
@@ -591,6 +602,27 @@ describe("the log of a collection", () => {
     );
   });
 
+  test("names what the programme skipped also when a show's page fails", async () => {
+    const { exitCode, log } = await run({
+      pageAt: (url) => {
+        if (url === FOX) throw new Error("made-up failure");
+        return savedPageAt(url);
+      },
+    });
+
+    expect(exitCode).toBe(1);
+    expect(log.filter(({ message }) => message === "Skipped")).toMatchObject([
+      { title: "Нощен влак", reason: "for adults", performances: 2 },
+      { title: "ОБЛАЧЕТО БУМ", reason: "on another stage", performances: 1 },
+      {
+        title: "Песента на щурчето",
+        reason: "on another stage",
+        performances: 1,
+      },
+    ]);
+    expect(log.at(-1)).toMatchObject({ error: "made-up failure" });
+  });
+
   test("says why a show has no description", async () => {
     const { log } = await run();
 
@@ -829,6 +861,55 @@ describe("storing in the database", () => {
     });
   });
 
+  test("logs the status and the start of an answer that isn't the database's", async () => {
+    const { database, store } = await startDatabase();
+    const html = `<html>\n<h1>Bad gateway</h1>${"<p>x</p>".repeat(1_000)}`;
+    database.answerWith((_, response) => {
+      response.writeHead(502, { "Content-Type": "text/html" }).end(html);
+    });
+
+    const { exitCode, log } = await run({ store });
+
+    expect(exitCode).toBe(1);
+    const error = String(log.at(-1)!.error);
+    expect(error).toMatch(/^HTTP 502: <html> <h1>Bad gateway<\/h1>/);
+    expect(error).toHaveLength(500);
+  });
+
+  test.each([
+    [502, '{"error":"made-up"}', /^HTTP 502: .*made-up/],
+    [404, "", /^HTTP \d+: no numbers/],
+    [200, "", /^HTTP 200: no numbers/],
+  ])("fails with an answer of %i and %j", async (status, body, expected) => {
+    const { database, store } = await startDatabase();
+    database.answerWith((_, response) => {
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(body);
+    });
+
+    const { exitCode, log } = await run({ store });
+
+    expect(exitCode).toBe(1);
+    expect(log.at(-1)).toMatchObject({
+      message: "Failed: storing the collection.",
+      error: expect.stringMatching(expected),
+    });
+  });
+
+  test("hides a secret also where a long answer is cut", async () => {
+    const { database, store } = await startDatabase();
+    const { SUPABASE_PROJECT_REF: ref } = SETTINGS;
+    // Every place where a cut could fall is inside the reference.
+    database.answerWith((_, response) => {
+      response.writeHead(502).end(ref.repeat(100));
+    });
+
+    const { output } = await run({ store });
+
+    expect(output).toContain("HTTP 502: ***");
+    expect(output).not.toContain(ref.slice(0, 5));
+  });
+
   test("says what to do when more than half would disappear", async () => {
     const { database, store } = await startDatabase();
     const message = "The collection would remove 15 of 20 upcoming performances";
@@ -843,6 +924,8 @@ describe("storing in the database", () => {
     expect(error).toContain(message);
     expect(error).toContain("Nothing has changed.");
     expect(error).toContain("Actions > Collect events > Run workflow");
+    // The end, so nothing is cut off.
+    expect(error).toMatch(/tick "accept fewer performances"\.$/);
   });
 });
 

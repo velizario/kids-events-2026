@@ -42,6 +42,8 @@ const REPOSITORY = fileURLToPath(new URL("..", import.meta.url));
 const MONTHS_READ = 3;
 /** With fewer shows it can be chance that all of them lack something. */
 const ENOUGH_SHOWS = 5;
+/** A gateway may answer with a whole page instead of a message. */
+const LONGEST_ERROR = 500;
 
 /** Returns the exit code: 0 when the collection was stored. */
 export async function collect({
@@ -61,16 +63,15 @@ export async function collect({
 }): Promise<0 | 1> {
   const run = randomUUID();
   let secrets: string[] = [];
-  const log: Log = (message, details) => {
-    // Hidden in the finished line, because the text of an error can hold them.
-    const line = JSON.stringify({ run, message, ...details });
-    print(
-      secrets.reduce(
-        (text, secret) => text.replaceAll(secret, "***"),
-        line,
-      ),
-    );
-  };
+  const withoutSecrets = (text: string) =>
+    secrets.reduce((hidden, secret) => hidden.replaceAll(secret, "***"), text);
+  const log: Log = (message, details) =>
+    print(withoutSecrets(JSON.stringify({ run, message, ...details })));
+  // Cut after hiding: half a secret wouldn't be found any more.
+  const logFailure = (message: string, error: unknown) =>
+    log(message, {
+      error: withoutSecrets(messageOf(error)).slice(0, LONGEST_ERROR),
+    });
 
   const result = readSettings(env);
   if ("problems" in result) {
@@ -96,9 +97,7 @@ export async function collect({
   try {
     events = await readEvents(openSource(source), months, startedAt, log);
   } catch (error) {
-    log("Failed: reading the source. Nothing has changed.", {
-      error: messageOf(error),
-    });
+    logFailure("Failed: reading the source. Nothing has changed.", error);
     return 1;
   }
 
@@ -114,7 +113,7 @@ export async function collect({
     return 0;
   } catch (error) {
     // After a time limit we can't know whether the database still finished.
-    log("Failed: storing the collection.", { error: messageOf(error) });
+    logFailure("Failed: storing the collection.", error);
     return 1;
   }
 }
@@ -122,7 +121,7 @@ export async function collect({
 /** The store in our database. */
 export function storeIn(client: SupabaseClient, timeoutMs = 30_000): Store {
   return async ({ source, fromDay, untilDay, events, acceptFewer }) => {
-    const { data, error } = await client
+    const { data, error, status } = await client
       .rpc("store_collection", {
         collected_source: source,
         from_day: fromDay,
@@ -131,7 +130,13 @@ export function storeIn(client: SupabaseClient, timeoutMs = 30_000): Store {
         accept_fewer: acceptFewer,
       })
       .abortSignal(AbortSignal.timeout(timeoutMs));
-    if (!error) return data;
+    if (!error) {
+      // The library also takes some empty answers for a success.
+      if (!data || Array.isArray(data)) {
+        throw new Error(`HTTP ${status}: no numbers of what was stored`);
+      }
+      return data;
+    }
 
     if (error.code === "KE001") {
       throw new Error(
@@ -140,9 +145,15 @@ export function storeIn(client: SupabaseClient, timeoutMs = 30_000): Store {
           'Actions > Collect events > Run workflow on GitHub and tick "accept fewer performances".',
       );
     }
-    // Without a code no answer came, and only the details say why.
-    const reason = error.code || /Caused by: .*/.exec(error.details)?.[0];
-    throw new Error(reason ? `${error.message} (${reason})` : error.message);
+    if (error.code) throw new Error(`${error.message} (${error.code})`);
+    if (status > 0) {
+      // Not from the database itself, so it can be anything.
+      const answer = error.message ?? JSON.stringify(error);
+      throw new Error(`HTTP ${status}: ${answer.replace(/\s+/g, " ")}`);
+    }
+    // No answer came, and only the details say why.
+    const cause = /Caused by: .*/.exec(error.details)?.[0];
+    throw new Error(cause ? `${error.message} (${cause})` : error.message);
   };
 }
 
@@ -164,6 +175,8 @@ async function readEvents(
   }
 
   const skipped: Skipped[] = [];
+  const events: CollectedEvent[] = [];
+  const shows = new Map<string, Show>();
   const entriesByShow = new Map<string, ProgrammeEntry[]>();
   for (const month of months) {
     const programme = await read(programmeUrl(month), (html) =>
@@ -179,17 +192,20 @@ async function readEvents(
     }
   }
 
-  const events: CollectedEvent[] = [];
-  const shows = new Map<string, Show>();
-  for (const [showId, entries] of entriesByShow) {
-    shows.set(showId, await read(entries[0].url, readShow));
-    const found = toEvents(entries, shows);
-    events.push(...found.events);
-    // It names a show once, and the log counts performances.
-    for (const show of found.skipped) skipped.push(...entries.map(() => show));
+  try {
+    for (const [showId, entries] of entriesByShow) {
+      shows.set(showId, await read(entries[0].url, readShow));
+      const found = toEvents(entries, shows);
+      events.push(...found.events);
+      // It names a show once, and the log counts performances.
+      for (const show of found.skipped) {
+        skipped.push(...entries.map(() => show));
+      }
+    }
+  } finally {
+    // Also when a page fails: it helps to find out why.
+    logSkipped(skipped, log);
   }
-
-  logSkipped(skipped, log);
   checkShows([...shows.values()], log);
   return events;
 }
