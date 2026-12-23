@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { SOURCES } from "../collector/sources";
 import {
   type Command,
   type CommandResult,
@@ -794,6 +795,16 @@ const DEPLOY_STEP = [
   ),
 ];
 
+// The one step of a collection with secrets, and only these two.
+const COLLECT_STEP = [
+  "      - run: node collector/collect.ts",
+  "        env:",
+  "          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}",
+  "          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}",
+  "          COLLECT_SOURCE: ${{ inputs.source || 'sofia-puppet-theatre' }}",
+  "          COLLECT_ACCEPT_FEWER: ${{ inputs.accept_fewer || false }}",
+];
+
 test("a deployment starts only on a push to main or by hand", () => {
   const lines = workflow("deploy.yml");
 
@@ -897,13 +908,75 @@ test("the checks that the deployment calls can't be skipped", () => {
   ]);
 });
 
-test("only the deployment's one step gets secrets, and only it deploys", () => {
-  const names = new RegExp(Object.keys(SETTINGS).join("|"), "i");
+test("a collection starts every day or by hand, with two inputs", () => {
+  const lines = workflow("collect.yml");
+
+  expect(keysAt(lines, 0)).toEqual([
+    "name",
+    "on",
+    "permissions",
+    "concurrency",
+    "jobs",
+  ]);
+  // The owner's guides and the job's own messages use this name.
+  expect(lines[0]).toBe("name: Collect events");
+  const on = under(lines, "on");
+  expect(keysAt(on, 2)).toEqual(["schedule", "workflow_dispatch"]);
+  expect(under(on, "schedule", 2)).toEqual(['    - cron: "17 3 * * *"']);
+  const inputs = under(under(on, "workflow_dispatch", 2), "inputs", 4);
+  expect(keysAt(inputs, 6)).toEqual(["source", "accept_fewer"]);
+  expect(under(inputs, "source", 6)).toEqual([
+    "        description: Which source to collect",
+    "        type: choice",
+    "        options:",
+    ...SOURCES.map(({ name }) => `          - ${name}`),
+  ]);
+  const acceptFewer = under(inputs, "accept_fewer", 6);
+  expect(acceptFewer[0]).toMatch(/^ {8}description: "Accept fewer performances/);
+  expect(acceptFewer.slice(1)).toEqual([
+    "        type: boolean",
+    "        default: false",
+  ]);
+});
+
+test("a collection may only read the repository, and none is cancelled", () => {
+  const lines = workflow("collect.yml");
+
+  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+  expect(under(lines, "concurrency")).toEqual([
+    "  group: collect-${{ github.ref }}",
+    "  cancel-in-progress: false",
+  ]);
+});
+
+test("a collection runs only for main, with two secrets in its last step", () => {
+  expect(keysAt(under(workflow("collect.yml"), "jobs"), 2)).toEqual([
+    "collect",
+  ]);
+  expect(job("collect.yml", "collect")).toEqual([
+    ONLY_MAIN,
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 15",
+    "    steps:",
+    ...INSTALL,
+    ...COLLECT_STEP,
+  ]);
+});
+
+test("only two steps get secrets, and only the deployment deploys", () => {
+  const names = new RegExp(
+    [...Object.keys(SETTINGS), "SUPABASE_COLLECTOR_KEY"].join("|"),
+    "i",
+  );
   const files = readdirSync(".github/workflows");
 
   for (const file of files) {
     if (file === "deploy.yml") continue;
-    const text = workflow(file).join("\n");
+    let text = workflow(file).join("\n");
+    if (file === "collect.yml") {
+      text = text.replace(COLLECT_STEP.join("\n"), "");
+      expect(text, file).not.toMatch(/secrets/i);
+    }
 
     expect(text, file).not.toMatch(names);
     expect(text, file).not.toMatch(
