@@ -321,18 +321,20 @@ const sofiaYear = new Intl.DateTimeFormat("en-GB", {
 
 /**
  * A YYYY-MM-DD date. It has the year unless that is the current one in Sofia at
- * `now`, an ISO 8601 moment.
+ * `now`, an ISO 8601 moment. Without `now` it always has it.
  */
-function formatDate(day: string, now: string): string {
+function formatDate(day: string, now: string | null): string {
   // A date without a time is midnight in UTC, so only UTC gives it back.
   const date = new Date(day);
   const year = String(date.getUTCFullYear());
   const text = `${date.getUTCDate()} ${months[date.getUTCMonth()]}`;
-  return year === sofiaYear.format(new Date(now)) ? text : `${text} ${year} г.`;
+  return now !== null && year === sofiaYear.format(new Date(now))
+    ? text
+    : `${text} ${year} г.`;
 }
 
 /** The same date as a heading, with its weekday. */
-export function formatDay(day: string, now: string): string {
+export function formatDay(day: string, now: string | null): string {
   return `${weekdays[new Date(day).getUTCDay()]}, ${formatDate(day, now)}`;
 }
 
