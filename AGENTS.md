@@ -74,7 +74,7 @@ Business rules: those that decide what is on a page live in database functions (
 - TypeScript in strict mode. No `any` and no `@ts-ignore` without a comment saying why.
 - **Check permissions on the server, in every action and endpoint.** Hiding a button is not access control.
 - Every table has row-level access rules that deny by default.
-- Validate all input on the server with a schema. TODO: no schema library is installed yet; choosing one needs an ADR.
+- Check all input on the server with a function in `app/domain/` that accepts only what it knows, such as `parseSubmission()` or `parseFilters()`. There is no schema library; adding one needs an ADR.
 - Keep secrets and database code on the server, in `.server.ts` files. Never give a secret the `VITE_` prefix: Vite puts those in the browser code.
 - Interface text goes in `app/texts/`, not in components.
 - Database changes go through a migration file. Never edit a migration that has been applied elsewhere.
