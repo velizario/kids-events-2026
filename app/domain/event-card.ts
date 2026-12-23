@@ -31,4 +31,9 @@ export type EventCard = {
   priceMin: number | null;
   priceMax: number | null;
   performances: EventPerformance[];
+  /**
+   * Set when a parent filtered by a detail that this event doesn't state, so it
+   * may not match.
+   */
+  unsure?: true;
 };

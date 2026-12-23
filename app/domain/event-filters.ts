@@ -127,3 +127,11 @@ export function filterQuery(filters: EventFilters): string {
   if (price !== null) query.append("price", price);
   return query.toString();
 }
+
+/** The address of a page of the list; the first one has no page number. */
+export function listHref(filters: EventFilters, page = 1): string {
+  const query = [filterQuery(filters), page > 1 && `page=${page}`]
+    .filter(Boolean)
+    .join("&");
+  return query ? `/?${query}` : "/";
+}

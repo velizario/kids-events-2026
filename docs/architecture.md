@@ -22,12 +22,12 @@ Planned: Resend for email.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
 
 ### Flow 2: list upcoming events
-1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. A page number that isn't 1 to 400 is a 404, before any database call.
+1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. The filters are in the address too, for example `/?day=6&day=7&age=5&page=2`. `app/domain/event-filters.ts` reads and writes them. A page number that isn't 1 to 400, or a filter with an unknown value, is a 404, before any database call.
 2. The loader in `app/routes/home.tsx` takes the current moment once and calls `loadEventPage()` in `app/lib/event-page.server.ts`, which reads the cards within 3 seconds.
-3. The page groups the cards by day. It uses the loader's moment, not the browser's clock, so the server and the browser render the same text.
+3. The page groups the cards by day. Events that may not match the filters, because they don't state a detail, are marked `unsure` and form a second part below. It uses the loader's moment, not the browser's clock, so the server and the browser render the same text.
 4. If the cards can't be loaded, `event_list_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
-5. `GET /upcoming-events?page=2&from=<moment>` (`app/routes/upcoming-events.ts`) gives the same cards as JSON, `{ cards, hasMore }`, for loading more while a parent scrolls (flow 3). `from` is the moment the home page was made for, which the home page hands to the browser, so that events ending in the meantime don't shift the pages.
-6. Both parameters are required. The moment must be written as `toISOString()` writes it and must not be in the future. A wrong or missing value is a 404, before any database call; a failed load is a 503, logged like the home page's. All answers are JSON and are never cached.
+5. `GET /upcoming-events?page=2&from=<moment>` (`app/routes/upcoming-events.ts`) gives the same cards as JSON, `{ cards, hasMore }`, for loading more while a parent scrolls (flow 3). It takes the same filters. `from` is the moment the home page was made for, which the home page hands to the browser, so that events ending in the meantime don't shift the pages.
+6. The page and the moment are required. The moment must be written as `toISOString()` writes it and must not be in the future. A wrong or missing value is a 404, before any database call; a failed load is a 503, logged like the home page's. All answers are JSON and are never cached.
 
 ### Flow 3: load more while scrolling
 1. In the browser, `useEventList()` in `app/lib/use-event-list.ts` watches the end of the list. When it is less than one screen below the visible part, the hook asks `/upcoming-events` for the next page, with the moment of the first page. There is never more than one load at a time.
