@@ -53,6 +53,9 @@ isOneToOne: false
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"store_collection":
+{ Args: { "accept_fewer"?: boolean,"collected_events": Json,"collected_source": string,"from_day": string,"until_day": string }; Returns: Json
+                           },
 "upcoming_event_cards":
 { Args: { "as_of": string,"page_offset": number,"page_size": number }; Returns: {
               "age_max": number,"age_min": number,"area": string,"category": string,"day": string,"event_id": string,"performances": Json,"price_max": number,"price_min": number,"title": string

@@ -71,3 +71,23 @@ export async function selectSql(statement: string) {
     unknown
   >[];
 }
+
+/** A client with the collection job's key, which is read anew for each run. */
+export async function jobClient() {
+  const { stdout } = await promisify(execFile)(process.execPath, [
+    cli,
+    "status",
+    "-o",
+    "env",
+  ]).catch(() => {
+    // The original error can hold the output, and with it the key.
+    throw new Error("Couldn't read the local secret key from the Supabase CLI");
+  });
+  const { SECRET_KEY } = parseEnv(stdout);
+  if (!SECRET_KEY) {
+    throw new Error("The Supabase CLI gave no SECRET_KEY");
+  }
+  return createClient(databaseUrl, SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
