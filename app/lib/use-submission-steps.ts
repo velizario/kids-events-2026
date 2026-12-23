@@ -4,7 +4,10 @@ import { useLocation, useNavigate } from "react-router";
 import { FORM_HEADING_ID } from "../components/submission-field-ids";
 import type { SubmissionStep } from "../domain/submission-step";
 
-/** Marks the preview's place in the history. It holds nothing typed. */
+/**
+ * Marks the preview's place in the history, right above the form's. It holds
+ * nothing typed. The form can be there too, after sending has failed.
+ */
 const PREVIEW_ENTRY = "submission-preview";
 
 export function moveFocus(id: string) {
@@ -18,7 +21,8 @@ export function moveFocus(id: string) {
  */
 export function useSubmissionSteps(answer: SubmissionStep | undefined) {
   const navigate = useNavigate();
-  const isPreviewEntry = useLocation().state === PREVIEW_ENTRY;
+  const { state: historyState } = useLocation();
+  const isPreviewEntry = historyState === PREVIEW_ENTRY;
   const [lastAnswer, setLastAnswer] = useState(answer);
   const [last, setLast] = useState(answer);
 
@@ -48,10 +52,10 @@ export function useSubmissionSteps(answer: SubmissionStep | undefined) {
     handled.current = step;
     isLeavingPreview.current = false;
     moveFocus(step.focusId);
-    if (step.name === "preview") {
+    if (step.name === "preview" && !isPreviewEntry) {
       void navigate(".", { state: PREVIEW_ENTRY, preventScrollReset: true });
     }
-  }, [step, navigate]);
+  }, [step, isPreviewEntry, navigate]);
 
   /** For the preview's button, which otherwise asks the server for the form. */
   function returnToForm(click: MouseEvent) {
@@ -64,5 +68,10 @@ export function useSubmissionSteps(answer: SubmissionStep | undefined) {
     void navigate(-1);
   }
 
-  return { step, returnToForm };
+  return {
+    step,
+    returnToForm,
+    /** To be sent along with each step, so that the place keeps its mark. */
+    historyState: isPreviewEntry ? PREVIEW_ENTRY : null,
+  };
 }

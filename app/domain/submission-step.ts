@@ -1,8 +1,16 @@
 import type { SubmissionForm, SubmissionMistakes } from "./submission";
 import type { EventPreview } from "./submission-preview";
 
-/** Why nothing came of a request, although no field needs to be the cause. */
-export type SubmissionNotice = "noAnswer" | "tooLarge";
+/**
+ * Why a request didn't lead on, although no field needs to be the cause. After
+ * "noAnswer" and "notConfirmed" the event may have been stored all the same.
+ */
+export type SubmissionNotice =
+  | "noAnswer"
+  | "notConfirmed"
+  | "tooLarge"
+  | "tooMany"
+  | "trapFilled";
 
 /** What the page for sending an event shows, with everything that was typed. */
 export type SubmissionStep = {

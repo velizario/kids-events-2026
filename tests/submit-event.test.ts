@@ -1,3 +1,5 @@
+import type { RequestListener } from "node:http";
+
 import { type HTMLElement, parse } from "node-html-parser";
 import {
   afterAll,
@@ -11,10 +13,17 @@ import {
 
 import { sofiaDay } from "../app/domain/event-details";
 import { AREAS, CATEGORIES } from "../app/domain/event-filters";
-import { dateMistakes, fieldMistakes, formatDay } from "../app/texts/bg";
+import { TRAP_FIELD } from "../app/domain/submission-fields";
+import {
+  dateMistakes,
+  fieldMistakes,
+  formatDay,
+  submissionNotices,
+} from "../app/texts/bg";
 import { startApp } from "./app-server";
 
-// Runs the real app. No answer here may need the database.
+// Runs the real app. Only sending may ask the database, and only a failure may
+// be logged: a test that causes either takes it out of its list.
 let app: Awaited<ReturnType<typeof startApp>>;
 let address: string;
 
@@ -97,11 +106,15 @@ async function answer(body: RequestInit["body"], init: RequestInit = {}) {
 const post = (intent: string, changes: Sent = {}) =>
   answer(encode({ ...VALID, ...changes, intent }));
 
-/** What the page would send again, read as a browser reads its fields. */
+/**
+ * What the page would send again, read as a browser reads its fields. The trap
+ * is left out, because nobody types in it.
+ */
 function carried(page: HTMLElement): Sent {
   const found: Record<string, string[]> = {};
   for (const field of page.querySelectorAll("form [name]")) {
     if (field.tagName === "BUTTON") continue;
+    if (field.getAttribute("name") === TRAP_FIELD) continue;
     if (
       field.getAttribute("type") === "checkbox" &&
       !field.hasAttribute("checked")
@@ -172,7 +185,11 @@ describe("the empty form", () => {
   test("names each field, and says whether it is required", () => {
     const fields = page
       .querySelectorAll("form [name]")
-      .filter((field) => field.tagName !== "BUTTON");
+      .filter(
+        (field) =>
+          field.tagName !== "BUTTON" &&
+          field.getAttribute("name") !== TRAP_FIELD,
+      );
     const labels = Object.fromEntries(
       fields.map((field) => [
         field.getAttribute("name"),
@@ -453,7 +470,7 @@ describe("the preview", () => {
     expect(
       page.querySelectorAll("a").map((link) => link.getAttribute("target")),
     ).toEqual(["_blank", "_blank"]);
-    expect(buttons(page)).toEqual(["edit"]);
+    expect(buttons(page)).toEqual(["send", "edit"]);
   });
 
   test.each([
@@ -531,10 +548,10 @@ describe("any request gets a proper answer", () => {
     }
   });
 
-  test.each(["send", "", "toString"])(
+  test.each(["store", "", "toString"])(
     "the unknown intent %j is a check, like the preview",
     async (intent) => {
-      expect(buttons((await post(intent)).page)).toEqual(["edit"]);
+      expect(buttons((await post(intent)).page)).toEqual(["send", "edit"]);
       expect((await post(intent, { title: "" })).status).toBe(422);
     },
   );
@@ -611,4 +628,312 @@ describe("far too much data", () => {
       ).toEqual([["Към формуляра", "/submit-event"]]);
     }
   });
+});
+
+/** Sends the form, and gives the answer before a browser would follow it. */
+async function send(
+  changes: Sent = {},
+  headers: Record<string, string> = {},
+) {
+  const response = await fetch(address, {
+    method: "POST",
+    body: encode({ ...VALID, ...changes, intent: "send" }),
+    redirect: "manual",
+    headers,
+    signal: AbortSignal.timeout(10_000),
+  });
+  return {
+    status: response.status,
+    location: response.headers.get("location"),
+    cached: response.headers.get("cache-control"),
+    page: parse(await response.text()),
+  };
+}
+
+const RECEIVED = {
+  status: 303,
+  location: "/submit-event/sent",
+  cached: "no-store",
+};
+
+/** What the database was asked, which is then forgotten. */
+const asked = () => app.database.calls.splice(0);
+
+/** The form with everything still in it, and a notice that gets the focus. */
+function expectFormWithNotice(
+  page: HTMLElement,
+  text: string,
+  typed: Sent = VALID,
+) {
+  expect(heading(page)).toBe("Изпратете събитие");
+  expect(page.getElementById("notice")!.text).toBe(text);
+  expect(page.querySelectorAll("[autofocus]").map(({ id }) => id)).toEqual([
+    "notice",
+  ]);
+  expect(page.querySelector("title")!.text).toMatch(/^Опитайте отново: /);
+  expect(carried(page)).toEqual(typed);
+  expect(control(page, TRAP_FIELD).getAttribute("value")).toBe("");
+}
+
+describe("sending", () => {
+  test("a valid event is stored once, and the sender goes to the confirmation", async () => {
+    expect(await send(EVERYTHING)).toMatchObject(RECEIVED);
+
+    expect(asked()).toEqual([
+      {
+        path: "/rest/v1/rpc/submit_event",
+        body: {
+          submission: {
+            title: "Ателие за маски",
+            category: "workshop",
+            description: "Децата правят маски.\nНосете ножици.",
+            venue: "Работилница Пример",
+            address: "ул. Примерна 1",
+            area: "Красна поляна",
+            age_min: 4,
+            age_max: 7,
+            price_min: 8,
+            price_max: 12,
+            organiser: "Клуб Пример",
+            organiser_url: "https://example.test/maski?a=1&b=2",
+            contact_email: "sender@example.test",
+            performances: [
+              { starts_at: expect.any(String), ends_at: null },
+              {
+                starts_at: expect.any(String),
+                ends_at: expect.any(String),
+              },
+            ],
+          },
+        },
+      },
+    ]);
+  });
+
+  test("the same event sent twice at once is stored once, with the same answer", async () => {
+    const answers = await Promise.all([send(), send()]);
+
+    expect(answers[0]).toMatchObject(RECEIVED);
+    expect(answers[1]).toMatchObject(RECEIVED);
+    expect(asked()).toHaveLength(2);
+    expect(app.database.submissions).toHaveLength(1);
+  });
+
+  test("a preview left open too long: the form explains the date", async () => {
+    const changes = { ...VALID, day: inDays(-1) };
+    const { status, page } = await send(changes);
+
+    expect(status).toBe(422);
+    expect(listed(page)).toEqual([[`Дата 1: ${dateMistakes.past}`, "day"]]);
+    expect(carried(page)).toEqual(changes);
+  });
+
+  test("the confirmation promises no more than approval, and leads on", async () => {
+    const response = await fetch(`${address}/sent`);
+    const page = parse(await response.text());
+    const main = page.querySelector("main")!;
+
+    expect(response.status).toBe(200);
+    expect(heading(page)).toBe("Получихме събитието");
+    expect(page.querySelector("title")!.text).toContain("Получихме събитието");
+    expect(main.text).toContain("публично едва след като го одобрим");
+    expect(main.text).not.toMatch(/имейл/i);
+    expect(
+      main
+        .querySelectorAll("a")
+        .map((link) => [link.text, link.getAttribute("href")]),
+    ).toEqual([
+      ["Към всички събития", "/"],
+      ["Изпратете друго събитие", "/submit-event"],
+    ]);
+  });
+});
+
+describe("the trap", () => {
+  test("people, screen readers and browsers leave it alone", async () => {
+    const page = parse(await (await fetch(address)).text());
+    const trap = control(page, TRAP_FIELD);
+
+    expect(trap.getAttribute("type")).toBe("text");
+    expect(trap.getAttribute("tabindex")).toBe("-1");
+    expect(trap.getAttribute("aria-hidden")).toBe("true");
+    expect(trap.getAttribute("autocomplete")).toBe("off");
+    // For people whose browser shows the page without its styles.
+    expect(page.querySelector(`label[for=${trap.id}]`)!.text).toBe(
+      "Оставете това поле празно",
+    );
+  });
+
+  test.each(["preview", "send"])(
+    "filled in, %s gives the form again with everything else",
+    async (intent) => {
+      const { status, cached, page } = await post(intent, {
+        ...EVERYTHING,
+        [TRAP_FIELD]: "x",
+      });
+
+      expect(status).toBe(422);
+      expect(cached).toBe("no-store");
+      expectFormWithNotice(page, submissionNotices.trapFilled, EVERYTHING);
+    },
+  );
+});
+
+describe("when the event can't be stored", () => {
+  /** Answers the next calls with this status and body. */
+  const answerWith = (status: number, body: string) =>
+    app.database.answerWith((_request, response) => {
+      response.statusCode = status;
+      response.setHeader("Content-Type", "application/json");
+      response.end(body);
+    });
+
+  /** The log entries of failed sending, once there is one. */
+  async function failures() {
+    const found = () =>
+      app.logged.filter((line) => line.includes("submission_failed"));
+    await expect.poll(found, { timeout: 5_000 }).toHaveLength(1);
+    return found();
+  }
+
+  /** Nothing that was typed may be in any line of the log. */
+  function expectNothingTypedInLog(typed: Sent) {
+    const log = app.logged.splice(0).join("\n");
+    for (const name of [
+      "title",
+      "description",
+      "venue",
+      "address",
+      "organiser",
+      "contactEmail",
+    ]) {
+      expect(log).not.toContain(typed[name]);
+    }
+    expect(log).not.toContain("example.test");
+  }
+
+  test("too many events within an hour", async () => {
+    answerWith(200, '"too_many"');
+
+    const { status, cached, page } = await send(EVERYTHING);
+
+    expect(status).toBe(429);
+    expect(cached).toBe("no-store");
+    expectFormWithNotice(page, submissionNotices.tooMany, EVERYTHING);
+    expect(page.getElementById("notice")!.text).toContain("след един час");
+    expect(asked()).toHaveLength(1);
+  });
+
+  test("a database that can't be reached", async () => {
+    const { status, cached, page } = await app.database.whileUnreachable(() =>
+      send(EVERYTHING, { "cf-ray": "test-ray-1" }),
+    );
+
+    expect(status).toBe(503);
+    expect(cached).toBe("no-store");
+    expectFormWithNotice(page, submissionNotices.notConfirmed, EVERYTHING);
+    const [entry] = await failures();
+    expect(entry).toContain('"requestId":"test-ray-1"');
+    expect(entry).toMatch(/"reason":"[^"]+"/);
+    expectNothingTypedInLog(EVERYTHING);
+  });
+
+  test.each([
+    ["never answers", () => {}],
+    [
+      "never finishes its answer",
+      (_request, response) => {
+        response.setHeader("Content-Type", "application/json");
+        response.write('"stor');
+      },
+    ],
+  ] satisfies [string, RequestListener][])(
+    "a database that %s: 3 seconds are enough",
+    async (_what, listener) => {
+      app.database.answerWith(listener);
+      const start = Date.now();
+
+      const { status, page } = await send();
+
+      expect(status).toBe(503);
+      expect(Date.now() - start).toBeGreaterThan(2_500);
+      expect(Date.now() - start).toBeLessThan(5_000);
+      expectFormWithNotice(page, submissionNotices.notConfirmed);
+      expect((await failures())[0]).toMatch(/timeout/i);
+      expectNothingTypedInLog(VALID);
+      expect(asked()).toHaveLength(1);
+    },
+    15_000,
+  );
+
+  test("details that the database refuses: its own message is the cause", async () => {
+    answerWith(
+      400,
+      JSON.stringify({
+        code: "22023",
+        message: "Performance 1: starts_at must be later than now",
+        details: "sender@example.test",
+        hint: "sender@example.test",
+      }),
+    );
+
+    const { status, page } = await send({}, { "cf-ray": "test-ray-2" });
+
+    expect(status).toBe(503);
+    expectFormWithNotice(page, submissionNotices.notConfirmed);
+    expect((await failures())[0]).toContain(
+      JSON.stringify({
+        event: "submission_failed",
+        requestId: "test-ray-2",
+        code: "22023",
+        reason: "Performance 1: starts_at must be later than now",
+      }),
+    );
+    expectNothingTypedInLog(VALID);
+    asked();
+  });
+
+  test.each([
+    ["with a code", "23514", '"code":"23514"'],
+    ["with an email as its code", "sender@example.test", "status 400"],
+  ])(
+    "any other error %s is logged without its texts",
+    async (_what, code, logged) => {
+      const email = "sender@example.test";
+      answerWith(
+        400,
+        JSON.stringify({
+          code,
+          message: `Failing row contains (${email})`,
+          details: email,
+          hint: email,
+        }),
+      );
+
+      expect((await send()).status).toBe(503);
+
+      expect((await failures())[0]).toContain(logged);
+      expectNothingTypedInLog(VALID);
+      asked();
+    },
+  );
+
+  test.each([
+    [502, "<p>sender@example.test</p>"],
+    [200, "<p>sender@example.test</p>"],
+    [200, '"sender@example.test"'],
+    [200, "null"],
+    [200, '["stored"]'],
+  ])(
+    "an answer that isn't expected is a failure: %i %s",
+    async (status, body) => {
+      answerWith(status, body);
+
+      expect((await send()).status).toBe(503);
+
+      await failures();
+      expectNothingTypedInLog(VALID);
+      asked();
+    },
+  );
 });

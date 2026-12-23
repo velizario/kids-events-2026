@@ -12,6 +12,7 @@ test("the site has only the known addresses, and none starts a collection", () =
     "events/:eventId/calendar.ics",
     "health",
     "submit-event",
+    "submit-event/sent",
     "upcoming-events",
   ]);
   expect(routes.filter(({ children }) => children)).toEqual([]);

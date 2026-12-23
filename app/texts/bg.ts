@@ -88,10 +88,18 @@ export const texts = {
   toPreview: "Вижте как ще изглежда",
   previewTitle: "Преглед",
   previewHeading: "Така ще изглежда събитието",
-  previewNotSent: "Това е само преглед. Събитието още не е изпратено.",
+  // True also when an earlier try may have arrived without an answer.
+  previewOnly:
+    "Това е само преглед. За да изпратите събитието, натиснете „Изпратете събитието“ долу.",
   yourEmail: "Вашият имейл",
   emailNotPublic: "Той няма да е публичен.",
+  send: "Изпратете събитието",
   changeDetails: "Променете данните",
+  trapLabel: "Оставете това поле празно",
+  sentTitle: "Получихме събитието",
+  sentDetails:
+    "Благодарим ви! Ще го прегледаме. Събитието става публично едва след като го одобрим.",
+  sendAnother: "Изпратете друго събитие",
 };
 
 /** The names of the form's fields, in the order in which they come. */
@@ -141,12 +149,20 @@ export const priceNames = {
   "20": "До 20 €",
 };
 
-/** Why nothing came of what a visitor sent, and what to do. */
+/** Why what a visitor sent didn't lead on, and what to do. */
 export const submissionNotices: Record<SubmissionNotice, string> = {
   noAnswer:
     "Не получихме отговор от сайта. Написаното е още тук. Проверете връзката с интернет и опитайте отново.",
+  // Like the one above, it doesn't say that the event wasn't stored: maybe only
+  // the answer is missing.
+  notConfirmed:
+    "Не можем да потвърдим, че получихме събитието. Написаното е още тук. Опитайте отново след малко. Едно и също събитие няма да се запише два пъти.",
   tooLarge:
     "Текстът е твърде дълъг. Съкратете описанието до 2000 знака и опитайте отново.",
+  tooMany:
+    "През последния час получихме твърде много събития и не можем да приемем вашето сега. Опитайте отново след един час. Написаното остава тук, докато страницата е отворена.",
+  trapFilled:
+    "Не успяхме да приемем формуляра. Написаното е още тук. Моля, опитайте отново.",
 };
 
 /** What to do about each mistake in the form for sending an event. */

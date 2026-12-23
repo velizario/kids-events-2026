@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { sofiaDay } from "../../app/domain/event-details";
+import { TRAP_FIELD } from "../../app/domain/submission-fields";
 import { expect, test } from "./app-test";
 
 const ADDRESS = "/submit-event";
@@ -22,6 +23,10 @@ const addDate = (page: Page) =>
   page.getByRole("button", { name: "Добавете още една дата" });
 const toForm = (page: Page) =>
   page.getByRole("button", { name: "Променете данните" });
+const toSend = (page: Page) =>
+  page.getByRole("button", { name: "Изпратете събитието" });
+const sentHeading = (page: Page) =>
+  page.getByRole("heading", { name: "Получихме събитието" });
 const mistakes = (page: Page) =>
   page.getByRole("region", { name: "Поправете тези грешки" });
 const previewHeading = (page: Page) =>
@@ -42,6 +47,14 @@ async function fillIn(page: Page) {
   await field(page, "Най-малка възраст (задължително)").selectOption("4 г.");
   await field(page, "Име на организатора (задължително)").fill("Клуб Пример");
   await email(page).fill("sender@example.test");
+}
+
+async function openPreview(page: Page, scripts = true) {
+  if (scripts) await openWithScripts(page);
+  else await page.goto(ADDRESS);
+  await fillIn(page);
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
 }
 
 /** Whether React has taken over: only then an answer leaves the page alone. */
@@ -106,6 +119,81 @@ for (const scripts of [true, false]) {
       await expect(email(page)).toHaveValue("sender@example.test");
       if (scripts) expect(await isSamePage(page)).toBe(true);
       expect(app.database.calls).toEqual([]);
+
+      await toPreview(page).press("Enter");
+      await expect(previewHeading(page)).toBeFocused();
+      await toSend(page).press("Enter");
+      await expect(sentHeading(page)).toBeVisible();
+      if (scripts) {
+        await expect(sentHeading(page)).toBeFocused();
+        await expect(sentHeading(page)).toBeInViewport();
+        expect(await isSamePage(page)).toBe(true);
+      }
+      expect(app.database.submissions).toHaveLength(1);
+    });
+
+    test("reloading the confirmation sends nothing", async ({ app, page }) => {
+      await openPreview(page, scripts);
+      await toSend(page).click();
+      await expect(sentHeading(page)).toBeVisible();
+
+      await page.reload();
+
+      await expect(sentHeading(page)).toBeVisible();
+      await expect(page).toHaveURL(`${app.siteUrl}submit-event/sent`);
+      expect(app.database.calls).toHaveLength(1);
+    });
+
+    test("tapping twice stores one event", async ({ app, page }) => {
+      await openPreview(page, scripts);
+
+      await toSend(page).dblclick();
+
+      await expect(sentHeading(page)).toBeVisible();
+      expect(app.database.submissions).toHaveLength(1);
+    });
+
+    test("a failure keeps everything, and sending again works", async ({
+      app,
+      page,
+    }) => {
+      await openPreview(page, scripts);
+      app.database.answerWith((_request, response) => {
+        response.statusCode = 500;
+        response.end();
+      });
+      await toSend(page).click();
+      await expect(notice(page, /Не можем да потвърдим/)).toBeFocused();
+      await expect(notice(page, /Не можем да потвърдим/)).toBeInViewport();
+      await expectFilledIn(page);
+
+      app.database.answerWithRows([]);
+      await toPreview(page).click();
+      await expect(previewHeading(page)).toBeFocused();
+      await toSend(page).click();
+      await expect(sentHeading(page)).toBeVisible();
+      expect(app.database.submissions).toHaveLength(1);
+    });
+
+    test("a trap that a browser filled in is empty the next time", async ({
+      app,
+      page,
+    }) => {
+      if (scripts) await openWithScripts(page);
+      else await page.goto(ADDRESS);
+      await fillIn(page);
+      const trap = page.locator(`[name=${TRAP_FIELD}]`);
+      for (let time = 1; time <= 2; time++) {
+        await trap.fill("x", { force: true });
+        await toPreview(page).click();
+        await expect(notice(page, /опитайте отново/)).toBeFocused();
+        await expect(trap).toHaveValue("");
+      }
+      await expectFilledIn(page);
+
+      await toPreview(page).click();
+      await expect(previewHeading(page)).toBeFocused();
+      expect(app.database.calls).toEqual([]);
     });
   });
 }
@@ -138,6 +226,102 @@ test("while an answer is awaited the buttons are off, and typing goes on", async
   await expect(title(page)).toHaveValue("Друго заглавие");
   await expect(email(page)).toHaveValue("sender@example.test");
   expect(requests).toBe(1);
+});
+
+test("while the event is being sent the buttons are off", async ({
+  app,
+  page,
+}) => {
+  await openPreview(page);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/submit-event\.data/, async (route) => {
+    await released;
+    await route.continue();
+  });
+
+  await toSend(page).click();
+  await expect(toSend(page)).toBeDisabled();
+  await expect(toForm(page)).toBeDisabled();
+  release();
+
+  await expect(sentHeading(page)).toBeFocused();
+  expect(app.database.calls).toHaveLength(1);
+});
+
+test("when the answer gets lost, sending again stores nothing new", async ({
+  app,
+  page,
+}) => {
+  await openPreview(page);
+  await page.route(/submit-event\.data/, async (route) => {
+    await route.fetch({ maxRedirects: 0 });
+    await route.abort();
+  });
+  await toSend(page).click();
+  await expect(notice(page, /Не получихме отговор/)).toBeFocused();
+  await expectFilledIn(page);
+  expect(app.database.submissions).toHaveLength(1);
+
+  await page.unroute(/submit-event\.data/);
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+  await toSend(page).click();
+
+  await expect(sentHeading(page)).toBeFocused();
+  expect(app.database.calls).toHaveLength(2);
+  expect(app.database.submissions).toHaveLength(1);
+});
+
+test("Back from the confirmation shows an empty form, and sends nothing", async ({
+  app,
+  page,
+}) => {
+  await page.goto("/");
+  await openPreview(page);
+  await toSend(page).click();
+  await expect(sentHeading(page)).toBeFocused();
+  const before = app.database.calls.length;
+
+  await page.goBack();
+  await expect(formHeading(page)).toBeVisible();
+  await expect(previewHeading(page)).toHaveCount(0);
+  await expect(title(page)).toHaveValue("");
+  await expect(email(page)).toHaveValue("");
+  await page.goForward();
+  await expect(sentHeading(page)).toBeVisible();
+
+  // The preview has no place of its own any more.
+  await page.goBack();
+  await expect(formHeading(page)).toBeVisible();
+  expect(app.database.calls).toHaveLength(before);
+  await page.goBack();
+  await expect(page).toHaveURL(app.siteUrl);
+});
+
+test("after failures the page before is still two steps away", async ({
+  app,
+  page,
+}) => {
+  await page.goto("/");
+  await openPreview(page);
+  app.database.answerWith((_request, response) => {
+    response.statusCode = 500;
+    response.end();
+  });
+  for (let time = 1; time <= 2; time++) {
+    await toSend(page).click();
+    await expect(notice(page, /Не можем да потвърдим/)).toBeFocused();
+    await toPreview(page).click();
+    await expect(previewHeading(page)).toBeFocused();
+  }
+
+  await page.goBack();
+  await expect(formHeading(page)).toBeFocused();
+  await expectFilledIn(page);
+  app.database.answerWithRows([]);
+  await page.goBack();
+  await expect(page).toHaveURL(app.siteUrl);
 });
 
 test("the mistakes stay while the fields are corrected one by one", async ({
@@ -409,6 +593,12 @@ for (const width of [320, 390]) {
       await expect(previewHeading(page)).toBeFocused();
       await expect(previewHeading(page)).toBeInViewport();
       await expectToFit(page);
+    });
+
+    test("the confirmation fits", async ({ page }) => {
+      await page.goto(`${ADDRESS}/sent`);
+      await expect(sentHeading(page)).toBeVisible();
+      expect(await pageWidth(page)).toBeLessThanOrEqual(width);
     });
   });
 }

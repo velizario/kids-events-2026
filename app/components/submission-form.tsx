@@ -25,7 +25,7 @@ import {
   NOTICE_ID,
 } from "./submission-field-ids";
 import { fieldMistakeText, SubmissionMistakeList } from "./submission-mistakes";
-
+import { TrapField } from "./trap-field";
 
 type Fields = {
   form: SubmissionForm;
@@ -41,6 +41,7 @@ export function SubmissionFormView({
   mistakes,
   notice,
   focusId,
+  historyState,
   waiting,
   onGoToField,
 }: Fields & {
@@ -48,6 +49,8 @@ export function SubmissionFormView({
   notice: SubmissionNotice | null;
   /** The ID of what gets the focus when the page opens. */
   focusId: string | null;
+  /** What the browser's history keeps about this place. */
+  historyState: string | null;
   /** An answer is on its way, so nothing can be sent again. */
   waiting: boolean;
   /** Moves the focus to the field with this ID. */
@@ -93,6 +96,7 @@ export function SubmissionFormView({
         method="post"
         noValidate
         preventScrollReset
+        state={historyState}
         className="relative mt-6 grid gap-6"
       >
         {/* Enter in a field presses the form's first button. */}
@@ -107,6 +111,7 @@ export function SubmissionFormView({
         >
           {texts.toPreview}
         </button>
+        <TrapField form={form} />
         <TextField {...fields} name="title" required autoComplete="off" />
         <Choice
           {...fields}

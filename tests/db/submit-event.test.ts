@@ -7,7 +7,13 @@ import {
   expect,
   test,
 } from "vitest";
+import { sofiaDay } from "../../app/domain/event-details";
 import { AREA_NAMES, CATEGORIES } from "../../app/domain/event-filters";
+import {
+  EMPTY_FORM,
+  parseSubmission,
+  type SubmissionForm,
+} from "../../app/domain/submission";
 import {
   jobClient,
   runSql,
@@ -268,6 +274,97 @@ describe("storing", () => {
       await selectSql(`select event_id from public.event_submissions
         where contact_email like '%${EMAIL_END}'`),
     ).toEqual([]);
+  });
+});
+
+describe("what the form accepts is stored", () => {
+  beforeEach(() => runSql(removeSent));
+
+  const day = (days: number) =>
+    sofiaDay(new Date(Date.now() + days * DAY).toISOString());
+  const minimal: SubmissionForm = {
+    ...EMPTY_FORM,
+    title: `${TITLE} form`,
+    category: "workshop",
+    description: "Първи ред\r\nВтори ред 🎭",
+    venue: "Работилница Пример",
+    address: "ул. Примерна 1",
+    ageMin: "0",
+    organiser: "Клуб Пример",
+    contactEmail: `form${EMAIL_END}`,
+    dates: [{ day: day(30), start: "11:00", end: "" }],
+  };
+  const minimalStored = {
+    title: `${TITLE} form`,
+    category: "workshop",
+    description: "Първи ред\nВтори ред 🎭",
+    venue: "Работилница Пример",
+    address: "ул. Примерна 1",
+    area: null,
+    age_min: 0,
+    age_max: null,
+    price_min: null,
+    price_max: null,
+    organiser: "Клуб Пример",
+    organiser_url: null,
+    contact_email: `form${EMAIL_END}`,
+    is_published: false,
+  };
+
+  test.each([
+    {
+      what: "a minimal form",
+      form: minimal,
+      stored: minimalStored,
+      times: [[`${day(30)} 11:00:00`, null]],
+    },
+    {
+      what: "a full form",
+      form: {
+        ...minimal,
+        area: "krasna-polyana",
+        ageMax: "12",
+        priceMin: "7,5",
+        priceMax: "12.99",
+        organiserUrl: "https://example.test/маски?a=1&b=2",
+        dates: [
+          { day: day(200), start: "10:30", end: "" },
+          { day: "", start: "", end: "" },
+          { day: day(30), start: "11:00", end: "12:15" },
+        ],
+      },
+      stored: {
+        ...minimalStored,
+        area: "Красна поляна",
+        age_max: 12,
+        price_min: 7.5,
+        price_max: 12.99,
+        organiser_url: "https://example.test/маски?a=1&b=2",
+      },
+      times: [
+        [`${day(30)} 11:00:00`, `${day(30)} 12:15:00`],
+        [`${day(200)} 10:30:00`, null],
+      ],
+    },
+  ])("$what", async ({ form, stored, times }) => {
+    const { data, error } = await submit(
+      parseSubmission(form, new Date()).submission,
+    );
+
+    expect(error).toBeNull();
+    expect(data).toBe("stored");
+    const events = await storedEvents();
+    expect(events).toMatchObject([stored]);
+    const inSofia = (moment: string | null) =>
+      moment &&
+      new Date(moment).toLocaleString("sv-SE", { timeZone: "Europe/Sofia" });
+    const performances = events[0].performances as {
+      starts_at: string;
+      ends_at: string | null;
+    }[];
+    expect(
+      performances.map((p) => [inSofia(p.starts_at), inSofia(p.ends_at)]),
+    ).toEqual(times);
   });
 });
 

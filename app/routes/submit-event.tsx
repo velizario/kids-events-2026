@@ -1,4 +1,9 @@
-import { data, isRouteErrorResponse, useNavigation } from "react-router";
+import {
+  data,
+  isRouteErrorResponse,
+  replace,
+  useNavigation,
+} from "react-router";
 
 import {
   dateFieldId,
@@ -15,6 +20,7 @@ import {
   MAX_DATES,
   parseSubmission,
   type SubmissionForm,
+  type SubmissionMistakes,
 } from "../domain/submission";
 import { readSubmissionForm } from "../domain/submission-fields";
 import { previewOf } from "../domain/submission-preview";
@@ -22,6 +28,7 @@ import type {
   SubmissionNotice,
   SubmissionStep,
 } from "../domain/submission-step";
+import { sendSubmission } from "../lib/send-submission.server";
 import { readSubmissionRequest } from "../lib/submission-request.server";
 import { moveFocus, useSubmissionSteps } from "../lib/use-submission-steps";
 import { texts } from "../texts/bg";
@@ -40,7 +47,7 @@ export async function action({ request }: Route.ActionArgs) {
   const sent = await readSubmissionRequest(request);
   if (!sent) throw data(null, { status: 413, headers: NOT_CACHED });
 
-  const { intent, form } = sent;
+  const { intent, form, isTrapFilled } = sent;
   switch (intent) {
     case "add-date":
       return show(withAnotherDate(form));
@@ -53,8 +60,9 @@ export async function action({ request }: Route.ActionArgs) {
         focusId: FORM_HEADING_ID,
       });
     default:
-      // Also for a request that doesn't say what it wants: it is only checked.
-      return preview(form);
+      if (isTrapFilled) return show(withNotice(form, "trapFilled"), 422);
+      // What isn't known is a preview: it is only checked.
+      return intent === "send" ? send(request, form) : preview(form);
   }
 }
 
@@ -108,15 +116,35 @@ function withAnotherDate(form: SubmissionForm): SubmissionStep {
   };
 }
 
+function withMistakes(
+  form: SubmissionForm,
+  mistakes: SubmissionMistakes,
+): SubmissionStep {
+  return { name: "form", form, mistakes, notice: null, focusId: MISTAKES_ID };
+}
+
+async function send(request: Request, form: SubmissionForm) {
+  const { submission, mistakes } = parseSubmission(form, new Date());
+  if (mistakes) return show(withMistakes(form, mistakes), 422);
+
+  switch (await sendSubmission(request, submission)) {
+    case "received":
+      // In the preview's place in the history, so Back shows an empty form.
+      return replace("/submit-event/sent", {
+        status: 303,
+        headers: NOT_CACHED,
+      });
+    case "tooMany":
+      return show(withNotice(form, "tooMany"), 429);
+    case "failed":
+      return show(withNotice(form, "notConfirmed"), 503);
+  }
+}
+
 function preview(form: SubmissionForm) {
   const now = new Date();
   const { submission, mistakes } = parseSubmission(form, now);
-  if (mistakes) {
-    return show(
-      { name: "form", form, mistakes, notice: null, focusId: MISTAKES_ID },
-      422,
-    );
-  }
+  if (mistakes) return show(withMistakes(form, mistakes), 422);
   return show({
     name: "preview",
     form,
@@ -130,11 +158,12 @@ function preview(form: SubmissionForm) {
 function pageTitle(step: SubmissionStep | undefined): string {
   const title = `${texts.submitTitle} | ${texts.siteName}`;
   if (step?.name === "preview") return `${texts.previewTitle}: ${title}`;
-  return step?.mistakes ? `${texts.mistakesTitle}: ${title}` : title;
+  if (step?.mistakes) return `${texts.mistakesTitle}: ${title}`;
+  return step?.notice ? `${texts.tryAgain}: ${title}` : title;
 }
 
 export default function SubmitEvent({ actionData }: Route.ComponentProps) {
-  const { step, returnToForm } = useSubmissionSteps(actionData);
+  const { step, returnToForm, historyState } = useSubmissionSteps(actionData);
   const waiting = useNavigation().state !== "idle";
 
   return (
@@ -143,6 +172,7 @@ export default function SubmitEvent({ actionData }: Route.ComponentProps) {
       {step?.name === "preview" ? (
         <SubmissionPreview
           {...step}
+          historyState={historyState}
           waiting={waiting}
           onChangeDetails={returnToForm}
         />
@@ -152,6 +182,7 @@ export default function SubmitEvent({ actionData }: Route.ComponentProps) {
           mistakes={step?.mistakes ?? null}
           notice={step?.notice ?? null}
           focusId={step?.focusId ?? null}
+          historyState={historyState}
           waiting={waiting}
           onGoToField={moveFocus}
         />

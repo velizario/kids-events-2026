@@ -5,7 +5,8 @@ import { startStandInDatabase } from "./stand-in-database";
 
 /**
  * Starts the real app against a stand-in database, and keeps what the app
- * logs. `reset` forgets the log and the database calls, and removes the events.
+ * logs. `reset` forgets the log and the database calls, and removes the events,
+ * also those that were sent.
  */
 export async function startApp() {
   const database = await startStandInDatabase();
@@ -32,6 +33,7 @@ export async function startApp() {
     reset() {
       logged.length = 0;
       database.calls.length = 0;
+      database.submissions.length = 0;
       database.answerWithRows([]);
       database.answerWithEvents([]);
     },

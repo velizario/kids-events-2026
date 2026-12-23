@@ -17,6 +17,7 @@ export function SubmissionPreview({
   event,
   contactEmail,
   asOf,
+  historyState,
   waiting,
   onChangeDetails,
 }: {
@@ -25,6 +26,8 @@ export function SubmissionPreview({
   event: EventPreview;
   contactEmail: string;
   asOf: string;
+  /** What the browser's history keeps about this place. */
+  historyState: string | null;
   /** An answer is on its way, so nothing can be sent again. */
   waiting: boolean;
   /** Can go back to the form without asking the server. */
@@ -45,15 +48,29 @@ export function SubmissionPreview({
         >
           {texts.previewHeading}
         </h2>
-        <p className="mt-1">{texts.previewNotSent}</p>
+        <p className="mt-1">{texts.previewOnly}</p>
         <p className="mt-2">
           {texts.yourEmail}: <strong>{contactEmail}</strong>.{" "}
           {texts.emailNotPublic}
         </p>
       </section>
       <EventDetailsView event={event} asOf={asOf} isPreview />
-      <Form method="post" preventScrollReset className="grid gap-3 p-4">
+      <Form
+        method="post"
+        preventScrollReset
+        state={historyState}
+        className="grid gap-3 p-4"
+      >
         <CarriedFields form={form} />
+        <button
+          type="submit"
+          name="intent"
+          value="send"
+          disabled={waiting}
+          className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
+        >
+          {texts.send}
+        </button>
         <button
           type="submit"
           name="intent"

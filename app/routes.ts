@@ -6,5 +6,6 @@ export default [
   route("events/:eventId/calendar.ics", "routes/event-calendar.ts"),
   route("health", "routes/health.ts"),
   route("submit-event", "routes/submit-event.tsx"),
+  route("submit-event/sent", "routes/event-sent.tsx"),
   route("upcoming-events", "routes/upcoming-events.ts"),
 ] satisfies RouteConfig;

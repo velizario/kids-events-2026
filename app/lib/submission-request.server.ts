@@ -1,5 +1,5 @@
 import type { SubmissionForm } from "../domain/submission";
-import { readSubmissionForm } from "../domain/submission-fields";
+import { readSubmissionForm, TRAP_FIELD } from "../domain/submission-fields";
 
 /** The longest valid form is far below it, also with encoded letters. */
 const MAX_BYTES = 64 * 1024;
@@ -7,6 +7,8 @@ const MAX_BYTES = 64 * 1024;
 export type SubmissionRequest = {
   /** Which button was pressed; "" if the request doesn't say. */
   intent: string;
+  /** Something is in the field that people don't see. */
+  isTrapFilled: boolean;
   form: SubmissionForm;
 };
 
@@ -23,6 +25,7 @@ export async function readSubmissionRequest(
   const fields = new URLSearchParams(body);
   return {
     intent: fields.get("intent") ?? "",
+    isTrapFilled: fields.getAll(TRAP_FIELD).some((value) => value !== ""),
     form: readSubmissionForm(fields),
   };
 }

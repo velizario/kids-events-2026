@@ -9,6 +9,12 @@ import {
 } from "./submission";
 
 /**
+ * A field that people don't see. Whoever fills it in is probably a program.
+ * Browsers and password managers know no detail of a person by this name.
+ */
+export const TRAP_FIELD = "remarks";
+
+/**
  * The form as typed, from the fields of a request. Anything can be in them: one
  * that is missing is empty, and of a repeated one the first counts.
  */
