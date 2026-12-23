@@ -1,3 +1,6 @@
+// The deployment runs this file in plain Node.js, so it can import only types.
+import type { EventFilters } from "../domain/event-filters";
+
 export const texts = {
   siteName: "Детски събития в София",
   siteDescription: "Събития за деца в София на едно място.",
@@ -42,6 +45,38 @@ export const texts = {
   share: "Споделете събитието",
   linkCopied: "Връзката е копирана.",
   linkNotCopied: "Не успяхме да копираме връзката.",
+  filters: "Филтри",
+  dayFilter: "Ден",
+  timeFilter: "Начален час",
+  ageFilter: "Възраст на детето",
+  categoryFilter: "Вид",
+  areaFilter: "Район",
+  priceFilter: "Цена",
+  anyChoice: "Всички",
+  applyFilters: "Покажете събитията",
+  clearFilters: "Изчистете филтрите",
+};
+
+export const timeNames = {
+  morning: "Сутрин (до 12 ч.)",
+  afternoon: "Следобед (12–17 ч.)",
+  evening: "Вечер (от 17 ч.)",
+};
+
+export const categoryNames = {
+  theatre: "Театър",
+  workshop: "Работилница",
+  concert: "Концерт",
+  museum: "Музей",
+  festival: "Фестивал",
+  sport: "Спорт",
+  other: "Друго",
+};
+
+export const priceNames = {
+  free: "Безплатно",
+  "10": "До 10 €",
+  "20": "До 20 €",
 };
 
 // Written out by hand where possible: the server and every browser must render
@@ -152,4 +187,29 @@ export function formatAddToCalendarAt(time: string): string {
 
 export function formatOrganiser(name: string | null): string {
   return `организатор: ${name ?? "не е посочен"}`;
+}
+
+/** A day of the week, where 1 is Monday and 7 is Sunday. */
+export function formatWeekday(day: number): string {
+  return weekdays[day % 7];
+}
+
+export function formatAgeChoice(age: number): string {
+  return age === 0 ? "Под 1 г." : `${age} г.`;
+}
+
+/** At least one filter is chosen. `areaName` is the name of the chosen area. */
+export function formatChosenFilters(
+  { days, times, categories, age, price }: EventFilters,
+  areaName: string | null,
+): string {
+  const names = [
+    ...days.map((day) => formatWeekday(day).toLowerCase()),
+    ...times.map((time) => timeNames[time].replace(/ \(.*/, "").toLowerCase()),
+    ...categories.map((category) => categoryNames[category].toLowerCase()),
+    ...(age === null ? [] : [age === 0 ? "дете под 1 г." : `дете на ${age} г.`]),
+    ...(areaName === null ? [] : [areaName]),
+    ...(price === null ? [] : [priceNames[price].toLowerCase()]),
+  ];
+  return `Избрани филтри: ${names.join(", ")}`;
 }

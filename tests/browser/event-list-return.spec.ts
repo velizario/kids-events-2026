@@ -686,6 +686,8 @@ for (const width of [320, 390]) {
       );
 
       const text = (await notice(page).boundingBox())!;
+      // Past the filter panel.
+      await page.keyboard.press("Tab");
       for (let number = 1; number <= 8; number++) {
         await page.keyboard.press("Tab");
         await expect(cardLink(page, number)).toBeFocused();

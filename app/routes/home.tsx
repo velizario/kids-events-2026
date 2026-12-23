@@ -2,10 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { data, useLocation } from "react-router";
 
 import { EventCardView } from "../components/event-card";
+import { EventFilterPanel } from "../components/event-filters";
 import { EventListEnd } from "../components/event-list-end";
 import { ListRefresh } from "../components/list-refresh";
 import type { EventCard } from "../domain/event-card";
-import { listHref, NO_FILTERS, parseFilters } from "../domain/event-filters";
+import {
+  type EventFilters,
+  listHref,
+  NO_FILTERS,
+  parseFilters,
+} from "../domain/event-filters";
 import { groupByDay, isOutdated, loadedSoFar } from "../domain/event-list";
 import { parsePageNumber } from "../domain/page-number";
 import { loadEventPage } from "../lib/event-page.server";
@@ -112,8 +118,15 @@ function isSameCard(card: OpenedCard, other: OpenedCard | null): boolean {
   return card.eventId === other?.eventId && card.day === other.day;
 }
 
+function useFilters(): EventFilters {
+  const { search } = useLocation();
+  // The server refuses an address with other filters than it knows.
+  return parseFilters(new URLSearchParams(search)) ?? NO_FILTERS;
+}
+
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
+  const filters = useFilters();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
   const { refreshing, refresh } = useListRefresh(asOf, startAtTop === true || failed);
@@ -138,8 +151,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       >
         {texts.upcomingEvents}
       </h2>
+      <EventFilterPanel filters={filters} />
       {/* A new list starts afresh, without what the old one was doing. */}
-      <UpcomingEvents key={asOf} loaded={loaderData} />
+      <UpcomingEvents key={asOf} loaded={loaderData} filters={filters} />
       <ListRefresh
         result={failed ? "failed" : startAtTop ? "refreshed" : null}
         attempt={refreshFailedAt ?? asOf}
@@ -151,18 +165,20 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 }
 
 /** The cards by day, those that may not match last, and what comes after them. */
-function UpcomingEvents({ loaded }: { loaded: SavedList }) {
+function UpcomingEvents({
+  loaded,
+  filters,
+}: {
+  loaded: SavedList;
+  filters: EventFilters;
+}) {
   const { firstPage, asOf, openedCard: returnedFrom } = loaded;
-  const location = useLocation();
-  // The server refuses an address with other filters than it knows.
-  const filters =
-    parseFilters(new URLSearchParams(location.search)) ?? NO_FILTERS;
   const { list, addedCount, endRef, tryAgain } = useEventList(loaded, filters);
   const lastCardRef = useRef<HTMLLIElement>(null);
   const { cards, status } = list;
   const returnedFromRef = useRef<HTMLAnchorElement>(null);
   const [openedCard, setOpenedCard] = useState<OpenedCard | null>(returnedFrom);
-  const address = listAddress(location);
+  const address = listAddress(useLocation());
   const matches = cards.filter((card) => !card.unsure);
   const unsureCards = cards.filter((card) => card.unsure);
 

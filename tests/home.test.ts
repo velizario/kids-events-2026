@@ -1,4 +1,7 @@
+import { parse } from "node-html-parser";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+
+import { AREA_NAMES } from "../app/domain/event-filters";
 
 import { startApp } from "./app-server";
 import type { CardRow } from "./stand-in-database";
@@ -472,5 +475,115 @@ describe("with filters", () => {
     expect(page.html).not.toContain(NONE_FOUND);
     await expect.poll(failures, { timeout: 5_000 }).toHaveLength(1);
     expect(logged.join("\n")).not.toMatch(/lozenets|Лозенец|age=/);
+  }, 30_000);
+
+  /** The panel's groups with the names of their choices. */
+  function choicesOf(html: string) {
+    const page = parse(html);
+    const groups = [...page.querySelectorAll("form fieldset")].map((group) => [
+      group.querySelector("legend")!.text,
+      group.querySelectorAll("label").map((label) => label.text),
+    ]);
+    const lists = page.querySelectorAll("form select").map((list) => [
+      page.querySelector(`label[for="${list.id}"]`)!.text,
+      list.querySelectorAll("option").map((option) => option.text),
+    ]);
+    return Object.fromEntries([...groups, ...lists]) as Record<string, string[]>;
+  }
+
+  /** The names and values that the panel would send now. */
+  function chosenIn(html: string) {
+    const form = parse(html).querySelector("form")!;
+    return [
+      ...form
+        .querySelectorAll("input[checked]")
+        .map((box) => [box.getAttribute("name"), box.getAttribute("value")]),
+      ...form
+        .querySelectorAll("select")
+        .map((list) => [
+          list.getAttribute("name"),
+          list.querySelector("option[selected]")?.getAttribute("value") ?? "",
+        ])
+        .filter(([, value]) => value !== ""),
+    ].map(([name, value]) => `${name}=${value}`);
+  }
+
+  test("the closed panel offers every choice by name", async () => {
+    const { html } = await open("/");
+
+    const panel = parse(html).querySelector("details")!;
+    expect(panel.hasAttribute("open")).toBe(false);
+    expect(panel.querySelector("summary")!.text).toBe("Филтри");
+    const form = panel.querySelector("form")!;
+    expect(form.getAttribute("action")).toBe("/");
+    expect(form.getAttribute("method")).toBe("get");
+    expect(form.querySelector("button")!.text).toBe("Покажете събитията");
+    expect(choicesOf(html)).toEqual({
+      Ден: [
+        "Понеделник",
+        "Вторник",
+        "Сряда",
+        "Четвъртък",
+        "Петък",
+        "Събота",
+        "Неделя",
+      ],
+      "Начален час": [
+        "Сутрин (до 12 ч.)",
+        "Следобед (12–17 ч.)",
+        "Вечер (от 17 ч.)",
+      ],
+      Вид: [
+        "Театър",
+        "Работилница",
+        "Концерт",
+        "Музей",
+        "Фестивал",
+        "Спорт",
+        "Друго",
+      ],
+      "Възраст на детето": [
+        "Всички",
+        "Под 1 г.",
+        ...Array.from({ length: 12 }, (_, index) => `${index + 1} г.`),
+      ],
+      Район: ["Всички", ...Object.values(AREA_NAMES)],
+      Цена: ["Всички", "Безплатно", "До 10 €", "До 20 €"],
+    });
+  }, 30_000);
+
+  test("without a choice nothing is named or can be cleared", async () => {
+    database.answerWithRows(rows(1));
+    await open("/?age=5");
+
+    // A later visit to the page's own address.
+    const { html } = await open("/");
+
+    expect(chosenIn(html)).toEqual([]);
+    expect(html).not.toContain("Избрани филтри");
+    expect(html).not.toContain("Изчистете филтрите");
+  }, 30_000);
+
+  test("the chosen filters are named and chosen in the panel", async () => {
+    database.answerWithRows(rows(1));
+
+    const { html } = await open(`/?${ALL_FILTERS}`);
+
+    expect(html).toContain(
+      "Избрани филтри: събота, неделя, сутрин, работилница, дете на 5 г., Лозенец, до 10 €",
+    );
+    expect(html.indexOf("Избрани филтри")).toBeGreaterThan(
+      html.indexOf("</details>"),
+    );
+    expect(chosenIn(html).sort()).toEqual(ALL_FILTERS.split("&").sort());
+    expect(linksOf(html)["Изчистете филтрите"]).toBe("/");
+  }, 30_000);
+
+  test("the youngest age and a free event are named too", async () => {
+    const { html } = await open("/?age=0&price=free");
+
+    expect(html).toContain("Избрани филтри: дете под 1 г., безплатно");
+    expect(html).toContain(NONE_FOUND);
+    expect(linksOf(html)["Изчистете филтрите"]).toBe("/");
   }, 30_000);
 });
