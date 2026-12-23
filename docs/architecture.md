@@ -182,4 +182,5 @@ All workflows have read-only access to the repository. The checks need no secret
 - **The database changes before the site**, so the previous version runs on the new database for a moment, or for longer if a later step fails. Each migration has to keep that version working.
 - **A failure before step 3 leaves the previous version online.** When step 4 fails, the new version is already online.
 - **The address is only in the secret `PREVIEW_URL`.** The Worker's name is its first part. `wrangler.jsonc` turns public addresses off, so running Wrangler by hand gives none; the script turns on the secret one in a copy of the built configuration. Versions get no address of their own.
-- **The log shows no secrets.** The script replaces them, and the parts of the address, in what the tools print.
+- **Cloudflare's logs keep addresses without what comes after `?`** (`redact_query_string` in `wrangler.jsonc`), because the address of a filtered list holds a child's age.
+- **The deployment's log shows no secrets.** The script replaces them, and the parts of the address, in what the tools print.
