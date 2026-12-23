@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { jobClient, runSql, selectSql } from "./database";
+import { jobClient, runSql, selectSql, visitorClient } from "./database";
 
 // Every test has its own source, so that none sees the events of another. The
 // dates are far off, because the function treats started performances
@@ -342,5 +342,250 @@ describe("refusing", () => {
 
     expect(error?.message).toContain("events_category_known");
     expect(await storedEvents(source)).toEqual(before);
+  });
+});
+
+describe("removing what the source removed", () => {
+  // 11:00 in Sofia is 09:00 in UTC on all of these January days.
+  const january = (day: number) =>
+    `2099-01-${String(day).padStart(2, "0")}T11:00`;
+  const inUtc = (day: number) => january(day).replace("T11:00", "T09:00Z");
+  const days = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, n) => first + n);
+  const playing = (key: string, ...on: number[]) => ({
+    ...show,
+    key,
+    performances: on.map(january),
+  });
+
+  test("a moved performance is only at its new time", async () => {
+    const source = newSource();
+    await collect(source, [show]);
+    const moved = ["2099-01-10T12:00", "2099-01-11T11:00"];
+
+    const { data, error } = await collect(source, [
+      { ...show, performances: moved },
+    ]);
+
+    expect(error).toBeNull();
+    expect(data).toEqual({
+      events_added: 0,
+      events_changed: 0,
+      performances_added: 1,
+      performances_removed: 1,
+      performances_kept: 1,
+    });
+    expect(await storedEvents(source)).toMatchObject([
+      { performances: ["2099-01-10T10:00Z", "2099-01-11T09:00Z"] },
+    ]);
+  });
+
+  test.each([
+    ["is missing from the programme", []],
+    ["is listed without performances", [playing("1/hall")]],
+  ])("a show that %s keeps its page", async (_case, listed) => {
+    const source = newSource();
+    await collect(source, [playing("1/hall", 10), playing("2/hall", 10, 11)]);
+    const [{ id }] = await storedEvents(source);
+
+    const { data, error } = await collect(source, [
+      ...listed,
+      playing("2/hall", 10, 11),
+    ]);
+
+    expect(error).toBeNull();
+    expect(data).toMatchObject({
+      performances_removed: 1,
+      performances_kept: 2,
+    });
+    const visitor = visitorClient();
+    const cards = await visitor.rpc("upcoming_event_cards", {
+      as_of: "2099-01-10T00:00:00Z",
+      page_size: 100,
+      page_offset: 0,
+    });
+    expect(cards.error).toBeNull();
+    expect(cards.data).not.toContainEqual(
+      expect.objectContaining({ event_id: id }),
+    );
+    const page = await visitor.rpc("event_details", {
+      wanted_id: id,
+      as_of: "2099-01-01T00:00:00Z",
+    });
+    expect(page).toMatchObject({
+      error: null,
+      data: [{ title: "Test show", performances: [] }],
+    });
+  });
+
+  test("the time of the check stays for an event that is missing", async () => {
+    const source = newSource();
+    await collect(source, [playing("1/hall", 10), playing("2/hall", 10)]);
+    await runSql(`update public.events set checked_at = '2026-01-01 00:00Z'
+      where source = '${source}'`);
+    const [missing, listed] = await storedEvents(source);
+
+    await collect(source, [playing("2/hall", 10)]);
+
+    const [missingAfter, listedAfter] = await storedEvents(source);
+    expect(missingAfter).toEqual({ ...missing, performances: [] });
+    expect(listedAfter.checked_at).not.toBe(listed.checked_at);
+  });
+
+  test("events of another source or of none are unchanged", async () => {
+    const [source, otherSource] = [newSource(), newSource()];
+    await collect(source, [show]);
+    await collect(otherSource, [show]);
+    const typedIn = "00000000-0000-4000-8000-000000000501";
+    const removeTypedIn = `delete from public.events where id = '${typedIn}'`;
+    const readTypedIn = () =>
+      selectSql(`select e.*, p.starts_at from public.events e
+        join public.event_performances p on p.event_id = e.id
+        where e.id = '${typedIn}'`);
+
+    try {
+      await runSql(
+        removeTypedIn,
+        `insert into public.events (id, title, category)
+          values ('${typedIn}', 'Test typed in', 'other')`,
+        `insert into public.event_performances (event_id, starts_at)
+          values ('${typedIn}', '2099-01-10 11:00+02')`,
+      );
+      const before = [await storedEvents(otherSource), await readTypedIn()];
+
+      const { data } = await collect(source, [], { accept_fewer: true });
+
+      expect(data).toMatchObject({ performances_removed: 2 });
+      expect([await storedEvents(otherSource), await readTypedIn()]).toEqual(
+        before,
+      );
+      expect(before[1]).toHaveLength(1);
+    } finally {
+      await runSql(removeTypedIn);
+    }
+  });
+
+  test("performances that have started stay and don't count", async () => {
+    const source = newSource();
+    await collect(source, [playing("1/hall", 10, 11, 12)]);
+    await runSql(`insert into public.event_performances (event_id, starts_at)
+      select e.id, day from public.events e,
+        generate_series('2020-01-01 09:00Z'::timestamptz, '2020-01-10 09:00Z',
+          '1 day') as day
+      where e.source = '${source}'`);
+    const before = await storedEvents(source);
+    const fromThePast = { from_day: "2020-01-01" };
+
+    // Two of three, though only two of 13 with the past ones.
+    const refused = await collect(source, [playing("1/hall", 10)], fromThePast);
+
+    expect(refused.error?.code).toBe("KE001");
+    expect(await storedEvents(source)).toEqual(before);
+
+    const { data } = await collect(
+      source,
+      [playing("1/hall", 10, 11)],
+      fromThePast,
+    );
+
+    expect(data).toMatchObject({
+      performances_removed: 1,
+      performances_kept: 2,
+    });
+    const [{ performances }] = await storedEvents(source);
+    expect(performances).toHaveLength(12);
+  });
+
+  test("performances outside the period stay and don't count", async () => {
+    const source = newSource();
+    const inApril = ["2099-04-01T00:00", "2099-04-02T11:00", "2099-04-03T11:00"];
+    const before = ["2098-12-31T23:59"];
+    const wide = { from_day: "2098-12-01", until_day: "2099-05-01" };
+    const all = [...before, january(10), january(11), ...inApril];
+    await collect(source, [{ ...show, performances: all }], wide);
+
+    // Both of two, though only two of six with those outside.
+    const refused = await collect(source, []);
+    expect(refused.error?.code).toBe("KE001");
+
+    const { data } = await collect(source, [playing("1/hall", 10)]);
+
+    expect(data).toMatchObject({
+      performances_removed: 1,
+      performances_kept: 1,
+    });
+    expect(await storedEvents(source)).toMatchObject([
+      {
+        performances: [
+          "2098-12-31T21:59Z",
+          inUtc(10),
+          "2099-03-31T21:00Z",
+          "2099-04-02T08:00Z",
+          "2099-04-03T08:00Z",
+        ],
+      },
+    ]);
+  });
+
+  test("a programme that is suddenly almost empty changes nothing", async () => {
+    const source = newSource();
+    await collect(source, [
+      playing("1/hall", ...days(1, 10)),
+      playing("2/hall", ...days(1, 10)),
+    ]);
+    // Hidden events count like the others.
+    await runSql(`update public.events set is_published = false
+      where source = '${source}' and source_key = '2/hall'`);
+    const before = await storedEvents(source);
+    const almostEmpty = [
+      { ...playing("1/hall", ...days(1, 5)), title: "Test new" },
+      playing("3/hall", ...days(1, 5)),
+    ];
+
+    const { data, error } = await collect(source, almostEmpty);
+
+    expect(data).toBeNull();
+    expect(error?.code).toBe("KE001");
+    expect(error?.message).toContain("15 of 20");
+    expect(await storedEvents(source)).toEqual(before);
+
+    // Leaving the answer out isn't accepting.
+    const unanswered = await collect(source, almostEmpty, {
+      accept_fewer: null,
+    });
+    expect(unanswered.error?.code).toBe("KE001");
+  });
+
+  test("a programme that is almost empty can be accepted by hand", async () => {
+    const source = newSource();
+    await collect(source, [playing("1/hall", ...days(1, 20))]);
+
+    const { data, error } = await collect(
+      source,
+      [playing("1/hall", ...days(1, 5))],
+      { accept_fewer: true },
+    );
+
+    expect(error).toBeNull();
+    expect(data).toMatchObject({
+      performances_removed: 15,
+      performances_kept: 5,
+    });
+    expect(await storedEvents(source)).toMatchObject([
+      { performances: days(1, 5).map(inUtc) },
+    ]);
+  });
+
+  test("removing exactly half needs no acceptance", async () => {
+    const source = newSource();
+    await collect(source, [playing("1/hall", ...days(1, 4))]);
+
+    const { data, error } = await collect(source, [playing("1/hall", 1, 2)]);
+
+    expect(error).toBeNull();
+    expect(data).toMatchObject({
+      performances_removed: 2,
+      performances_kept: 2,
+    });
   });
 });

@@ -5,6 +5,9 @@
 -- with days and times of Sofia. Anything invalid raises an error, and an error
 -- anywhere undoes everything.
 -- Performances that have started are ignored: they stay as they are stored.
+-- Upcoming ones in the period that the source no longer has are removed. If that
+-- is more than half of them, the source is more likely broken than cancelled, so
+-- it raises KE001, unless `accept_fewer`.
 create function public.store_collection(
   collected_source text,
   from_day date,
@@ -18,6 +21,9 @@ security definer
 set search_path = ''
 as $$
 declare
+  period_start timestamptz := from_day::timestamp at time zone 'Europe/Sofia';
+  period_end timestamptz := until_day::timestamp at time zone 'Europe/Sofia';
+  stored_upcoming integer;
   item jsonb;
   details public.events;
   field text;
@@ -31,6 +37,7 @@ declare
   events_added integer := 0;
   events_changed integer := 0;
   performances_added integer := 0;
+  performances_removed integer := 0;
 begin
   if coalesce(collected_source, '') !~ '\S' then
     raise exception 'A collection needs a source' using errcode = '22023';
@@ -46,6 +53,14 @@ begin
 
   -- Two collections of one source wait for each other.
   perform pg_advisory_xact_lock(hashtextextended(collected_source, 0));
+
+  -- Unpublished events count too.
+  select count(*) into stored_upcoming
+    from public.event_performances as p
+    join public.events as e on e.id = p.event_id
+    where e.source = collected_source
+      and p.starts_at > now()
+      and p.starts_at >= period_start and p.starts_at < period_end;
 
   for item in select value from jsonb_array_elements(collected_events) loop
     item_key := item ->> 'key';
@@ -144,12 +159,39 @@ begin
       on conflict (event_id, starts_at) do nothing;
     get diagnostics affected = row_count;
     performances_added := performances_added + affected;
+
+    delete from public.event_performances
+      where event_id = stored_id
+        and starts_at > now()
+        and starts_at >= period_start and starts_at < period_end
+        and starts_at <> all (starts);
+    get diagnostics affected = row_count;
+    performances_removed := performances_removed + affected;
   end loop;
+
+  -- Events that the source no longer lists stay, so that their address works.
+  delete from public.event_performances as p
+    using public.events as e
+    where e.id = p.event_id
+      and e.source = collected_source
+      and e.source_key <> all (seen_keys)
+      and p.starts_at > now()
+      and p.starts_at >= period_start and p.starts_at < period_end;
+  get diagnostics affected = row_count;
+  performances_removed := performances_removed + affected;
+
+  -- The error undoes the removals above.
+  if performances_removed * 2 > stored_upcoming and accept_fewer is not true then
+    raise exception 'The collection would remove % of % upcoming performances',
+      performances_removed, stored_upcoming using errcode = 'KE001';
+  end if;
 
   return jsonb_build_object(
     'events_added', events_added,
     'events_changed', events_changed,
-    'performances_added', performances_added
+    'performances_added', performances_added,
+    'performances_removed', performances_removed,
+    'performances_kept', stored_upcoming - performances_removed
   );
 end
 $$;
