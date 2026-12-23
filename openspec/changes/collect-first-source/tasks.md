@@ -4,7 +4,7 @@ Scenarios are in `specs/`; "decision N" is in `design.md`.
 
 ## 1. Decisions and permission on record
 
-- [ ] 1.1 Write `docs/adr/0002-event-collection.md` from decisions 1 and 2 (GitHub job, no AI, HTML parser), and mark the replaced row in ADR 0001. Write `docs/sources/sofia-puppet-theatre.md`: what was checked on 2026-12-23 (robots.txt, no terms found), and that the theatre agreed in writing on 2026-12-23 to a commercial site, photos and texts, as the owner reported. No personal details. Verify: `npm run lint`, and a read-through against the proposal. Commit: `NOKEY: Record how and with what permission we collect`
+- [x] 1.1 Write `docs/adr/0002-event-collection.md` from decisions 1 and 2 (GitHub job, no AI, HTML parser), and mark the replaced row in ADR 0001. Write `docs/sources/sofia-puppet-theatre.md`: what was checked on 2026-12-23 (robots.txt, no terms found), and that the theatre agreed in writing on 2026-12-23 to a commercial site, photos and texts, as the owner reported. No personal details. Verify: `npm run lint`, and a read-through against the proposal. Commit: `NOKEY: Record how and with what permission we collect`
 
 ## 2. Database
 
