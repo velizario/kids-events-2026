@@ -27,6 +27,7 @@ export type EventRow = Omit<CardRow, "day"> & {
   organiser: string | null;
   organiser_url: string | null;
   last_performance: CardRow["performances"][number] | null;
+  checked_at: string | null;
 };
 
 type Call = { path: string; body: Record<string, unknown> };

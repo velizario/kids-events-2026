@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 import type { EventDetails } from "../domain/event-details";
 import {
   formatAges,
+  formatLastCheck,
   formatOrganiser,
   formatPrice,
   texts,
@@ -73,6 +74,11 @@ export function EventDetailsView({
           )}
         </section>
         {share}
+        {event.lastCheckedOn !== null && (
+          <p className="mt-2 text-center text-muted">
+            {formatLastCheck(event.lastCheckedOn, asOf)}
+          </p>
+        )}
       </div>
       {event.organiserUrl !== null && (
         <OrganiserLink address={event.organiserUrl} />

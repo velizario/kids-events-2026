@@ -86,6 +86,7 @@ const event: EventRow = {
   organiser_url: "https://example.org/meche",
   performances: [{ starts_at: START, ends_at: null }],
   last_performance: { starts_at: START, ends_at: null },
+  checked_at: null,
 };
 
 const eventPage = `/events/${EVENT_ID}`;

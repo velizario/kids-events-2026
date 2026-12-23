@@ -32,6 +32,7 @@ const event: EventRow = {
   organiser_url: null,
   performances: [{ starts_at: START, ends_at: null }],
   last_performance: { starts_at: START, ends_at: null },
+  checked_at: null,
 };
 
 beforeAll(async () => {

@@ -82,6 +82,7 @@ export function eventRow(card: CardRow): EventRow {
     organiser: null,
     organiser_url: null,
     last_performance: card.performances.at(-1) ?? null,
+    checked_at: null,
   };
 }
 

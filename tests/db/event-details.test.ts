@@ -20,6 +20,7 @@ type Details = {
   organiser_url: string | null;
   performances: Performance[];
   last_performance: Performance | null;
+  checked_at: string | null;
 };
 
 // Fixed IDs, so that leftovers of an interrupted run are removed too.
@@ -38,6 +39,7 @@ const over = id(6);
 const neverDated = id(7);
 const unknownEnd = id(8);
 const mixed = id(9);
+const collected = id(10);
 
 // All in January 2098, where 3 January is a Friday. Sofia is at +02 then.
 const performances: [id: string, start: string, end?: string][] = [
@@ -80,6 +82,10 @@ beforeAll(async () => {
       select v.id::uuid, 'Test dates', 'other', true
       from (values ('${severalDays}'), ('${partlyPast}'), ('${over}'),
         ('${neverDated}'), ('${unknownEnd}'), ('${mixed}')) as v (id)`,
+    `insert into public.events
+      (id, title, category, source, source_key, checked_at, is_published)
+      values ('${collected}', 'Test collected', 'theatre', 'test-details', '1',
+        '2097-12-23 05:17+02', true)`,
     `insert into public.events (id, title, category)
       values ('${unpublished}', 'Test unpublished', 'other')`,
     `insert into public.event_performances (event_id, starts_at, ends_at)
@@ -143,8 +149,18 @@ describe.each([
         organiser_url: "https://example.org/test",
         performances: [performance],
         last_performance: performance,
+        checked_at: null,
       },
     ]);
+  });
+
+  test("Collected event: gets when it was last checked", async () => {
+    const [event] = await details(collected, before, client());
+
+    expect(event).toHaveProperty("checked_at", expect.any(String));
+    expect(new Date(event.checked_at!).toISOString()).toBe(
+      "2097-12-23T03:17:00.000Z",
+    );
   });
 
   test("Unpublished event: gets nothing", async () => {

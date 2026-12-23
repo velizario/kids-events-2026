@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { EventDetails } from "../domain/event-details";
+import { sofiaDay, type EventDetails } from "../domain/event-details";
 import { isEventId } from "../domain/event-id";
 import type { Database } from "./database.types";
 import {
@@ -23,6 +23,7 @@ type DetailsRow = FactsRow & {
   organiser: string | null;
   organiser_url: string | null;
   last_performance: PerformanceRow | null;
+  checked_at: string | null;
 };
 
 type LoadedEvent =
@@ -82,5 +83,6 @@ function toDetails(row: DetailsRow): EventDetails {
     organiser: row.organiser,
     organiserUrl: row.organiser_url,
     lastPerformance: row.last_performance && toPerformance(row.last_performance),
+    lastCheckedOn: row.checked_at && sofiaDay(row.checked_at),
   };
 }
