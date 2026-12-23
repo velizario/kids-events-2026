@@ -9,6 +9,8 @@
   "preview_urls": false,
   // The address of a filtered list holds a child's age, so logs drop the query.
   "observability": { "enabled": true, "redact_query_string": true },
+  // Tries again to send the emails that are still due.
+  "triggers": { "crons": ["*/10 * * * *"] },
   "upload_source_maps": true,
   // Values come from .env locally and from Cloudflare secrets when deployed.
   "secrets": {

@@ -5,12 +5,12 @@ Describes what exists today. Planned parts are marked as planned; the choices be
 ## Context
 
 ```
+                    Resend (email)
+                          ▲
 browser ──► kids-events (Cloudflare Worker) ──► Supabase (Postgres)
                                                     ▲
 official sources ──► collection job (GitHub, daily) ┘
 ```
-
-Planned: Resend for email.
 
 ## Main flows
 
@@ -70,13 +70,13 @@ Planned: Resend for email.
 3. `readSubmissionRequest()` in `app/lib/submission-request.server.ts` turns the request into the form as typed. It counts while reading and stops above 64 kB, which is a 413 with a page of its own. Missing, repeated or unknown fields never cause an error.
 4. `parseSubmission()` in `app/domain/submission.ts` checks it. With mistakes the answer is a 422: the form with everything typed, each mistake beside its field, and a list of links to the fields above it.
 5. The preview is the event's page (flow 4) without calendar links and sharing, below a box with the sender's email. Its links open in a new tab, and the one to the organiser isn't pinned to the screen. It has the whole form in hidden fields. The database isn't asked.
-6. `send` checks the form again. `sendSubmission()` in `app/lib/send-submission.server.ts` then calls the database function `submit_event()` and waits at most 3 seconds for its whole answer. `stored` and `repeated` both lead to `/submit-event/sent` with a 303. That page knows nothing about the event, so anyone can open or reload it.
+6. `send` checks the form again. `sendSubmission()` in `app/lib/send-submission.server.ts` then calls the database function `submit_event()` and waits at most 3 seconds for its whole answer. `stored` and `repeated` both lead to `/submit-event/sent` with a 303. That page knows nothing about the event, so anyone can open or reload it. It promises the result by email only when the site has its email settings (flow 11).
 7. If the event can't be sent, the form comes back filled in, with a notice: 429 for too many events within an hour, and 503 for any failure. After a 503 the event may be stored all the same, which the notice doesn't hide; sending it again stores nothing new. The failure is logged as `submission_failed` with a request ID and its cause. Of a database error that is only the code, and the message only when `submit_event()` itself refused the details, because other messages can repeat what was typed.
 8. The form has a trap: a field that people don't see (`app/components/trap-field.tsx`). If it is filled in, `preview` and `send` give the form back with a notice and an empty trap (422), and nothing is stored.
 9. Nothing typed is stored between steps, on the server or in the browser, and no answer to a POST is cached. React Router refuses a POST that comes from another site.
 10. All steps work without scripts, as complete pages. With them the page stays, the buttons are off while an answer is awaited, and what is typed stays in its fields. Either way the focus goes to what is new: `autofocus` moves it on a page from the server, and `app/lib/use-submission-steps.ts` in the browser.
 11. With scripts the preview has a place of its own in the browser's history. The open page remembers the last form in memory, so Back, like the preview's button, shows it filled in without asking the server. Forward then shows the form too, never an old preview. Leaving the page forgets it. The confirmation takes the preview's place, so Back from it shows an empty form.
-12. With scripts, a request that gets no answer or a 413 gives the form back with everything typed and a notice above it (`clientAction` in the route). Any other failure is the error page.
+12. With scripts, a request that gets no answer or a 413 gives the form back with everything typed and a notice above it (`clientAction` in the route). Any other failure is the error page. If the connection is lost after the event was received, the confirmation still appears, without the promise of an email.
 
 ### Flow 8: read the privacy notice
 1. `GET /privacy` (`app/routes/privacy.tsx`) is a page of text only, open to anyone. It asks the database nothing and needs no scripts.
@@ -95,11 +95,19 @@ Planned: Resend for email.
 5. The database function `store_collection()` stores everything in one step or nothing. It refuses to remove more than half of the coming performances, unless the owner allows it for that run.
 6. Each line of the log is JSON with the run's ID. A failed run is red on GitHub, which emails the owner.
 
+### Flow 11: send emails about sent events
+1. The database keeps the emails that are due (`event_emails`, see "Data"). `sendDueEmails()` in `app/lib/send-emails.server.ts` sends them. It runs right after an event was received, in `waitUntil()`, so the visitor doesn't wait for it, and every 10 minutes from `scheduled` in `workers/app.ts` (`triggers` in `wrangler.jsonc`).
+2. `emailSettings()` in `app/lib/email-settings.server.ts` gives all settings or none: `SITE_KEY`, `SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`, and `EMAIL_API_URL`, which is Resend's address unless set. Without them nothing is sent and the emails stay in the database. If only some are set, or one is wrong, the log names them (`email_settings_wrong`).
+3. A run takes at most 10 emails and sends one after another with `fetch`, for at most 10 seconds each. `app/texts/emails-bg.ts` writes them as text and as HTML, in which everything people typed stays text. The email to the admin has a link made by `app/lib/review-link.server.ts`; the page behind it is planned. The emails to a sender name the contact address of the privacy notice for replies, never the admin's.
+4. The email's ID is its `Idempotency-Key`, so Resend drops a repeat within 24 hours. It refuses one whose content changed, so the texts don't depend on the current time.
+5. Each result is stored. A problem is a short code: `status_<number>`, `no_answer`, `broken_answer`, or `not_written` for an email that the site couldn't make. After a 429 the run stops; the emails it had already taken keep their planned next try.
+6. The log has `email_failed` with the run's ID, the kind of email, the try and the code. `emails_not_taken` and `email_result_not_stored` are about the database. No entry says whom an email is for.
+
 ## Components
 
 | Path | Responsibility |
 |---|---|
-| `workers/app.ts` | Entry point on Cloudflare Workers; adds the headers that all its answers have |
+| `workers/app.ts` | Entry point on Cloudflare Workers; adds the headers that all its answers have, and starts the scheduled run |
 | `public/_headers` | The headers of the built files, which Cloudflare serves without the Worker |
 | `app/root.tsx` | Page shell, with the bar that says the next page is loading |
 | `app/routes/error-page.tsx` | Error page, for the shell and for each page |
@@ -111,6 +119,9 @@ Planned: Resend for email.
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/submission-request.server.ts` | Reads the form for sending an event from a request, up to a size; server only |
 | `app/lib/send-submission.server.ts` | Sends a checked event to the database, and logs a failure without anything typed; server only |
+| `app/lib/send-emails.server.ts` | Sends the emails that are due, and stores and logs what became of them; server only |
+| `app/lib/email-settings.server.ts` | The settings for emails, all or none; server only |
+| `app/lib/review-link.server.ts` | Makes and checks the link with which the admin decides on an event; server only |
 | `app/lib/use-submission-steps.ts` | Decides which step of sending an event the open page shows, also after Back, and moves the focus |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
 | `app/lib/use-filter-changes.ts` | Applies and clears filters without opening the page again |
@@ -121,7 +132,7 @@ Planned: Resend for email.
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, reading and writing filters in an address; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, reading and writing filters in an address, checking the email settings, turning texts into an email; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events, for the local database only |
@@ -169,7 +180,7 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - Invalid input raises `22023` with a message that never repeats it. The table has no rules of its own, because Postgres would write the email and the reason into its log.
 - `decide_submission_as_admin(wanted_id, verdict, reason)` does the same without a key, for the administrator only.
 
-`event_emails` holds one row for each email about a sent event, so that none is lost. Triggers on `event_submissions` add it in the same step: `review` for the admin when an event is sent, `approved` or `refused` for the sender when it is decided. The row has no address and no text, and no role of the public interface can reach the table. Nothing sends these emails yet (planned).
+`event_emails` holds one row for each email about a sent event, so that none is lost. Triggers on `event_submissions` add it in the same step: `review` for the admin when an event is sent, `approved` or `refused` for the sender when it is decided. The row has no address and no text, and no role of the public interface can reach the table. The site sends them (flow 11).
 
 - `take_due_emails(site_key)` gives the site at most 10 due emails, the oldest first, with what each needs. An email for the admin never holds the sender's address. Two calls at once never get the same email.
 - Taking an email already plans the next try: after 5 minutes, 15 minutes, 1, 4 and 12 hours, then every 24 hours. So a run that dies loses nothing.
@@ -206,6 +217,7 @@ Rules that decide what is on a page live in database functions like these, becau
 | System | Protocol | Contract file |
 |---|---|---|
 | Supabase | HTTPS through `supabase-js` | `supabase/migrations/` |
+| Resend | HTTPS: one POST with JSON for each email | `app/lib/send-emails.server.ts`; ADR 0003 |
 | Sofia Puppet Theatre | its web pages, once a day | `docs/sources/sofia-puppet-theatre.md`; made-up copies of the pages in `tests/sources/` |
 | Supabase and Cloudflare, during a deployment | their command-line tools, `supabase` and `wrangler` | `scripts/deploy.ts` |
 
@@ -229,7 +241,7 @@ All workflows have read-only access to the repository. The checks need no secret
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
 - Environments: local, and one trial site online, at a `workers.dev` address with a random part. Anyone who has the address can open it. The first merge with `deploy.yml` creates it
-- Config and secrets: `.env` locally. Online, the site has two Cloudflare secrets, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which each deployment sets. The deployment's own six settings and the collection job's `SUPABASE_COLLECTOR_KEY` are secrets of the GitHub repository
+- Config and secrets: `.env` locally. Online, the site has two Cloudflare secrets, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which each deployment sets. The email settings of flow 11 are optional, and the deployment doesn't set them yet (planned). The deployment's own six settings and the collection job's `SUPABASE_COLLECTOR_KEY` are secrets of the GitHub repository
 - Setup and everyday tasks: `docs/deployment.md`
 
 `.github/workflows/deploy.yml` starts when `main` changes, or by hand for `main`. There is one run at a time, and a run in progress finishes. After the checks, the job `deploy` builds the site and runs `scripts/deploy.ts`, the only step that gets the secrets. It stops at the first failure:

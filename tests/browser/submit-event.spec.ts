@@ -653,3 +653,14 @@ for (const width of [320, 390]) {
     });
   });
 }
+
+test("an answer that gets lost after sending doesn't hide that the event was received", async ({
+  page,
+}) => {
+  await openPreview(page);
+  await page.route("**/submit-event/sent.data*", (route) => route.abort());
+
+  await toSend(page).click();
+
+  await expect(sentHeading(page)).toBeFocused();
+});

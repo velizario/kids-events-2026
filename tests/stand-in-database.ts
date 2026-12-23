@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -32,6 +33,26 @@ export type EventRow = Omit<CardRow, "day" | "is_match"> & {
   checked_at: string | null;
 };
 
+/** What the database function `take_due_emails` gives, but for the attempt. */
+type DueEmail = { id: string; event_id: string } & (
+  | { kind: "review"; event: EventRow }
+  | {
+      kind: "approved" | "refused";
+      title: string;
+      refusal_reason: string | null;
+      to: string;
+    }
+);
+
+type StoredEmail = {
+  due: DueEmail;
+  /** Whether the pause before the next try is over. */
+  isDue: boolean;
+  attempts: number;
+  isSent: boolean;
+  problem: string | null;
+};
+
 type Call = { path: string; body: Record<string, unknown> };
 
 /**
@@ -43,6 +64,16 @@ export async function startStandInDatabase() {
   let cards: CardRow[] = [];
   let events: EventRow[] = [];
   const submissions: string[] = [];
+  const emails: StoredEmail[] = [];
+  const addEmail = (due: DueEmail) => {
+    emails.push({
+      due,
+      isDue: true,
+      attempts: 0,
+      isSent: false,
+      problem: null,
+    });
+  };
 
   /** What each database function returns for what it was asked. */
   const functions: Partial<
@@ -64,7 +95,30 @@ export async function startStandInDatabase() {
       const sent = JSON.stringify(submission);
       if (submissions.includes(sent)) return "repeated";
       submissions.push(sent);
+      const id = randomUUID();
+      addEmail({
+        id: randomUUID(),
+        kind: "review",
+        event_id: id,
+        event: sentEvent(id, submission as SentDetails),
+      });
       return "stored";
+    },
+    // A test ends the pauses between tries.
+    take_due_emails: () =>
+      emails
+        .filter((email) => email.isDue && !email.isSent)
+        .slice(0, 10)
+        .map((email) => {
+          email.isDue = false;
+          email.attempts += 1;
+          return { ...email.due, attempt: email.attempts };
+        }),
+    record_email_result: ({ email_id, was_sent, problem }) => {
+      const email = emails.find(({ due }) => due.id === email_id)!;
+      email.isSent = email.isSent || was_sent === true;
+      email.problem = email.isSent ? null : String(problem);
+      return null;
     },
   };
   const answerByFunction: RequestListener = (_request, response) => {
@@ -102,6 +156,13 @@ export async function startStandInDatabase() {
     calls,
     /** The events that visitors sent, each once and as JSON. */
     submissions,
+    /** The emails that are due or sent. Sending an event adds one. */
+    emails,
+    addEmail,
+    /** Ends the pause before the next try of every email. */
+    endPauses() {
+      for (const email of emails) email.isDue = true;
+    },
     /** Sets the cards of the event list. */
     answerWithRows(rows: CardRow[]) {
       cards = rows;
@@ -126,6 +187,19 @@ export async function startStandInDatabase() {
       }
     },
     stop,
+  };
+}
+
+type SentDetails = Omit<EventRow, "event_id" | "last_performance">;
+
+/** A sent event as the admin's email gets it, without the sender's address. */
+function sentEvent(id: string, details: SentDetails) {
+  return {
+    ...details,
+    contact_email: undefined,
+    event_id: id,
+    last_performance: details.performances.at(-1) ?? null,
+    checked_at: null,
   };
 }
 
