@@ -57,6 +57,7 @@ test("filters can be chosen with a keyboard", async ({ app, page }) => {
   await page.goto("/");
 
   await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(box(page, "Понеделник")).toBeFocused();

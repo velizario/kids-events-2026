@@ -25,6 +25,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_submissions": {
+                  Row: {
+                    "contact_email": string,"event_id": string,"fingerprint": string,"submitted_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contact_email": string,"event_id": string,"fingerprint": string,"submitted_at"?: string
+                  }
+                  Update: {
+                    "contact_email"?: string,"event_id"?: string,"fingerprint"?: string,"submitted_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_submissions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"events": {
                   Row: {
                     "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"checked_at": string | null,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"source": string | null,"source_key": string | null,"title": string,"venue": string | null
@@ -45,7 +65,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "event_details":
+            "delete_old_submissions":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"event_details":
 { Args: { "as_of": string,"wanted_id": string }; Returns: {
               "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
             }[]
@@ -55,6 +78,9 @@ isOneToOne: false
                            },
 "store_collection":
 { Args: { "accept_fewer"?: boolean,"collected_events": Json,"collected_source": string,"from_day": string,"until_day": string }; Returns: Json
+                           },
+"submit_event":
+{ Args: { "submission": Json }; Returns: string
                            },
 "upcoming_event_cards":
 { Args: { "as_of": string,"at_times"?: (string)[],"for_age"?: number,"in_area"?: string,"in_categories"?: (string)[],"on_weekdays"?: (number)[],"page_offset": number,"page_size": number,"price_limit"?: number }; Returns: {

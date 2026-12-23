@@ -147,10 +147,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto max-w-xl p-6">
       <h1 className="text-3xl font-bold">{texts.siteName}</h1>
+      <a href="/submit-event" className="mt-1 inline-block py-2 underline">
+        {texts.submitTitle}
+      </a>
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="mt-4 text-xl font-bold outline-hidden"
+        className="mt-2 text-xl font-bold outline-hidden"
       >
         {texts.upcomingEvents}
       </h2>

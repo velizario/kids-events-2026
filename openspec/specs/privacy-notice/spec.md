@@ -1,0 +1,39 @@
+# privacy-notice Specification
+
+## Purpose
+
+Tells people in plain Bulgarian which personal data the site keeps about them, why and for how long, and how to use their rights.
+
+## Requirements
+
+### Requirement: Privacy notice is public
+The site SHALL have a privacy notice in Bulgarian at a permanent address, open to everyone and readable without scripts. It SHALL say when it was last changed.
+
+#### Scenario: Reading the notice
+- **WHEN** a visitor without an account opens the notice
+- **THEN** they can read all of it, with the date of its last change
+
+### Requirement: Notice says what happens to the sender's data
+The notice SHALL name who is responsible and how to reach them, which data the form collects, which of it becomes public, why it is used and on what legal basis, who processes it, where it is stored, that data may leave the EU, and when it is deleted.
+
+#### Scenario: Sender reads the notice
+- **WHEN** someone wants to know what happens to their email
+- **THEN** the notice says that it isn't published, is used only to check the event, to contact them about it and to recognise a repeat, and is deleted at most 31 days after the event's last date, together with any emails exchanged about it
+
+#### Scenario: Responsible person
+- **WHEN** a visitor looks for whom to contact
+- **THEN** the notice names a person or company and an email address
+
+### Requirement: Notice explains people's rights
+The notice SHALL say that people can ask to see, correct or delete their data, limit or object to its use, and complain to the Bulgarian Commission for Personal Data Protection.
+
+#### Scenario: Asking for deletion
+- **WHEN** a sender wants their email deleted earlier
+- **THEN** the notice says that they can ask for it, and where to write
+
+### Requirement: Notice covers the technical data of a visit
+The notice SHALL say that the hosting provider processes technical data, such as the IP address, to deliver and protect the site, that the site uses no tracking cookies, that it collects no data about children, and what happens with an age chosen in the filters.
+
+#### Scenario: Parent reads the notice
+- **WHEN** a parent who only browses reads the notice
+- **THEN** they learn which technical data is processed, that no tracking cookies are used, and that an age chosen in the filters isn't kept

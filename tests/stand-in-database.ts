@@ -42,6 +42,7 @@ export async function startStandInDatabase() {
   const calls: Call[] = [];
   let cards: CardRow[] = [];
   let events: EventRow[] = [];
+  const submissions: string[] = [];
 
   /** What each database function returns for what it was asked. */
   const functions: Partial<
@@ -58,6 +59,13 @@ export async function startStandInDatabase() {
     event_details: ({ wanted_id }) =>
       events.filter((event) => event.event_id === wanted_id),
     health_check: () => true,
+    // Knows only an exact repeat, and has no limit.
+    submit_event: ({ submission }) => {
+      const sent = JSON.stringify(submission);
+      if (submissions.includes(sent)) return "repeated";
+      submissions.push(sent);
+      return "stored";
+    },
   };
   const answerByFunction: RequestListener = (_request, response) => {
     const { path, body } = calls.at(-1)!;
@@ -92,6 +100,8 @@ export async function startStandInDatabase() {
   return {
     url: `http://127.0.0.1:${port}`,
     calls,
+    /** The events that visitors sent, each once and as JSON. */
+    submissions,
     /** Sets the cards of the event list. */
     answerWithRows(rows: CardRow[]) {
       cards = rows;

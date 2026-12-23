@@ -1,5 +1,11 @@
 // The deployment runs this file in plain Node.js, so it can import only types.
 import type { EventFilters } from "../domain/event-filters";
+import type {
+  DateMistake,
+  DateRow,
+  FieldMistakes,
+} from "../domain/submission";
+import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
   siteName: "Детски събития в София",
@@ -42,6 +48,7 @@ export const texts = {
   addToCalendar: "Добавете в календара",
   city: "София",
   toOrganiser: "Към сайта на организатора",
+  opensNewTab: "отваря се в нов раздел",
   share: "Споделете събитието",
   linkCopied: "Връзката е копирана.",
   linkNotCopied: "Не успяхме да копираме връзката.",
@@ -55,6 +62,70 @@ export const texts = {
   anyChoice: "Всички",
   applyFilters: "Покажете събитията",
   clearFilters: "Изчистете филтрите",
+  tooLargeTitle: "Текстът е твърде дълъг",
+  tooLargeDetails:
+    "Не успяхме да приемем написаното. Моля, попълнете формуляра отново, с описание до 2000 знака.",
+  backToForm: "Към формуляра",
+  submitTitle: "Изпратете събитие",
+  submitIntro:
+    "Попълнете данните и вижте как ще изглежда събитието. Събитието става публично едва след като го одобрим.",
+  noChildrenData:
+    "Не пишете лични данни на деца, например имена, телефони или училище.",
+  mistakesTitle: "Грешки",
+  mistakesHeading: "Поправете тези грешки",
+  required: "задължително",
+  optional: "по избор",
+  choose: "Изберете",
+  datesHint:
+    "До 10 дати, с часовете в София. За всяка дата са нужни ден и начален час. Редовете, които оставите празни, не се броят.",
+  addDate: "Добавете още една дата",
+  priceHint:
+    "Ако цената е само една, попълнете само първото поле. Ако не знаете цената, оставете всичко празно.",
+  organiserHint: "Името ще се вижда от всички.",
+  organiserUrlHint: "Целият адрес, например https://example.com",
+  contactEmailHint:
+    "Няма да го публикуваме. Използваме го само за това събитие.",
+  toPrivacyNotice: "Какво правим с личните ви данни",
+  toPreview: "Вижте как ще изглежда",
+  previewTitle: "Преглед",
+  previewHeading: "Така ще изглежда събитието",
+  // True also when an earlier try may have arrived without an answer.
+  previewOnly:
+    "Това е само преглед. За да изпратите събитието, натиснете „Изпратете събитието“ долу.",
+  yourEmail: "Вашият имейл",
+  emailNotPublic: "Той няма да е публичен.",
+  send: "Изпратете събитието",
+  changeDetails: "Променете данните",
+  trapLabel: "Оставете това поле празно",
+  sentTitle: "Получихме събитието",
+  sentDetails:
+    "Благодарим ви! Ще го прегледаме. Събитието става публично едва след като го одобрим.",
+  sendAnother: "Изпратете друго събитие",
+};
+
+/** The names of the form's fields, in the order in which they come. */
+export const fieldLabels: Record<keyof FieldMistakes, string> = {
+  title: "Заглавие",
+  category: "Вид",
+  description: "Описание",
+  dates: "Дати и часове",
+  venue: "Място",
+  address: "Адрес",
+  area: "Район",
+  ageMin: "Най-малка възраст",
+  ageMax: "Най-голяма възраст",
+  free: "Безплатно",
+  priceMin: "Цена или най-ниска цена, в евро",
+  priceMax: "Най-висока цена, в евро",
+  organiser: "Име на организатора",
+  organiserUrl: "Сайт на организатора",
+  contactEmail: "Вашият имейл",
+};
+
+export const datePartLabels: Record<keyof DateRow, string> = {
+  day: "Ден",
+  start: "Начало",
+  end: "Край",
 };
 
 export const timeNames = {
@@ -77,6 +148,122 @@ export const priceNames = {
   free: "Безплатно",
   "10": "До 10 €",
   "20": "До 20 €",
+};
+
+/** Why what a visitor sent didn't lead on, and what to do. */
+export const submissionNotices: Record<SubmissionNotice, string> = {
+  noAnswer:
+    "Не получихме отговор от сайта. Написаното е още тук. Проверете връзката с интернет и опитайте отново.",
+  // Like the one above, it doesn't say that the event wasn't stored: maybe only
+  // the answer is missing.
+  notConfirmed:
+    "Не можем да потвърдим, че получихме събитието. Написаното е още тук. Опитайте отново след малко. Едно и също събитие няма да се запише два пъти.",
+  tooLarge:
+    "Текстът е твърде дълъг. Съкратете описанието до 2000 знака и опитайте отново.",
+  tooMany:
+    "През последния час получихме твърде много събития и не можем да приемем вашето сега. Опитайте отново след един час. Написаното остава тук, докато страницата е отворена.",
+  trapFilled:
+    "Не успяхме да приемем формуляра. Написаното е още тук. Моля, опитайте отново.",
+};
+
+/** What to do about each mistake in the form for sending an event. */
+export const fieldMistakes: {
+  [Field in keyof FieldMistakes]: Record<FieldMistakes[Field], string>;
+} = {
+  title: {
+    missing: "Напишете заглавие.",
+    tooLong: "Съкратете заглавието до 120 знака.",
+    unreadable:
+      "В заглавието има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+  },
+  category: {
+    missing: "Изберете вид на събитието.",
+    unknown: "Изберете вид на събитието от списъка.",
+  },
+  description: {
+    missing: "Напишете описание.",
+    tooLong: "Съкратете описанието до 2000 знака.",
+    unreadable:
+      "В описанието има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+  },
+  dates: {
+    missing: "Добавете поне една дата с начален час.",
+    tooMany: "Оставете най-много 10 дати.",
+  },
+  venue: {
+    missing: "Напишете името на мястото, например театър или парк.",
+    tooLong: "Съкратете името на мястото до 120 знака.",
+    unreadable:
+      "В името на мястото има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+  },
+  address: {
+    missing: "Напишете адрес.",
+    tooLong: "Съкратете адреса до 200 знака.",
+    unreadable:
+      "В адреса има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+  },
+  area: {
+    unknown: "Изберете район от списъка или го оставете празен.",
+  },
+  ageMin: {
+    missing: "Изберете от каква възраст е събитието.",
+    unknown: "Изберете най-малката възраст от списъка.",
+  },
+  ageMax: {
+    unknown: "Изберете най-голямата възраст от списъка или я оставете празна.",
+    belowYoungest: "Изберете най-голяма възраст, която не е под най-малката.",
+  },
+  free: {
+    withPrice: "Изберете „Безплатно“ или напишете цена, но не и двете.",
+  },
+  priceMin: {
+    missing: "Напишете и най-ниската цена.",
+    invalid:
+      "Напишете цената само като число с най-много две цифри след запетаята, например 7,50.",
+    tooHigh: "Напишете цена до 999 999,99 €.",
+  },
+  priceMax: {
+    invalid:
+      "Напишете най-високата цена само като число с най-много две цифри след запетаята, например 12,50.",
+    tooHigh: "Напишете най-висока цена до 999 999,99 €.",
+    belowLowest: "Напишете най-висока цена, която не е под най-ниската.",
+  },
+  organiser: {
+    missing: "Напишете кой организира събитието.",
+    tooLong: "Съкратете името на организатора до 120 знака.",
+    unreadable:
+      "В името на организатора има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+  },
+  organiserUrl: {
+    invalid:
+      "Напишете целия адрес на сайта, без интервали. Той започва с https:// или http://, с малки букви. Ако сте го поставили, напишете го на ръка.",
+    tooLong: "Напишете по-кратък адрес на сайта, до 500 знака.",
+    unreadable:
+      "В адреса на сайта има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+  },
+  contactEmail: {
+    missing: "Напишете имейла си.",
+    invalid:
+      "Проверете имейла си. Той трябва да е като ime@example.com. Ако сте го поставили, напишете го на ръка.",
+    tooLong: "Напишете по-кратък имейл, до 254 знака.",
+    unreadable:
+      "В имейла има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+  },
+};
+
+/** The same for one row of dates. */
+export const dateMistakes: Record<DateMistake, string> = {
+  missingDay: "Изберете дата.",
+  missingStart: "Изберете начален час.",
+  invalidDay: "Няма такава дата. Проверете деня, месеца и годината.",
+  invalidTime: "Напишете часа с четири цифри, например 09:30.",
+  skippedTime:
+    "Този час го няма, защото тогава часовникът се мести напред. Изберете друг.",
+  past: "Това време вече е минало. Изберете по-късна дата или час.",
+  tooFar: "Изберете дата най-много една година напред.",
+  repeated: "Тази дата и начален час вече са въведени. Променете ги.",
+  endNotAfterStart: "Изберете край след началото, в същия ден.",
+  tooLong: "Изберете край най-много 24 часа след началото.",
 };
 
 // Written out by hand where possible: the server and every browser must render
@@ -196,6 +383,11 @@ export function formatWeekday(day: number): string {
 
 export function formatAgeChoice(age: number): string {
   return age === 0 ? "Под 1 г." : `${age} г.`;
+}
+
+/** One row of dates in the form, counted from 1. */
+export function formatDateRow(number: number): string {
+  return `Дата ${number}`;
 }
 
 /** At least one filter is chosen. `areaName` is the name of the chosen area. */

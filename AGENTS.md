@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from an official source, the Sofia Puppet Theatre. Later, organisers can submit events too, and an admin approves them. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from an official source, the Sofia Puppet Theatre. Anyone can also send an event through a form; it becomes public only when the owner publishes it in the database. Later, an admin approves events by email, and organisers get accounts. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, the form with a preview and a confirmation, a privacy notice, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 
@@ -74,7 +74,7 @@ Business rules: those that decide what is on a page live in database functions (
 - TypeScript in strict mode. No `any` and no `@ts-ignore` without a comment saying why.
 - **Check permissions on the server, in every action and endpoint.** Hiding a button is not access control.
 - Every table has row-level access rules that deny by default.
-- Validate all input on the server with a schema. TODO: no schema library is installed yet; choosing one needs an ADR.
+- Check all input on the server with a function in `app/domain/` that accepts only what it knows, such as `parseSubmission()` or `parseFilters()`. There is no schema library; adding one needs an ADR.
 - Keep secrets and database code on the server, in `.server.ts` files. Never give a secret the `VITE_` prefix: Vite puts those in the browser code.
 - Interface text goes in `app/texts/`, not in components.
 - Database changes go through a migration file. Never edit a migration that has been applied elsewhere.

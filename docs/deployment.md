@@ -2,7 +2,7 @@
 
 A guide for the owner. You need no experience with Cloudflare, Supabase or GitHub secrets. The setup takes about half an hour, once. After that, every change merged to `main` goes online by itself.
 
-The menu names were checked on 2026-12-22, those for collecting events on 2026-12-23. If a name has changed, look for the nearest one, or open the linked page.
+The menu names were checked on 2026-12-22, those for collecting events on 2026-12-23. Only those for the daily deletion (**Cron**) weren't: they come from Supabase's documentation. If a name has changed, look for the nearest one, or open the linked page.
 
 **Keep these values private.** You will collect seven values and a database password. The seven values go **only into GitHub's secrets**. Never put any of them into a chat, an email or a file in the repository, and don't give them to an AI assistant.
 
@@ -207,6 +207,114 @@ Do this at once if the theatre withdraws its permission.
 
 The events that are already online stay until their dates have passed. To remove them too, ask for a change that hides them. **Enable workflow** starts the daily collection again.
 
+## Events that people send
+
+Anyone can send an event with the form on the site. It becomes public only when you publish it. Nobody tells you yet that a new one has come, so look every few days.
+
+You do this in Supabase, by pasting a ready text and running it. Open your project, then **SQL Editor**, and start a new query. Use only the texts from this guide: this page can change and delete everything in the database.
+
+The texts for publishing, hiding and deleting work only while the sender's email is stored: until 30 days after the event's last date. If you want to hide or delete a published event after that, ask for a change.
+
+The results show the senders' emails. Use them only for questions about the event, and don't copy them into a chat, a file or an AI assistant.
+
+### Find sent events
+
+1. Paste this and select **Run**:
+
+   ```sql
+   select
+     case when e.is_published then 'public' else 'waiting' end as state,
+     e.id, s.contact_email, s.submitted_at, e.title, e.category, e.description,
+     (
+       select string_agg(
+         to_char(p.starts_at at time zone 'Europe/Sofia', 'YYYY-MM-DD HH24:MI')
+           || coalesce(
+             to_char(p.ends_at at time zone 'Europe/Sofia', ' - HH24:MI'), ''
+           ),
+         ', ' order by p.starts_at
+       )
+       from event_performances p where p.event_id = e.id
+     ) as dates_in_sofia,
+     e.venue, e.address, e.area, e.age_min, e.age_max, e.price_min, e.price_max,
+     e.organiser, e.organiser_url
+   from events e
+   join event_submissions s on s.event_id = e.id
+   order by e.is_published, s.submitted_at;
+   ```
+
+2. Each row is one event. Those with `waiting` come first, the oldest at the top. No rows means that there is nothing to look at.
+3. Read all of its details. `NULL` means that the sender didn't state it. A price of 0 means free.
+4. If there is a link to the organiser, open it and compare the title, dates, place, age and price. Look for personal data, above all about children. If something is unclear, write to the sender. Put the event's title and its last date in the subject, and give the conversation a label in Gmail, the same one for all, for example `Изпратени събития`. You need both to [delete these emails](#delete-your-emails-with-a-sender) later.
+5. Copy the event's `id`. You need it to publish or delete the event.
+
+### Publish a sent event
+
+1. In a new query, paste this. Replace `PASTE-THE-ID-HERE` with the ID and leave the quotes around it:
+
+   ```sql
+   update events set is_published = true
+   where id = 'PASTE-THE-ID-HERE'
+     and id in (select event_id from event_submissions)
+   returning title;
+   ```
+
+2. Select **Run**. The result shows the title of the event that is now public. If it shows no row, nothing has changed: check the ID.
+3. Open your address with `/events/` and the ID after it, and look at the page.
+
+To hide the event again, run the same text with `false` instead of `true`. A hidden event counts as not published, so the [daily deletion](#see-that-old-emails-are-deleted) removes it for good 30 days after its last date.
+
+### Delete a sent event
+
+Do this when you don't accept an event, or when the sender asks for it. **Deleting the event deletes its dates and the sender's email too, at once. You can't undo it.** If the event was public, its page stops working. If the sender asked for it, also [delete your emails with them](#delete-your-emails-with-a-sender) at once.
+
+1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` as above:
+
+   ```sql
+   delete from events
+   where id = 'PASTE-THE-ID-HERE'
+     and id in (select event_id from event_submissions)
+   returning title;
+   ```
+
+2. Select **Run**. If Supabase warns you that the query deletes something, check the ID once more, then confirm.
+3. The result shows the title of the deleted event. If it shows no row, nothing was deleted: check the ID.
+
+This text can delete only events whose sender's email is still stored. Collected events are safe from it.
+
+### Delete your emails with a sender
+
+The privacy notice promises that emails between you and a sender are deleted too. **Nothing does this automatically: the database can't reach your Gmail.**
+
+- **When:** 30 days after the event's last date, and at once when a sender asks for deletion. When you write to a sender, put a reminder in your calendar for that day, with the event's title and not the sender's address.
+- **How:** in Gmail, open the label that you gave these conversations, and look for events whose last date is more than 30 days ago, or for the event of the sender who asked. Don't rely on the sender's address: by then the database has deleted it. Delete the emails you received and those you sent. Then open the trash and delete them there too.
+
+### See that old emails are deleted
+
+The database does this by itself every day at 02:30 UTC, which is 04:30 in Sofia in winter and 05:30 in summer. 30 days after an event's last date it deletes the sender's email from the database, but not [your emails with them](#delete-your-emails-with-a-sender). If the event isn't public by then, it deletes the event too.
+
+Look at this on the day after the first deployment with the form, and then about once a month:
+
+1. In your Supabase project, open **Integrations > Cron**, and there the list of jobs. ([Supabase Cron](https://supabase.com/docs/guides/cron/quickstart))
+2. Find `delete-old-submissions`. It has to be there once and be active.
+3. Select **History** beside its name. There should be one run for each day, and the newest one should have succeeded.
+
+If you can't find this page, run this in the **SQL Editor**. The newest run comes first, and `status` should be `succeeded`:
+
+```sql
+select r.start_time, r.status, r.return_message
+from cron.job_run_details r
+join cron.job j on j.jobid = r.jobid
+where j.jobname = 'delete-old-submissions'
+order by r.start_time desc
+limit 10;
+```
+
+- **A day is missing:** nothing runs while the [database is paused](#resume-a-paused-database). The next run catches up.
+- **A run has failed:** the next one tries again. If that fails too, the code needs a correction. Keep the message in `return_message`.
+- **The job isn't there or isn't active:** emails stay too long, and the privacy notice is no longer true. Ask for a correction at once.
+
+Never switch off **Cron** in Supabase: that deletes the job.
+
 ## When something goes wrong
 
 GitHub can send you an email when a run fails, if notifications for Actions are on in your GitHub settings. It goes to the person who started the run or merged the change.
@@ -224,7 +332,7 @@ Secret values appear as `***`.
 |---|---|---|
 | `Failed: checking the settings.` | Nothing has changed. | The lines below name each secret that is missing or wrong. Correct it: [Replace a secret](#replace-a-secret). |
 | `Failed: finding the built site.` | Nothing has changed. | A problem in the code or the pipeline, not in your settings. |
-| `Failed: applying the database changes.` | The old site. The database may have some of the changes. | See if the [database is paused](#resume-a-paused-database) or the Supabase token has [expired](#replace-an-expired-token). If the message names a missing permission, create a new token that has it too. Otherwise the change itself needs a fix. |
+| `Failed: applying the database changes.` | The old site. The database may have some of the changes. | See if the [database is paused](#resume-a-paused-database) or the Supabase token has [expired](#replace-an-expired-token). If the message names a missing permission, create a new token that has it too. If it names `pg_cron`, open **Integrations > Cron** in Supabase, switch it on and start again. Otherwise the change itself needs a fix. |
 | `Failed: publishing the site.` | Usually the old site. Cloudflare shows which version is in use: **Workers & Pages**, the site, **Deployments**. | See if the Cloudflare token has [expired](#replace-an-expired-token). For a permission error at a new address, see [The first deployment](#the-first-deployment). |
 | `Failed: checking the site online.` | **The new version.** | The lines below say what is wrong: see the next table. |
 

@@ -106,6 +106,7 @@ test("the first page has 25 cards by day and a link to the rest", async () => {
 
   expect(linksOf(html)).toEqual({
     ...cardLinks(1, 25),
+    "Изпратете събитие": "/submit-event",
     "Още събития": "/?page=2",
   });
   expect(html).not.toContain(ALL_SHOWN);
@@ -131,6 +132,7 @@ test("the second page has the other cards and a link to the start", async () => 
   expect(html).toContain(ALL_SHOWN);
   expect(linksOf(html)).toEqual({
     ...cardLinks(26, 30),
+    "Изпратете събитие": "/submit-event",
     "Към началото на списъка": "/",
   });
   expect(database.calls.map((call) => call.body)).toEqual([
@@ -158,7 +160,10 @@ test("exactly one page of cards says that these are all", async () => {
 
   expect(textsOf(html, "h3")).toHaveLength(25);
   expect(html).toContain(ALL_SHOWN);
-  expect(linksOf(html)).toEqual(cardLinks(1, 25));
+  expect(linksOf(html)).toEqual({
+    ...cardLinks(1, 25),
+    "Изпратете събитие": "/submit-event",
+  });
 }, 30_000);
 
 test("an empty list says that there are no upcoming events", async () => {
@@ -170,6 +175,25 @@ test("an empty list says that there are no upcoming events", async () => {
   expect(html).not.toContain(NO_MORE);
 }, 30_000);
 
+test.each([
+  ["with events", "/", 30],
+  ["without events", "/", 0],
+  ["on a later page", "/?page=2", 30],
+  ["with filters", "/?age=5", 3],
+  ["with filters that nothing fits", "/?age=5", 0],
+])("a link to the form for sending an event, %s", async (_, address, count) => {
+  database.answerWithRows(rows(count));
+
+  const { html } = await open(address);
+
+  const href = linksOf(html)["Изпратете събитие"];
+  expect(href).toBe("/submit-event");
+  expect(html.indexOf(`href="${href}"`)).toBeLessThan(html.indexOf("<details"));
+  const form = await open(href);
+  expect(form.status).toBe(200);
+  expect(textsOf(form.html, "h1")).toEqual(["Изпратете събитие"]);
+}, 30_000);
+
 test("a page after the last one says so and links to the start", async () => {
   database.answerWithRows(rows(5));
 
@@ -179,7 +203,10 @@ test("a page after the last one says so and links to the start", async () => {
   expect(html).toContain(NO_MORE);
   expect(html).not.toContain(NONE_UPCOMING);
   expect(html).not.toContain(ALL_SHOWN);
-  expect(linksOf(html)).toEqual({ "Към началото на списъка": "/" });
+  expect(linksOf(html)).toEqual({
+    "Изпратете събитие": "/submit-event",
+    "Към началото на списъка": "/",
+  });
 }, 30_000);
 
 test("a day heading has the year only when it isn't this year", async () => {
@@ -258,6 +285,7 @@ test("the last allowed page doesn't link to one that isn't allowed", async () =>
   expect(textsOf(html, "h3")).toHaveLength(25);
   expect(linksOf(html)).toEqual({
     ...cardLinks(1, 25),
+    "Изпратете събитие": "/submit-event",
     "Към началото на списъка": "/",
   });
   expect(html).not.toContain(ALL_SHOWN);

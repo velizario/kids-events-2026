@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 
 import type { EventDetails } from "../domain/event-details";
+import type { EventPreview } from "../domain/submission-preview";
 import {
   formatAges,
   formatLastCheck,
@@ -11,20 +12,24 @@ import {
 import { EventDates } from "./event-dates";
 import { EventPicture } from "./event-picture";
 
-/** Everything about one event, as its own page shows it. */
+/** Everything about one event, as its own page shows it or will show it. */
 export function EventDetailsView({
   event,
   asOf,
   titleRef,
   share,
+  isPreview = false,
 }: {
-  event: EventDetails;
+  /** A preview has no ID yet. */
+  event: EventPreview & Partial<Pick<EventDetails, "eventId">>;
   /** The moment the page was made for, as ISO 8601. */
   asOf: string;
   /** For moving the focus to the title. */
-  titleRef: Ref<HTMLHeadingElement>;
+  titleRef?: Ref<HTMLHeadingElement>;
   /** How to pass the event on, below its details. */
-  share: ReactNode;
+  share?: ReactNode;
+  /** Shown before it is sent: its links don't replace the page. */
+  isPreview?: boolean;
 }) {
   return (
     <article className="wrap-anywhere">
@@ -53,7 +58,7 @@ export function EventDetailsView({
           </section>
           <section className="divide-y divide-line">
             <h2 className="sr-only">{texts.practicalHeading}</h2>
-            <Place event={event} />
+            <Place event={event} isPreview={isPreview} />
             <p className="py-3 font-bold first-letter:uppercase">
               {formatPrice(event.priceMin, event.priceMax)}
             </p>
@@ -80,9 +85,16 @@ export function EventDetailsView({
           </p>
         )}
       </div>
-      {event.organiserUrl !== null && (
-        <OrganiserLink address={event.organiserUrl} />
-      )}
+      {event.organiserUrl !== null &&
+        (isPreview ? (
+          <p className="px-4 pb-4">
+            <OutsideLink address={event.organiserUrl} inNewTab>
+              {texts.toOrganiser}
+            </OutsideLink>
+          </p>
+        ) : (
+          <OrganiserLink address={event.organiserUrl} />
+        ))}
     </article>
   );
 }
@@ -92,7 +104,35 @@ function directionsUrl(address: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
 }
 
-function Place({ event }: { event: EventDetails }) {
+/** A link to another site, in the text. */
+function OutsideLink({
+  address,
+  inNewTab,
+  children,
+}: {
+  address: string;
+  inNewTab: boolean;
+  children: string;
+}) {
+  return (
+    <a
+      href={address}
+      target={inNewTab ? "_blank" : undefined}
+      className="inline-block py-1 underline"
+    >
+      {children}
+      {inNewTab && <span className="sr-only"> ({texts.opensNewTab})</span>}
+    </a>
+  );
+}
+
+function Place({
+  event,
+  isPreview,
+}: {
+  event: EventPreview;
+  isPreview: boolean;
+}) {
   return (
     <div className="py-3">
       <p
@@ -110,12 +150,12 @@ function Place({ event }: { event: EventDetails }) {
         {event.area ?? texts.areaNotStated}
       </p>
       {event.address !== null && (
-        <a
-          href={directionsUrl(event.address)}
-          className="inline-block py-1 underline"
+        <OutsideLink
+          address={directionsUrl(event.address)}
+          inNewTab={isPreview}
         >
           {texts.directions}
-        </a>
+        </OutsideLink>
       )}
     </div>
   );
