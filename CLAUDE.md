@@ -7,37 +7,81 @@
 
 ## Claude Code specifics
 
-This repo uses **AIDD**: OpenSpec decides *what* to build and keeps the record; Superpowers controls *how* you work. These rules take precedence over any skill's own instructions.
+This repo uses **AIDD**. **OpenSpec** owns every decision and everything we keep: specs, design, tasks. **Superpowers** owns the working method inside a step. **AIDD** owns the moves between steps, where a person approves. These rules are binding and take precedence over any skill's own instructions, including Superpowers' and OpenSpec's.
 
-**Use the skills named below, by these exact names, through the Skill tool.** Other skills, including personal or general-purpose ones, never replace them for the phases in the table. You may still use other skills for know-how (for example about a library), but test-first, debugging, verification and planning follow this table.
+### Which path to use
 
-### Which workflow to use
-
-| Work | Use |
+| Work | Path |
 |---|---|
-| Feature, contract change, or a change touching 3+ files | `/openspec-propose <TICKET> <short description>` → a person reviews the proposal → `/openspec-apply-change` → PR → `/openspec-archive-change` after approval |
-| Thinking through an idea before proposing | `/openspec-explore` |
-| Changing what the product is for, or its roadmap (new projects) | Update `docs/product/`, with a person's approval, before proposing |
+| Feature, contract change, or a change touching 3+ files | `/openspec-propose <TICKET> <short description>`. Start with `/openspec-explore`, in the same session, if design choices are open or it is Tier 3 |
+| Removing or renaming anything callers can see (endpoint, field, message), including duplicate endpoint versions | The same path: it's a contract change, Tier 3 |
 | Small bug fix in one or two files, no contract change | `/aidd:quick-fix <TICKET>` |
 | Refactor or optimisation that callers can't see | `/aidd:refactor <TICKET> <short description>` |
 | Capture how existing code behaves, before changing it | `/aidd:spec-baseline plan`, then `/aidd:spec-baseline <capability>` |
-| Removing or renaming anything callers can see (endpoint, field, message), including duplicate endpoint versions | `/openspec-propose`: it's a contract change, Tier 3 |
-| Review before opening a PR | `/aidd:review-pr` |
+| Changing what the product is for, or its roadmap (new projects) | Update `docs/product/`, with a person's approval, before proposing |
+| Production is broken now | `/aidd:hotfix`: a person runs it and decides every step |
+| Checking specs, stale work and dependencies | `/aidd:health` |
 
-### Who owns what
+If the user asks for work without naming a path, say which one fits and why, and wait. A design choice is **open** when there is more than one sensible way and the user would notice the difference or it is costly to change later.
 
-| Phase | Owner | Rule |
+### Who leads each step
+
+| Step | Leads | How |
 |---|---|---|
-| Exploring a fuzzy idea | `/openspec-explore` | You may use the **superpowers:brainstorming** skill here. Its result goes into the OpenSpec proposal. Never write to `docs/superpowers/specs/`. |
-| Proposal, delta specs, design, tasks | **OpenSpec only** | Do not use **superpowers:brainstorming** or **superpowers:writing-plans** for work that has, or should have, an OpenSpec change. `tasks.md` is the plan. Never write to `docs/superpowers/plans/`. |
-| Implementing tasks | `/openspec-apply-change` with Superpowers | Use **superpowers:test-driven-development** for every task: start from the OpenSpec scenario the task names, write the failing test, then the code. Exception: in **baseline** and **refactor** changes, tests pin today's behaviour and must pass before any production change; there is no failing-test step. |
-| Large changes | **superpowers:subagent-driven-development** | Use it when `tasks.md` has 8 or more tasks, or the change is a refactor. The plan is `tasks.md` plus the delta specs; spec reviews check against the OpenSpec scenarios, not a separate plan. Otherwise work inline. |
-| A test fails unexpectedly, or a bug | **superpowers:systematic-debugging** | Find the root cause before changing code. |
-| Before saying a task or change is done | **superpowers:verification-before-completion** | Before each tick, not once at the end. Run the checks and show the evidence. Tick a task only if everything its text asks for is true. If a check fails only because of failures that also exist on a clean `main`, leave the task unticked with a `BLOCKED` note under it; when only blocked tasks remain, still run the verify and the review. |
-| Review comments (human or CI) | **superpowers:receiving-code-review** | Check each comment against the code and the spec before changing anything. |
-| Branches and worktrees | **superpowers:using-git-worktrees** | One worktree per change, so parallel sessions never edit the same files. |
-| End of branch | **superpowers:finishing-a-development-branch**, then our flow | Open a PR (never merge locally to `main`/`master`). After approval run `/openspec-archive-change` as the last commit. |
-| Local review | Our `/aidd:review-pr` | Use it instead of Superpowers' own review, so local review matches the CI review. |
+| 1. Explore | `/openspec-explore` | **superpowers:brainstorming** leads the conversation: why, two or three approaches with your recommendation, then the design. Our ending replaces its own: show the design in the conversation, get the user's approval, recommend `/openspec-propose`. Write no design document. A question that isn't heading for a change needs no brainstorming. |
+| 2. Propose | `/openspec-propose` | No Superpowers skill. The agreed design goes into `proposal.md` and `design.md`; `tasks.md` is the only plan. |
+| **3. Plan approval** | **The user** | Stop and wait. |
+| 4. Build | `/openspec-apply-change` | See "Building". |
+| 5. Final review | `/aidd:review-pr` | The only final review, done by a fresh agent. |
+| 6. Finish | AIDD | Ask before pushing. Open a pull request from `docs/pull-request-template.md`. Never merge locally. |
+| **7. Pull request approval** | **The user** | Handle comments with **superpowers:receiving-code-review**. |
+| 8. Archive | `/openspec-archive-change` | The last commit on the branch, before the merge, so `openspec/specs/` on `main` always matches the code. |
+
+### Building
+
+- **Branch** `feature/<TICKET>-<name>`, `bugfix/...`, `refactor/...` or `baseline/...` from `main`. Work in the main folder; use **superpowers:using-git-worktrees** only when changes are built in parallel.
+- **Test first:** invoke **superpowers:test-driven-development** before the first task and follow it for every task, starting from the scenario the task names. In **baseline** and **refactor** changes, tests pin today's behaviour and must pass before any production change; there is no failing-test step.
+- **Failures:** when a test fails unexpectedly, invoke **superpowers:systematic-debugging** before changing code.
+- **8 or more tasks, or any refactor:** invoke **superpowers:subagent-driven-development** with `tasks.md` as its plan and the delta specs as its spec. Keep its review after each task. Stop following it after the last task: no final review of its own, no branch-finishing skill. If `tasks.md` has no `### Task <number>:` headings, add them first. Subagents never edit `tasks.md`.
+- **Fewer tasks:** work through them yourself with `/openspec-apply-change`.
+- **What to run:** per task, the tests it names and the test suite of the module or app it changes. Once, after the last task, the full verify command from `AGENTS.md`. This replaces what the skills say about full suites.
+- **Ticking:** invoke **superpowers:verification-before-completion** before the first tick and apply it to every tick. Tick a task only when everything its text asks for is true and, with subagents, its review is clean.
+- **Commits:** one per task, before starting the next. Fixes after a review are commits of their own; don't rewrite history. Commit ticks at the latest with the final check.
+- **Never** weaken, skip or delete an existing test to get a green build. Never change production code in a baseline change.
+- **Leave alone unless a task requires it:** `api/`, database migrations, security configuration, CI pipeline files, `.claude/`, `CODEOWNERS`.
+
+**Blocked tasks.** A task is blocked only when its own work is finished and a check fails because of failures that already exist on `main`. Prove it by running the same command on a clean checkout of `main` in a temporary worktree and comparing failing tests by name. Leave the task unticked and add an indented line starting with `BLOCKED`: the command, the failing modules, how many tests, the `main` commit, the ticket or `NOKEY`. A subagent that reports BLOCKED is just stuck; that is not this. When only blocked tasks remain, the building is finished: still run the full verify command and the final review.
+
+### Decide or ask
+
+This replaces Superpowers' "rulings, not stalls" and settles when OpenSpec's "pause and ask" applies.
+
+| Decide yourself | Ask the user |
+|---|---|
+| Names, file layout, order of tasks, test set-up | Anything users or callers can see that the spec doesn't settle, including accepting a known gap |
+| Which existing pattern to follow | A spec, design decision or task that is wrong, or work beyond them |
+| Small fixes inside the task | Security, personal data, deleting or changing stored data, a new dependency |
+| | `docs/product/`, `constitution.md`, an ADR |
+| | An existing assertion that has to change, or a failure you can't explain |
+
+- **Asking doesn't mean stalling:** finish the tasks that don't depend on the answer, then ask everything at once with your recommendation.
+- **If the plan has to change,** get the user's OK, update it with `/openspec-update-change`, then continue. Never let code and plan drift apart.
+- **Keep a record.** Before the final review, copy the decisions you made yourself, except trivial ones, into `design.md` (or `proposal.md` if there is none) under `## Decisions made while building`: what, why, and what it costs if wrong. Repeat them in the pull request.
+
+### Skills
+
+Invoke the skills named above by these exact names, through the Skill tool. Superpowers asks you to check for a skill before every action: this is the answer. Other skills may add know-how, for example about a library, but never replace these.
+
+| Skill | Status |
+|---|---|
+| `superpowers:brainstorming`, `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:subagent-driven-development`, `superpowers:verification-before-completion`, `superpowers:receiving-code-review`, `superpowers:using-git-worktrees` | Used, only where named above and in the `/aidd:` skills |
+| `superpowers:writing-plans`, `superpowers:executing-plans` | Replaced by `tasks.md` and `/openspec-apply-change`. Never write to `docs/superpowers/` |
+| `superpowers:requesting-code-review` | Replaced by `/aidd:review-pr` |
+| `superpowers:finishing-a-development-branch` | Replaced by steps 6 to 8 |
+| `superpowers:using-superpowers`, `superpowers:dispatching-parallel-agents`, `superpowers:writing-skills`, `superpowers:diagnosing-superpowers` | Not part of any path |
+| `openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-archive-change` | Used, as above |
+| `openspec-sync-specs` | Only as part of archiving |
+| `openspec` | Only for questions about OpenSpec and its configuration |
 
 ### Before you start
 
