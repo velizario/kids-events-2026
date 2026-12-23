@@ -274,6 +274,34 @@ describe("performances that have started", () => {
     expect(data).toMatchObject({ events_added: 0, performances_added: 0 });
     expect(await storedEvents(source)).toEqual([]);
   });
+
+  test("still bring new details to an event that is stored", async () => {
+    const source = newSource();
+    await collect(source, [show]);
+    await runSql(`update public.events set checked_at = '2026-01-01 00:00Z'
+      where source = '${source}'`);
+    const [before] = await storedEvents(source);
+    const over = {
+      ...show,
+      title: "Test new",
+      performances: ["2020-01-10T11:00"],
+    };
+
+    const { data, error } = await collect(source, [over], {
+      from_day: "2020-01-01",
+      until_day: "2020-02-01",
+    });
+
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ events_changed: 1, performances_added: 0 });
+    const [after] = await storedEvents(source);
+    expect(after).toEqual({
+      ...before,
+      title: "Test new",
+      checked_at: expect.any(String),
+    });
+    expect(after.checked_at).not.toBe(before.checked_at);
+  });
 });
 
 describe("refusing", () => {
@@ -302,6 +330,11 @@ describe("refusing", () => {
     ["hour 24", [at("2099-01-10T24:00")], "isn't a time like"],
     ["an empty time", [at(null)], "isn't a time like"],
     ["a day that doesn't exist", [at("2099-02-30T11:00")], "out of range"],
+    [
+      "a time that the clocks skip",
+      [at("2099-03-29T03:30")],
+      "doesn't exist in Sofia",
+    ],
     ["a time before the period", [at("2098-12-31T23:59")], "outside the period"],
     ["a time after the period", [at("2099-04-01T00:00")], "outside the period"],
     ["events that are no list", { events: [show] }, "must be an array"],
@@ -342,6 +375,37 @@ describe("refusing", () => {
 
     expect(error?.message).toContain("events_category_known");
     expect(await storedEvents(source)).toEqual(before);
+  });
+});
+
+describe("breaking a rule of the table", () => {
+  test("a changed event is named", async () => {
+    const source = newSource();
+    await collect(source, [show]);
+    await runSql(`update public.events set age_max = 5
+      where source = '${source}'`);
+    const before = await storedEvents(source);
+
+    const { error } = await collect(source, [
+      { ...show, key: "0/hall" },
+      { ...show, age_min: 6 },
+    ]);
+
+    expect(error?.code).toBe("23514");
+    expect(error?.message).toContain('Event "1/hall"');
+    expect(error?.message).toContain("events_age_range_ordered");
+    expect(await storedEvents(source)).toEqual(before);
+  });
+
+  test("a new event is named", async () => {
+    const source = newSource();
+
+    const { error } = await collect(source, [{ ...show, category: "circus" }]);
+
+    expect(error?.code).toBe("23514");
+    expect(error?.message).toContain('Event "1/hall"');
+    expect(error?.message).toContain("events_category_known");
+    expect(await storedEvents(source)).toEqual([]);
   });
 });
 
@@ -386,7 +450,20 @@ describe("removing what the source removed", () => {
   ])("a show that %s keeps its page", async (_case, listed) => {
     const source = newSource();
     await collect(source, [playing("1/hall", 10), playing("2/hall", 10, 11)]);
-    const [{ id }] = await storedEvents(source);
+    const [{ id }, { id: otherId }] = await storedEvents(source);
+    const visitor = visitorClient();
+    const idsInList = async () => {
+      const cards = await visitor.rpc("upcoming_event_cards", {
+        as_of: "2099-01-10T00:00:00Z",
+        page_size: 100,
+        page_offset: 0,
+      });
+      expect(cards.error).toBeNull();
+      return (cards.data as { event_id: string }[]).map(
+        (card) => card.event_id,
+      );
+    };
+    expect(await idsInList()).toEqual(expect.arrayContaining([id, otherId]));
 
     const { data, error } = await collect(source, [
       ...listed,
@@ -398,16 +475,9 @@ describe("removing what the source removed", () => {
       performances_removed: 1,
       performances_kept: 2,
     });
-    const visitor = visitorClient();
-    const cards = await visitor.rpc("upcoming_event_cards", {
-      as_of: "2099-01-10T00:00:00Z",
-      page_size: 100,
-      page_offset: 0,
-    });
-    expect(cards.error).toBeNull();
-    expect(cards.data).not.toContainEqual(
-      expect.objectContaining({ event_id: id }),
-    );
+    const idsAfter = await idsInList();
+    expect(idsAfter).not.toContain(id);
+    expect(idsAfter).toContain(otherId);
     const page = await visitor.rpc("event_details", {
       wanted_id: id,
       as_of: "2099-01-01T00:00:00Z",

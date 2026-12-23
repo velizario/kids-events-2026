@@ -28,6 +28,7 @@ declare
   details public.events;
   field text;
   local_time text;
+  moment timestamptz;
   item_key text;
   seen_keys text[] := '{}';
   -- The upcoming performances of one event in the input.
@@ -102,8 +103,15 @@ begin
         raise exception 'Event "%": % is outside the period', item_key, local_time
           using errcode = '22023';
       end if;
-      if local_time::timestamp at time zone 'Europe/Sofia' > now() then
-        starts := starts || (local_time::timestamp at time zone 'Europe/Sofia');
+      moment := local_time::timestamp at time zone 'Europe/Sofia';
+      -- Postgres moves a time that the clocks skip, so it comes back changed.
+      if moment at time zone 'Europe/Sofia' <> local_time::timestamp then
+        raise exception
+          'Event "%": % doesn''t exist in Sofia, because the clocks skip it',
+          item_key, local_time using errcode = '22023';
+      end if;
+      if moment > now() then
+        starts := starts || moment;
       end if;
     end loop;
 
@@ -112,47 +120,54 @@ begin
     select id into stored_id from public.events
       where source = collected_source and source_key = item_key;
 
-    if stored_id is null then
-      continue when starts = '{}';
+    begin
+      if stored_id is null then
+        continue when starts = '{}';
 
-      insert into public.events (
-        source, source_key, checked_at, is_published,
-        title, category, area, age_min, description,
-        venue, address, organiser, organiser_url
-      ) values (
-        collected_source, item_key, now(), true,
-        details.title, details.category, details.area, details.age_min,
-        details.description, details.venue, details.address, details.organiser,
-        details.organiser_url
-      )
-      returning id into stored_id;
-      events_added := events_added + 1;
-    else
-      -- `is_published` is the administrator's decision, so it isn't touched.
-      update public.events as e set
-        title = details.title,
-        category = details.category,
-        area = details.area,
-        age_min = details.age_min,
-        description = details.description,
-        venue = details.venue,
-        address = details.address,
-        organiser = details.organiser,
-        organiser_url = details.organiser_url
-      where e.id = stored_id
-        and (
-          e.title, e.category, e.area, e.age_min, e.description,
-          e.venue, e.address, e.organiser, e.organiser_url
-        ) is distinct from (
+        insert into public.events (
+          source, source_key, checked_at, is_published,
+          title, category, area, age_min, description,
+          venue, address, organiser, organiser_url
+        ) values (
+          collected_source, item_key, now(), true,
           details.title, details.category, details.area, details.age_min,
-          details.description, details.venue, details.address,
-          details.organiser, details.organiser_url
-        );
-      get diagnostics affected = row_count;
-      events_changed := events_changed + affected;
+          details.description, details.venue, details.address, details.organiser,
+          details.organiser_url
+        )
+        returning id into stored_id;
+        events_added := events_added + 1;
+      else
+        -- `is_published` is the administrator's decision, so it isn't touched.
+        update public.events as e set
+          title = details.title,
+          category = details.category,
+          area = details.area,
+          age_min = details.age_min,
+          description = details.description,
+          venue = details.venue,
+          address = details.address,
+          organiser = details.organiser,
+          organiser_url = details.organiser_url
+        where e.id = stored_id
+          and (
+            e.title, e.category, e.area, e.age_min, e.description,
+            e.venue, e.address, e.organiser, e.organiser_url
+          ) is distinct from (
+            details.title, details.category, details.area, details.age_min,
+            details.description, details.venue, details.address,
+            details.organiser, details.organiser_url
+          );
+        get diagnostics affected = row_count;
+        events_changed := events_changed + affected;
 
-      update public.events set checked_at = now() where id = stored_id;
-    end if;
+        update public.events set checked_at = now() where id = stored_id;
+      end if;
+    exception
+      -- The table's own message doesn't say which event it was.
+      when integrity_constraint_violation then
+        raise exception 'Event "%": %', item_key, sqlerrm
+          using errcode = sqlstate;
+    end;
 
     insert into public.event_performances (event_id, starts_at)
       select stored_id, unnest(starts)
