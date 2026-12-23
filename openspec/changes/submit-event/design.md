@@ -157,3 +157,4 @@ Draft for the owner's legal check:
 | Text of only invisible characters is refused on the form, but a direct call can store some of it. | Approval catches it, and the tables allow it too. | An odd event for the owner to delete. |
 | In the preview, links that leave the site open in a new tab, and the organiser's link isn't pinned. | Following it could lose an event that isn't sent yet. The event's real page is unchanged. | A small difference from the real page. |
 | The link to the notice opens in a new tab. | Nothing typed is lost. | None. |
+| The hint at the email field says "Няма да го публикуваме. Използваме го само за това събитие." | The old hint promised less use than the notice the owner approved. | One sentence. |

@@ -28,13 +28,13 @@ Scenario names refer to `specs/event-submission/spec.md` (ES), `specs/privacy-no
 
 ### Task 2.4: Add the privacy notice and the link on the home page
 
-- [ ] 2.4 Add the privacy notice and the link on the home page (decision 8). Use the responsible name and the email address from `proposal.md`. Failing tests first. In a new `tests/privacy.test.ts`: PN "Reading the notice", "Sender reads the notice", "Responsible person", "Asking for deletion" and "Parent reads the notice". In `tests/submit-event.test.ts` and `tests/home.test.ts`: ES "From the home page". In `tests/browser/submit-event.spec.ts`: the notice fits 320 pixels. Change the three keyboard tests only as the proposal approves, and add the address to `tests/routes.test.ts`. Update `docs/architecture.md`, `docs/product/roadmap.md` and the first section of `AGENTS.md`. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Explain personal data and link the form`
+- [x] 2.4 Add the privacy notice and the link on the home page (decision 8). Use the responsible name and the email address from `proposal.md`. Failing tests first. In a new `tests/privacy.test.ts`: PN "Reading the notice", "Sender reads the notice", "Responsible person", "Asking for deletion" and "Parent reads the notice". In `tests/submit-event.test.ts` and `tests/home.test.ts`: ES "From the home page". In `tests/browser/submit-event.spec.ts`: the notice fits 320 pixels. Change the three keyboard tests only as the proposal approves, and add the address to `tests/routes.test.ts`. Update `docs/architecture.md`, `docs/product/roadmap.md` and the first section of `AGENTS.md`. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Explain personal data and link the form`
 
 ## 3. Final check
 
 ### Task 3.1: Check the whole change
 
-- [ ] 3.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database, at phone size: send an event with three dates, find it unpublished in the database, publish it, see it in the list and on its page, then delete it and see that the email is gone. Look at the form with mistakes and at the preview. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 3.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database, at phone size: send an event with three dates, find it unpublished in the database, publish it, see it in the list and on its page, then delete it and see that the email is gone. Look at the form with mistakes and at the preview. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 
