@@ -166,14 +166,25 @@ export function SubmissionFormView({
           hint={texts.organiserUrlHint}
           autoComplete="url"
         />
-        <TextField
-          {...fields}
-          name="contactEmail"
-          required
-          type="email"
-          hint={texts.contactEmailHint}
-          autoComplete="email"
-        />
+        <div>
+          <TextField
+            {...fields}
+            name="contactEmail"
+            required
+            type="email"
+            hint={texts.contactEmailHint}
+            autoComplete="email"
+          />
+          {/* In a new tab, so that nothing typed is lost. */}
+          <a
+            href="/privacy"
+            target="_blank"
+            className="mt-1 inline-block py-2 underline"
+          >
+            {texts.toPrivacyNotice}
+            <span className="sr-only"> ({texts.opensNewTab})</span>
+          </a>
+        </div>
         <button
           type="submit"
           name="intent"

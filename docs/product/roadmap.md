@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: approved 2026-12-22, amended 2026-12-22
+Status: approved 2026-12-22, amended 2026-12-23
 
 Each slice is small and ends with something you can see working. The names are used as OpenSpec change names. Risk tiers are first estimates and are confirmed in each proposal.
 
@@ -17,13 +17,13 @@ Each slice is small and ends with something you can see working. The names are u
 | 3 | `private-preview` | The owner opens the site on their own phone at a private address that search engines can't list. | 2 | 3 |
 | 4 | `collect-first-source` | Real events from one official source appear without anyone typing them. Incomplete ones are skipped, and running it twice creates no duplicates. What the source changes or removes changes on the site too. | 1, 3 | 3 |
 | 5 | `event-filters` | A parent narrows the list by day (any day of the week), time of day, child's age, category, area and price. Events without an age appear separately, below the matches. | 1 | 2 |
-| 6 | `submit-event` | The owner or a business fills in one simple form without an account, previews the event and sends it for approval. Spam is kept out. | 1, 3 | 3 |
+| 6 | `submit-event` | The owner or a business fills in one simple form without an account, previews the event and sends it for approval. Spam is kept out. A privacy notice says what happens to their data. | 1, 3 | 3 |
 | 7 | `approve-event` | The admin approves or rejects an event from an email. Approved events become public and the sender hears the result. | 6 | 3 |
 | 8 | `keep-events-current` | A parent isn't misled when a source goes quiet: events that weren't checked for too long are hidden or marked, and the owner is told, also when a scheduled run never started. Following changes and showing the last check came with slice 4. | 4, 7 | 3 |
 | 9 | `add-more-sources` | A parent sees events from 3 to 5 sources, with the same event shown once. The owner can switch a source off. | 4, 8 | 3 |
 | 10 | `organiser-accounts` | An organiser signs up, confirms their email, logs in, submits events and sees their status. | 7 | 3 |
 | 11 | `admin-controls` | The admin hides any event and blocks an organiser. | 7, 10 | 3 |
-| 12 | `public-launch` | Anyone can find the site and its events through search engines, read the privacy notice and report a wrong listing. Visitors and clicks to organisers are counted without tracking cookies. | 2, 5, 9, 11 | 3 |
+| 12 | `public-launch` | Anyone can find the site and its events through search engines, read a privacy notice that covers the whole site and report a wrong listing. Visitors and clicks to organisers are counted without tracking cookies. | 2, 5, 9, 11 | 3 |
 
 If venue permissions are slow, slices 6 and 7 can go before slice 4.
 
@@ -50,7 +50,7 @@ Slice 13 finishes the first version.
 | Slice 3 | Create a Supabase account and allow deployment to the Cloudflare account |
 | Slice 4 | Get permission or cleared terms from at least one source. **Start now: replies may take weeks.** Collection can be built and tested earlier against saved sample pages. |
 | Slice 7 | Choose the name and domain, create a Resend account and verify the domain |
-| Businesses get the form | Check the terms for data stored in the US, and publish a privacy notice |
+| Businesses get the form | Check the terms for data stored in the US, and have the privacy notice checked |
 | Slice 12 | Get the legal points in the brief checked, and move Supabase to the paid plan |
 | `paid-promotion` | Ask an accountant what is needed to issue invoices, set the prices, and agree how promoted events look |
 

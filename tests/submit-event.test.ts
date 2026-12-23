@@ -257,6 +257,20 @@ describe("the empty form", () => {
     );
   });
 
+  test("links to the privacy notice right after the email field", () => {
+    const link = page.querySelector("form a[href='/privacy']")!;
+
+    expect(link.text).toBe(
+      "Какво правим с личните ви данни (отваря се в нов раздел)",
+    );
+    // In this tab, following it would lose what was typed.
+    expect(link.getAttribute("target")).toBe("_blank");
+    const stops = page
+      .querySelectorAll("form :is(a, input, button)")
+      .map((stop) => stop.getAttribute("name") ?? stop.getAttribute("href"));
+    expect(stops.slice(-3)).toEqual(["contactEmail", "/privacy", "intent"]);
+  });
+
   test("leaves checking to the site, and cuts nothing off", () => {
     const form = page.querySelector("form")!;
     expect(form.getAttribute("method")).toBe("post");

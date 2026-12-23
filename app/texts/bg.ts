@@ -85,6 +85,7 @@ export const texts = {
   organiserUrlHint: "Целият адрес, например https://example.com",
   contactEmailHint:
     "Само за връзка с вас за това събитие. Няма да го публикуваме.",
+  toPrivacyNotice: "Какво правим с личните ви данни",
   toPreview: "Вижте как ще изглежда",
   previewTitle: "Преглед",
   previewHeading: "Така ще изглежда събитието",

@@ -16,7 +16,7 @@ Planned: Resend for email.
 
 ### Flow 1: show a page
 1. `workers/app.ts` receives the request and passes it to React Router.
-2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/bg.ts`.
+2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/`.
 3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites.
 4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
@@ -65,7 +65,7 @@ Planned: Resend for email.
 7. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
 
 ### Flow 7: send an event for approval
-1. `GET /submit-event` is an empty form, open to anyone. No page links to it yet.
+1. `GET /submit-event` is an empty form, open to anyone. The home page links to it above the filters, also when the list is empty. Beside the field for the email, the form links to the privacy notice (flow 8), which opens in a new tab so that nothing typed is lost.
 2. Each step is a POST to the same address, with the whole form in it. The pressed button's `intent` says what to do in `app/routes/submit-event.tsx`: `add-date` gives the form with one more row, up to ten, and checks nothing. `edit` gives the form back from the preview. `send` sends the event. Anything else is checked like `preview`.
 3. `readSubmissionRequest()` in `app/lib/submission-request.server.ts` turns the request into the form as typed. It counts while reading and stops above 64 kB, which is a 413 with a page of its own. Missing, repeated or unknown fields never cause an error.
 4. `parseSubmission()` in `app/domain/submission.ts` checks it. With mistakes the answer is a 422: the form with everything typed, each mistake beside its field, and a list of links to the fields above it.
@@ -78,11 +78,16 @@ Planned: Resend for email.
 11. With scripts the preview has a place of its own in the browser's history. The open page remembers the last form in memory, so Back, like the preview's button, shows it filled in without asking the server. Forward then shows the form too, never an old preview. Leaving the page forgets it. The confirmation takes the preview's place, so Back from it shows an empty form.
 12. With scripts, a request that gets no answer or a 413 gives the form back with everything typed and a notice above it (`clientAction` in the route). Any other failure is the error page.
 
-### Flow 8: health check
+### Flow 8: read the privacy notice
+1. `GET /privacy` (`app/routes/privacy.tsx`) is a page of text only, open to anyone. It asks the database nothing and needs no scripts.
+2. The text is in `app/texts/privacy-bg.ts`. The responsible person's name and email address are two values at its top, and a test fails while either is missing. The date of the last change is there too, and is changed by hand with the text.
+3. The notice has to stay true: a change to what is stored, for how long, or who processes it changes the notice too.
+
+### Flow 9: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
-### Flow 9: collect events
+### Flow 10: collect events
 1. `.github/workflows/collect.yml` runs `collector/collect.ts` every day, or by hand. Reading comes first and storing last, so a failure while reading changes nothing.
 2. The job stops before any request if a setting is wrong or the source has no record in `docs/sources/`.
 3. `collector/fetch-page.ts` gets one page at a time, five seconds apart, under the name `KidsEventsSofia`. Anything but a proper page from the source's own site ends the run; nothing is tried twice.

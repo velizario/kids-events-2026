@@ -33,6 +33,12 @@ const previewHeading = (page: Page) =>
   page.getByRole("heading", { name: "Така ще изглежда събитието" });
 const notice = (page: Page, text: RegExp) =>
   page.getByRole("region", { name: text });
+const toNotice = (page: Page) =>
+  page.getByRole("link", {
+    name: "Какво правим с личните ви данни (отваря се в нов раздел)",
+  });
+const noticeHeading = (page: Page) =>
+  page.getByRole("heading", { name: "Лични данни", exact: true });
 const formHeading = (page: Page) =>
   page.getByRole("heading", { name: "Изпратете събитие" });
 
@@ -130,6 +136,28 @@ for (const scripts of [true, false]) {
         expect(await isSamePage(page)).toBe(true);
       }
       expect(app.database.submissions).toHaveLength(1);
+    });
+
+    test("from the home page to the form, and to the notice without losing anything", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page.getByRole("link", { name: "Изпратете събитие" }).click();
+      await expect(formHeading(page)).toBeVisible();
+      await expect(title(page)).toHaveValue("");
+      await fillIn(page);
+
+      await email(page).press("Tab");
+      await expect(toNotice(page)).toBeFocused();
+      const opened = page.waitForEvent("popup");
+      await page.keyboard.press("Enter");
+      const noticePage = await opened;
+      await expect(noticeHeading(noticePage)).toBeVisible();
+      await noticePage.close();
+
+      await expectFilledIn(page);
+      await toPreview(page).click();
+      await expect(previewHeading(page)).toBeFocused();
     });
 
     test("reloading the confirmation sends nothing", async ({ app, page }) => {
@@ -593,6 +621,29 @@ for (const width of [320, 390]) {
       await expect(previewHeading(page)).toBeFocused();
       await expect(previewHeading(page)).toBeInViewport();
       await expectToFit(page);
+    });
+
+    test("the privacy notice fits, with its long email address", async ({
+      page,
+    }) => {
+      await page.goto("/privacy");
+      await expect(noticeHeading(page)).toBeVisible();
+      expect(await pageWidth(page)).toBeLessThanOrEqual(width);
+      for (const link of await page.locator("main a").all()) {
+        const place = (await link.boundingBox())!;
+        expect(place.x).toBeGreaterThanOrEqual(0);
+        expect(place.x + place.width).toBeLessThanOrEqual(width);
+      }
+    });
+
+    test("the link on the home page is there without scrolling", async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await expect(
+        page.getByRole("link", { name: "Изпратете събитие" }),
+      ).toBeInViewport({ ratio: 1 });
+      expect(await pageWidth(page)).toBeLessThanOrEqual(width);
     });
 
     test("the confirmation fits", async ({ page }) => {

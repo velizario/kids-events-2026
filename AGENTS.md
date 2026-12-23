@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from an official source, the Sofia Puppet Theatre. Later, organisers can submit events too, and an admin approves them. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from an official source, the Sofia Puppet Theatre. Anyone can also send an event through a form; it becomes public only when the owner publishes it in the database. Later, an admin approves events by email, and organisers get accounts. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, the form with a preview and a confirmation, a privacy notice, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 
