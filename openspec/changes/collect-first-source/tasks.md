@@ -34,7 +34,7 @@ Scenarios are in `specs/`; "decision N" is in `design.md`.
 
 ## 6. Documents
 
-- [ ] 6.1 `docs/deployment.md`: create the secret key and save it as `SUPABASE_COLLECTOR_KEY`, start a collection by hand, read a failed one, accept fewer performances, stop collection, and check that GitHub's emails arrive. Check each step against the current documentation of Supabase and GitHub. Update `docs/architecture.md`, `README.md`, `AGENTS.md`, and the wording of slices 4 and 8 in `docs/product/roadmap.md`. Verify: each local command runs as written, and a search for the notice and for loading samples online finds only archived documents. Commit: `NOKEY: Explain how collection works`
+- [x] 6.1 `docs/deployment.md`: create the secret key and save it as `SUPABASE_COLLECTOR_KEY`, start a collection by hand, read a failed one, accept fewer performances, stop collection, and check that GitHub's emails arrive. Check each step against the current documentation of Supabase and GitHub. Update `docs/architecture.md`, `README.md`, `AGENTS.md`, and the wording of slices 4 and 8 in `docs/product/roadmap.md`. Verify: each local command runs as written, and a search for the notice and for loading samples online finds only archived documents. Commit: `NOKEY: Explain how collection works`
 
 ## 7. Final check
 

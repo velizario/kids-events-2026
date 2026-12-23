@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events will be collected from official sources or submitted by organisers, and an admin approves submissions. Today it has a home page that lists upcoming events, a page for each event with a calendar file for each date, and a health check. Every page says that this is a trial version with made-up events. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from an official source, the Sofia Puppet Theatre. Later, organisers can submit events too, and an admin approves them. Today it has a home page that lists upcoming events, a page for each event with a calendar file for each date, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 
@@ -33,6 +33,7 @@ openspec validate --all --strict      # check specs and in-progress changes
 
 - Running locally with a database also needs `.env`, copied from `.env.example`. The verify command needs neither.
 - No npm command deploys: only the pipeline does, after a merge to `main` (`docs/deployment.md`). Never run `scripts/deploy.ts` or `wrangler deploy` unless the user asks for a deployment.
+- `collector/collect.ts` calls a real source and the online database. Only the pipeline runs it.
 
 ## Project layout
 
@@ -46,11 +47,13 @@ app/texts/             interface text in Bulgarian, kept apart from code
 workers/app.ts         entry point on Cloudflare Workers; sets the headers of pages and endpoints
 public/_headers        headers of the built files, which don't pass through the Worker
 supabase/migrations/   database changes
+collector/             the daily job that collects events; reads pages with fixed rules, no AI
 scripts/               deployment, the check of a built site, helpers behind npm commands
 tests/                 automated tests, *.test.ts; browser tests are tests/browser/*.spec.ts
 docs/product/          brief and roadmap
 docs/architecture.md   how the parts fit together today
-docs/deployment.md     the owner's guide to putting the site online
+docs/deployment.md     the owner's guide to putting the site online and collecting events
+docs/sources/          what each source allows; no source is collected without a record
 docs/adr/              architecture decisions; do not reverse these without a new ADR
 openspec/specs/        how the app behaves today, one capability per area
 openspec/changes/      proposed changes in progress
@@ -88,7 +91,7 @@ Business rules: those that decide what is on a page live in database functions (
 - Rules in `app/domain/`: unit tests without the framework or network. Rules in database functions: `tests/db/`.
 - Every permission rule: a test that the wrong user is refused.
 - Main user flows: end-to-end tests, few and stable, as browser tests.
-- Event sources: test against saved sample pages, never live sites.
+- Event sources: test against saved sample pages in `tests/sources/`, never live sites. They keep the source's structure and encoding (`windows-1251` for the puppet theatre, so not every editor can change them), with made-up titles, texts and people.
 - Do not weaken, skip or delete an existing test to make the build pass. If a test seems wrong, stop and ask.
 
 ## Never

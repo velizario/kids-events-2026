@@ -64,7 +64,7 @@ Other theatres, ticket sites, sold-out marks (this source has none), photos, fil
 
 - [ ] The deployment is green, and the made-up events are gone
 - [ ] The owner starts the first collection by hand, and compares five events with the theatre's site
-- [ ] The owner receives GitHub's email about a failed run: start the job once for a source that doesn't exist
+- [ ] The owner receives GitHub's email about a failed run, tested as `docs/deployment.md` describes, by starting the job once without its key
 
 ## Open questions for the owner
 

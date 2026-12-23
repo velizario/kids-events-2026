@@ -1,20 +1,22 @@
 # Architecture: kids-events
 
-Describes what exists today. Planned parts are marked as planned; the choices behind them are in `docs/adr/0001-tech-stack.md`. Keep this file current: outdated architecture docs are worse than none.
+Describes what exists today. Planned parts are marked as planned; the choices behind them are in `docs/adr/`. Keep this file current: outdated architecture docs are worse than none.
 
 ## Context
 
 ```
 browser ──► kids-events (Cloudflare Worker) ──► Supabase (Postgres)
+                                                    ▲
+official sources ──► collection job (GitHub, daily) ┘
 ```
 
-Planned: a separate Worker, started on a schedule, that collects events from official sources, and Resend for email.
+Planned: Resend for email.
 
 ## Main flows
 
 ### Flow 1: show a page
 1. `workers/app.ts` receives the request and passes it to React Router.
-2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/bg.ts`. The page shell shows on every page, error pages too, that this is a trial version with made-up events.
+2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/bg.ts`.
 3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites.
 4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
@@ -40,8 +42,9 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 3. If the event can't be loaded, `event_details_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
 4. The page groups the remaining dates by Sofia day, or says that there are none and shows the last one. A detail that isn't known is named as not stated. The page's title and description are also its preview when the link is shared.
 5. Links lead to the organiser's site and, if the address is known, to directions in Google Maps. Google learns about a visitor only when they follow that link, and neither site is told where the visitor came from.
-6. Each remaining date has a plain link to `GET /events/<id>/calendar.ics?start=<moment>` (`app/routes/event-calendar.ts`). It reads the event the same way, and finds the performance whose start is written exactly like that; anything else is a 404, and a failed load a 503. `app/domain/calendar.ts` writes the file: one entry with times in UTC, no end unless it is known, and the same identity each time. No answer of this address is cached.
-7. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
+6. For a collected event, the page shows the Sofia day on which it was last checked.
+7. Each remaining date has a plain link to `GET /events/<id>/calendar.ics?start=<moment>` (`app/routes/event-calendar.ts`). It reads the event the same way, and finds the performance whose start is written exactly like that; anything else is a 404, and a failed load a 503. `app/domain/calendar.ts` writes the file: one entry with times in UTC, no end unless it is known, and the same identity each time. No answer of this address is cached.
+8. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
 
 ### Flow 5: return to the list
 1. After each change the home page saves its list in the browser's `sessionStorage`, under the list's address: the cards, the page that was opened and the last one loaded, the moment the list was made for, and the card that was opened. `app/lib/saved-list.ts` reads and writes it. The key has a version number, to be raised when the shape of the list or of a card changes.
@@ -62,13 +65,21 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
+### Flow 8: collect events
+1. `.github/workflows/collect.yml` runs `collector/collect.ts` every day, or by hand. Reading comes first and storing last, so a failure while reading changes nothing.
+2. The job stops before any request if a setting is wrong or the source has no record in `docs/sources/`.
+3. `collector/fetch-page.ts` gets one page at a time, five seconds apart, under the name `KidsEventsSofia`. Anything but a proper page from the source's own site ends the run; nothing is tried twice.
+4. `collector/puppet-theatre.ts` turns pages into records with fixed rules, without AI. A page that doesn't look as expected ends the run. An entry that isn't for us is skipped and logged.
+5. The database function `store_collection()` stores everything in one step or nothing. It refuses to remove more than half of the coming performances, unless the owner allows it for that run.
+6. Each line of the log is JSON with the run's ID. A failed run is red on GitHub, which emails the owner.
+
 ## Components
 
 | Path | Responsibility |
 |---|---|
 | `workers/app.ts` | Entry point on Cloudflare Workers; adds the headers that all its answers have |
 | `public/_headers` | The headers of the built files, which Cloudflare serves without the Worker |
-| `app/root.tsx` | Page shell, with the trial notice and the bar that says the next page is loading |
+| `app/root.tsx` | Page shell, with the bar that says the next page is loading |
 | `app/routes/error-page.tsx` | Error page, for the shell and for each page |
 | `app/routes.ts`, `app/routes/` | Addresses, pages and endpoints |
 | `app/components/` | Parts of a page that only display what they are given |
@@ -87,8 +98,12 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 | `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
-| `supabase/seed.sql` | Made-up events, loaded locally and by each deployment |
-| `scripts/deploy.ts` | Puts the database changes, the samples and the site online, step by step; only the pipeline runs it |
+| `supabase/seed.sql` | Made-up events, for the local database only |
+| `collector/collect.ts` | One collection: which months and shows, skipping, storing and the log; only the pipeline runs it |
+| `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records |
+| `collector/fetch-page.ts` | Gets a source's pages slowly and honestly |
+| `collector/puppet-theatre.ts` | Reads the puppet theatre's pages |
+| `scripts/deploy.ts` | Puts the database changes and the site online, step by step; only the pipeline runs it |
 | `scripts/deployment-settings.ts` | Checks the deployment's settings, and makes the configuration that is published |
 | `scripts/check-site.ts` | Finds what is wrong with a built or published site |
 
@@ -96,11 +111,19 @@ Planned: a separate Worker, started on a schedule, that collects events from off
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()`, `upcoming_event_cards()` and `event_details()` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()`, `upcoming_event_cards()`, `event_details()` and `store_collection()` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
-Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write.
+Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write, and the collection job through `store_collection()`.
+
+A collected event also has its `source`, its identity there (`source_key`) and the time of the last check (`checked_at`): all three or none. For the puppet theatre the identity is the show's number and the hall, for example `8103/gurko`, because an event has one place. A show in two halls is two events.
+
+`store_collection(collected_source, from_day, until_day, collected_events, accept_fewer)` stores what a source has from one Sofia day until before another. Only the role of Supabase's secret keys may call it, and that role has no other right to the events.
+
+- It adds and updates events by source and identity, so their addresses stay. A new event is published; one that the administrator hid stays hidden.
+- Coming performances in the period that aren't in the input are removed. Past ones and other events are never touched.
+- An event without any performance left stays, because its address must keep working.
 
 `upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
@@ -121,6 +144,7 @@ Rules that decide what is on a page live in database functions like these, becau
 | System | Protocol | Contract file |
 |---|---|---|
 | Supabase | HTTPS through `supabase-js` | `supabase/migrations/` |
+| Sofia Puppet Theatre | its web pages, once a day | `docs/sources/sofia-puppet-theatre.md`; made-up copies of the pages in `tests/sources/` |
 | Supabase and Cloudflare, during a deployment | their command-line tools, `supabase` and `wrangler` | `scripts/deploy.ts` |
 
 ## Checks
@@ -137,24 +161,23 @@ On every pull request:
 
 Before every deployment, `deploy.yml` runs `npm run verify` and all jobs of `project-checks.yml` again, on the code of `main`.
 
-All workflows have read-only access to the repository. The checks need no secrets.
+All workflows have read-only access to the repository. The checks need no secrets. Only `deploy.yml` and `collect.yml` have any.
 
 ## Deployment
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
 - Environments: local, and one trial site online, at a `workers.dev` address with a random part. Anyone who has the address can open it. The first merge with `deploy.yml` creates it
-- Config and secrets: `.env` locally. Online, the site has two Cloudflare secrets, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which each deployment sets. The deployment's own six settings are secrets of the GitHub repository
+- Config and secrets: `.env` locally. Online, the site has two Cloudflare secrets, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which each deployment sets. The deployment's own six settings and the collection job's `SUPABASE_COLLECTOR_KEY` are secrets of the GitHub repository
 - Setup and everyday tasks: `docs/deployment.md`
 
 `.github/workflows/deploy.yml` starts when `main` changes, or by hand for `main`. There is one run at a time, and a run in progress finishes. After the checks, the job `deploy` builds the site and runs `scripts/deploy.ts`, the only step that gets the secrets. It stops at the first failure:
 
 1. Check the settings. An address that isn't HTTPS on `workers.dev`, or has no random part of at least 16 characters, is refused.
 2. Apply the missing migrations with `supabase db push`.
-3. Load the samples from `supabase/seed.sql`, with dates counted from today. Only the earlier samples are replaced.
-4. Publish the site with `wrangler deploy`.
-5. Wait ten seconds, because Cloudflare may still serve the previous version, then check the site online with `checkSiteUntilFine()`, again and again for about a minute until nothing is wrong.
+3. Publish the site with `wrangler deploy`.
+4. Wait ten seconds, because Cloudflare may still serve the previous version, then check the site online with `checkSiteUntilFine()`, again and again for about a minute until nothing is wrong.
 
 - **The database changes before the site**, so the previous version runs on the new database for a moment, or for longer if a later step fails. Each migration has to keep that version working.
-- **A failure before step 4 leaves the previous version online.** When step 5 fails, the new version is already online.
+- **A failure before step 3 leaves the previous version online.** When step 4 fails, the new version is already online.
 - **The address is only in the secret `PREVIEW_URL`.** The Worker's name is its first part. `wrangler.jsonc` turns public addresses off, so running Wrangler by hand gives none; the script turns on the secret one in a copy of the built configuration. Versions get no address of their own.
 - **The log shows no secrets.** The script replaces them, and the parts of the address, in what the tools print.
