@@ -90,14 +90,14 @@ The migration switches on `pg_cron` and plans `delete_old_submissions()` for eve
 *Alternative: a job on GitHub.* It would need another key with rights to delete, and stops when the workflow is switched off.
 
 ### 8. The privacy notice is a page of its own
-`/privacy` shows text from `app/texts/privacy-bg.ts`. The responsible person's name and address are two values at its top, which the owner provides. A test fails while either is missing, so the notice can't go online without them.
+`/privacy` shows text from `app/texts/privacy-bg.ts`. The responsible person's name and address are two values at its top, so they can be changed in one place. The owner provided both (see `proposal.md`). A test fails while either is missing, so the notice can't go online without them.
 
-Draft for the owner's legal check, with the two values in brackets:
+Draft for the owner's legal check:
 
 > **Лични данни**
 > Последна промяна: [дата]
 >
-> **Кой отговаря за данните ви.** [Име или фирма]. Пишете ни на [имейл].
+> **Кой отговаря за данните ви.** Велизар Стоянов. Пишете ни на velizar.stoyanov@gmail.com.
 >
 > **Когато изпратите събитие.** Пазим имейла ви и часа на изпращане. Използваме ги само за да проверим събитието и да се свържем с вас за него. Не ги публикуваме. Без имейл не можем да приемем събитието.
 >
@@ -111,7 +111,7 @@ Draft for the owner's legal check, with the two values in brackets:
 >
 > **Кой обработва данните вместо нас.** Supabase пази базата данни във Франкфурт, Германия. Cloudflare доставя сайта. Двете фирми може да обработват технически данни и извън ЕС.
 >
-> **Вашите права.** Можете да поискате да видите, поправите или изтриете данните си, да ограничим използването им, или да възразите срещу него. Пишете ни на [имейл]. Можете и да подадете жалба до Комисията за защита на личните данни: www.cpdp.bg.
+> **Вашите права.** Можете да поискате да видите, поправите или изтриете данните си, да ограничим използването им, или да възразите срещу него. Пишете ни на velizar.stoyanov@gmail.com. Можете и да подадете жалба до Комисията за защита на личните данни: www.cpdp.bg.
 
 ### Personal data
 

@@ -69,10 +69,10 @@ One theatre alone won't give parents enough events. This change lets a business,
 
 ## Open questions
 
-For the owner, needed before the notice can be finished:
+None. The owner answered both on 2026-12-23, for the privacy notice:
 
-1. **Who is responsible for the data?** The notice must name a person or company.
-2. **Which email address should people write to?** It will be public. A separate address is better than a private one.
+1. **Who is responsible for the data?** Велизар Стоянов (Velizar Stoyanov), a person.
+2. **Which email address should people write to?** velizar.stoyanov@gmail.com. The owner knows that it will be public.
 
 ## Assumptions to confirm in review
 
