@@ -35,6 +35,8 @@ const event: EventRow = {
   checked_at: null,
 };
 
+const cards = [{ ...event, day: "2099-01-09" }];
+
 beforeAll(async () => {
   if (existsSync(".dev.vars")) {
     throw new Error(
@@ -42,7 +44,7 @@ beforeAll(async () => {
     );
   }
   database = await startStandInDatabase();
-  database.answerWithRows([{ ...event, day: "2099-01-09" }]);
+  database.answerWithRows(cards);
   database.answerWithEvents([event]);
   process.env.CLOUDFLARE_INCLUDE_PROCESS_ENV = "true";
   process.env.SUPABASE_URL = database.url;
@@ -85,6 +87,16 @@ test("the built site has nothing wrong", async () => {
   expect(await checkSite(siteUrl)).toEqual([]);
   // Not some other database that this machine happens to have.
   expect(database.calls).not.toEqual([]);
+});
+
+test("the built site without upcoming events has nothing wrong", async () => {
+  database.answerWithRows([]);
+  try {
+    expect((await get("/")).body).not.toContain('href="/events/');
+    expect(await checkSite(siteUrl)).toEqual([]);
+  } finally {
+    database.answerWithRows(cards);
+  }
 });
 
 test.each(["js", "css"] as const)(

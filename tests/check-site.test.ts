@@ -166,10 +166,23 @@ test("a missing referrer rule is reported", async () => {
   ]);
 });
 
-test("a home page without events is reported", async () => {
+test("a home page that says there are no events has nothing wrong", async () => {
+  answers["/"] = {
+    body: HOME_HTML.replace(
+      /<a .*<\/a>/,
+      "<p>В момента няма предстоящи събития.</p>",
+    ),
+  };
+
+  expect(await problemsOfSite()).toEqual([]);
+});
+
+test("a home page with neither events nor that text is reported", async () => {
   answers["/"] = { body: HOME_HTML.replace(EVENT, "/") };
 
-  expect(await problemsOfSite()).toEqual(["The home page: shows no events"]);
+  expect(await problemsOfSite()).toEqual([
+    "The home page: shows no events and doesn't say that there are none",
+  ]);
 });
 
 test("a home page that names no script or style file is reported", async () => {
