@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -9,15 +8,11 @@ import {
   type Show,
   toEvents,
 } from "../collector/puppet-theatre";
+import { savedPage } from "./saved-pages";
 
 const DECEMBER = { year: 2026, month: 12 };
 const JANUARY = { year: 2027, month: 1 };
 const FEBRUARY = { year: 2027, month: 2 };
-
-function savedPage(name: string): string {
-  const file = new URL(`sources/puppet-theatre/${name}.html`, import.meta.url);
-  return new TextDecoder("windows-1251").decode(readFileSync(file));
-}
 
 /** The page with the first `from` changed. Fails if there is none. */
 function changed(html: string, from: string, to: string): string {

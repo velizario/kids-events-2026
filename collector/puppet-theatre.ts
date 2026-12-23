@@ -50,7 +50,7 @@ export type CollectedEvent = {
 };
 
 const SITE = "https://sofiapuppet.com";
-const HOSTS = ["sofiapuppet.com", "www.sofiapuppet.com"];
+export const HOSTS = ["sofiapuppet.com", "www.sofiapuppet.com"];
 
 const MONTHS = [
   "Януари",
