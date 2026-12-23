@@ -50,6 +50,7 @@ const complete: EventRow = {
     starts_at: "2099-01-09T08:30:00Z",
     ends_at: "2099-01-09T09:15:00Z",
   },
+  checked_at: null,
 };
 
 const bare: EventRow = {
@@ -330,6 +331,23 @@ test("without an organiser's link there is only the name", async () => {
     CALENDAR_LINK,
     DIRECTIONS_LINK,
   ]);
+}, 30_000);
+
+test("a collected event says on which Sofia date it was last checked", async () => {
+  // Half past midnight on 23 December in Sofia.
+  const { html } = await openEvent({
+    checked_at: "2020-12-22T22:30:00.123456+00:00",
+  });
+
+  expect(textsOf(html, "p")).toContain(
+    "Последна проверка: 23 декември 2020 г.",
+  );
+}, 30_000);
+
+test("an event that wasn't collected says nothing about a check", async () => {
+  const { html } = await openEvent({ checked_at: null });
+
+  expect(mainText(html)).not.toMatch(/проверка/i);
 }, 30_000);
 
 test("a known address has directions to it in Sofia", async () => {

@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { SOURCES } from "../collector/sources";
 import {
   type Command,
   type CommandResult,
@@ -221,7 +222,6 @@ const PROJECT = SETTINGS.SUPABASE_PROJECT_REF;
 const REMOTE = `--remote=${PROJECT}`;
 const SECRET_TEXTS = [...Object.values(SETTINGS), HOST, NAME];
 const DATABASE_CHANGES = "db push";
-const SAMPLES = "db query";
 const PUBLISHING = "deploy --config";
 
 const BUILT_FILE = "build/server/wrangler.json";
@@ -340,7 +340,7 @@ function expectNothingLeft({ published }: { published: { file: string } }) {
   expect(readdirSync(join(root, "build/server"))).toEqual(["wrangler.json"]);
 }
 
-test("database changes, samples, site and check follow in this order", async () => {
+test("database changes, site and check follow in this order", async () => {
   const { exitCode, commands, checked, published } = await play({
     // What the tool says when there is nothing new.
     answers: {
@@ -354,7 +354,6 @@ test("database changes, samples, site and check follow in this order", async () 
   expect(exitCode).toBe(0);
   expect(commands.map(({ args }) => args.slice(1))).toEqual([
     ["db", "push", "--yes", REMOTE],
-    ["db", "query", "--yes", REMOTE, "-f", "supabase/seed.sql"],
     [
       "deploy",
       "--config",
@@ -373,8 +372,7 @@ test("the tools are the installed ones", async () => {
 
   const tools = commands.map(({ args }) => args[0].replaceAll("\\", "/"));
   expect(tools[0]).toMatch(/node_modules\/supabase\/dist\/supabase\.js$/);
-  expect(tools[1]).toBe(tools[0]);
-  expect(tools[2]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
+  expect(tools[1]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
   expect(tools.every((tool) => existsSync(tool))).toBe(true);
 });
 
@@ -382,17 +380,16 @@ test("the tools are the installed ones", async () => {
 test("the database tool works on a copy without .env files", async () => {
   const { commands } = await play();
 
-  for (const { cwd, files } of commands.slice(0, 2)) {
-    expect(files).toEqual(DATABASE_FILES);
-    expect(existsSync(cwd)).toBe(false);
-  }
+  const { cwd, files } = commands[0];
+  expect(files).toEqual(DATABASE_FILES);
+  expect(existsSync(cwd)).toBe(false);
 });
 
 test("Wrangler gets an empty file instead of the .env files", async () => {
   const { commands, published } = await play();
 
-  expect(commands[2].cwd).toBe(root);
-  expect(commands[2].args.at(-2)).toBe("--env-file");
+  expect(commands[1].cwd).toBe(root);
+  expect(commands[1].args.at(-2)).toBe("--env-file");
   expect(published.envFile).toBe("");
 });
 
@@ -407,14 +404,12 @@ test("each tool gets only the secrets that it needs", async () => {
     },
   });
 
-  const supabase = {
-    PATH: "/usr/bin",
-    DO_NOT_TRACK: "1",
-    SUPABASE_ACCESS_TOKEN: SETTINGS.SUPABASE_ACCESS_TOKEN,
-  };
   expect(commands.map(({ env }) => env)).toEqual([
-    supabase,
-    supabase,
+    {
+      PATH: "/usr/bin",
+      DO_NOT_TRACK: "1",
+      SUPABASE_ACCESS_TOKEN: SETTINGS.SUPABASE_ACCESS_TOKEN,
+    },
     {
       PATH: "/usr/bin",
       DO_NOT_TRACK: "1",
@@ -432,7 +427,7 @@ test("only the project's ID is ever an argument", async () => {
   for (const secret of SECRET_TEXTS.filter((text) => text !== PROJECT)) {
     expect(lines).not.toContain(secret);
   }
-  expect(commands[2].line).not.toContain(PROJECT);
+  expect(commands[1].line).not.toContain(PROJECT);
 });
 
 test("the site is published with the secret name and its two secrets", async () => {
@@ -486,7 +481,7 @@ test("a missing build stops it before anything runs", async () => {
   expect(log).toContain("Nothing online has changed");
 });
 
-test("a failed database change stops it before the samples", async () => {
+test("a failed database change stops it before the site", async () => {
   const { exitCode, commands, checked, log } = await play({
     answers: { [DATABASE_CHANGES]: failing },
   });
@@ -496,18 +491,6 @@ test("a failed database change stops it before the samples", async () => {
   expect(checked).toEqual([]);
   expect(log).toContain("It broke");
   expect(log).toContain("Failed: applying the database changes");
-  expect(log).toContain("The site online hasn't changed");
-});
-
-test("failed samples stop it before the site", async () => {
-  const { exitCode, commands, checked, log } = await play({
-    answers: { [SAMPLES]: failing },
-  });
-
-  expect(exitCode).toBe(1);
-  expect(commands).toHaveLength(2);
-  expect(checked).toEqual([]);
-  expect(log).toContain("Failed: loading the sample events");
   expect(log).toContain("The site online hasn't changed");
 });
 
@@ -591,7 +574,7 @@ test.each<[string, Played]>([
     "printed by the tools",
     {
       answers: Object.fromEntries(
-        [DATABASE_CHANGES, SAMPLES, PUBLISHING].map((command) => [
+        [DATABASE_CHANGES, PUBLISHING].map((command) => [
           command,
           () => ({ exitCode: 0, output: REVEALING }),
         ]),
@@ -794,6 +777,16 @@ const DEPLOY_STEP = [
   ),
 ];
 
+// The one step of a collection with secrets, and only these two.
+const COLLECT_STEP = [
+  "      - run: node collector/collect.ts",
+  "        env:",
+  "          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}",
+  "          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}",
+  "          COLLECT_SOURCE: ${{ inputs.source || 'sofia-puppet-theatre' }}",
+  "          COLLECT_ACCEPT_FEWER: ${{ inputs.accept_fewer || false }}",
+];
+
 test("a deployment starts only on a push to main or by hand", () => {
   const lines = workflow("deploy.yml");
 
@@ -897,13 +890,75 @@ test("the checks that the deployment calls can't be skipped", () => {
   ]);
 });
 
-test("only the deployment's one step gets secrets, and only it deploys", () => {
-  const names = new RegExp(Object.keys(SETTINGS).join("|"), "i");
+test("a collection starts every day or by hand, with two inputs", () => {
+  const lines = workflow("collect.yml");
+
+  expect(keysAt(lines, 0)).toEqual([
+    "name",
+    "on",
+    "permissions",
+    "concurrency",
+    "jobs",
+  ]);
+  // The owner's guides and the job's own messages use this name.
+  expect(lines[0]).toBe("name: Collect events");
+  const on = under(lines, "on");
+  expect(keysAt(on, 2)).toEqual(["schedule", "workflow_dispatch"]);
+  expect(under(on, "schedule", 2)).toEqual(['    - cron: "17 3 * * *"']);
+  const inputs = under(under(on, "workflow_dispatch", 2), "inputs", 4);
+  expect(keysAt(inputs, 6)).toEqual(["source", "accept_fewer"]);
+  expect(under(inputs, "source", 6)).toEqual([
+    "        description: Which source to collect",
+    "        type: choice",
+    "        options:",
+    ...SOURCES.map(({ name }) => `          - ${name}`),
+  ]);
+  const acceptFewer = under(inputs, "accept_fewer", 6);
+  expect(acceptFewer[0]).toMatch(/^ {8}description: "Accept fewer performances/);
+  expect(acceptFewer.slice(1)).toEqual([
+    "        type: boolean",
+    "        default: false",
+  ]);
+});
+
+test("a collection may only read the repository, and none is cancelled", () => {
+  const lines = workflow("collect.yml");
+
+  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+  expect(under(lines, "concurrency")).toEqual([
+    "  group: collect-${{ github.ref }}",
+    "  cancel-in-progress: false",
+  ]);
+});
+
+test("a collection runs only for main, with two secrets in its last step", () => {
+  expect(keysAt(under(workflow("collect.yml"), "jobs"), 2)).toEqual([
+    "collect",
+  ]);
+  expect(job("collect.yml", "collect")).toEqual([
+    ONLY_MAIN,
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 25",
+    "    steps:",
+    ...INSTALL,
+    ...COLLECT_STEP,
+  ]);
+});
+
+test("only two steps get secrets, and only the deployment deploys", () => {
+  const names = new RegExp(
+    [...Object.keys(SETTINGS), "SUPABASE_COLLECTOR_KEY"].join("|"),
+    "i",
+  );
   const files = readdirSync(".github/workflows");
 
   for (const file of files) {
     if (file === "deploy.yml") continue;
-    const text = workflow(file).join("\n");
+    let text = workflow(file).join("\n");
+    if (file === "collect.yml") {
+      text = text.replace(COLLECT_STEP.join("\n"), "");
+      expect(text, file).not.toMatch(/secrets/i);
+    }
 
     expect(text, file).not.toMatch(names);
     expect(text, file).not.toMatch(

@@ -1,0 +1,17 @@
+import { expect, test } from "vitest";
+
+import routes from "../app/routes";
+
+// Collecting starts only in the pipeline. A new address belongs in this list
+// only if a visitor may open it.
+test("the site has only the known addresses, and none starts a collection", () => {
+  // The home page has no path of its own.
+  expect(routes.map(({ path }) => path ?? "/")).toEqual([
+    "/",
+    "events/:eventId",
+    "events/:eventId/calendar.ics",
+    "health",
+    "upcoming-events",
+  ]);
+  expect(routes.filter(({ children }) => children)).toEqual([]);
+});

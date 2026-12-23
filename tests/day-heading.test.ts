@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test, vi } from "vitest";
 
-import { formatDay } from "../app/texts/bg";
+import { formatDay, formatLastCheck } from "../app/texts/bg";
 
 // As in event-card.test.ts: on a machine in Sofia a missing time zone wouldn't
 // show, and a date formatter keeps the zone it was built in on import.
@@ -16,6 +16,20 @@ afterAll(() => {
 });
 
 const inDecember = "2026-12-24T10:00:00.000Z";
+
+describe("last check", () => {
+  test("has the date without a weekday", () => {
+    expect(formatLastCheck("2026-12-23", inDecember)).toBe(
+      "Последна проверка: 23 декември",
+    );
+  });
+
+  test("has the year when it isn't the current one", () => {
+    expect(formatLastCheck("2026-12-23", "2027-01-02T10:00:00.000Z")).toBe(
+      "Последна проверка: 23 декември 2026 г.",
+    );
+  });
+});
 
 describe("day heading", () => {
   test("has the weekday and the date", () => {

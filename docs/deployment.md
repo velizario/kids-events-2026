@@ -1,14 +1,14 @@
-# Putting the site online
+# Putting the site online and collecting events
 
 A guide for the owner. You need no experience with Cloudflare, Supabase or GitHub secrets. The setup takes about half an hour, once. After that, every change merged to `main` goes online by itself.
 
-The menu names were checked on 2026-12-22. If a name has changed, look for the nearest one, or open the linked page.
+The menu names were checked on 2026-12-22, those for collecting events on 2026-12-23. If a name has changed, look for the nearest one, or open the linked page.
 
-**Keep these values private.** You will collect six values and a database password. The six values go **only into GitHub's secrets**. Never put any of them into a chat, an email or a file in the repository, and don't give them to an AI assistant.
+**Keep these values private.** You will collect seven values and a database password. The seven values go **only into GitHub's secrets**. Never put any of them into a chat, an email or a file in the repository, and don't give them to an AI assistant.
 
-- The two **tokens** are like passwords: whoever has one can change your site or your database.
+- The two **tokens** and the **collection key** are like passwords: whoever has one can change your site or your database.
 - The **address** is secret too, because anyone who has it can open the site. Share it only with people who may see the trial version.
-- Save the address, the tokens and the database password in a password manager. GitHub never shows you a saved secret again.
+- Save the address, the tokens, the collection key and the database password in a password manager. GitHub never shows you a saved secret again.
 
 ## What you need and what it costs
 
@@ -36,7 +36,7 @@ Do this **before** you merge the change that adds the deployment. Otherwise the 
 8. In the project, open **Settings > API Keys**. ([API keys](https://supabase.com/docs/guides/api/api-keys))
 9. Copy the **publishable** key, which starts with `sb_publishable_`. If there is none, create one on this page. Save it as `SUPABASE_PUBLISHABLE_KEY`.
 
-> Never use a key that starts with `sb_secret_`, or a long one that starts with `eyJ`. A secret key opens the whole database. The deployment refuses both.
+> For this value, never use a key that starts with `sb_secret_`, or a long one that starts with `eyJ`. The deployment refuses both. A secret key is needed only for [collecting events](#1-create-the-key), under another name.
 
 ### 2. Create the Supabase token
 
@@ -121,9 +121,9 @@ The address has a random part, so that nobody can guess it.
 
 1. Merge the pull request. This starts the deployment.
 2. On GitHub, open **Actions** and select **Deploy** on the left.
-3. Open the newest run. It first repeats all checks. Then the job **deploy** updates the database, loads the made-up events, publishes the site and checks it.
+3. Open the newest run. It first repeats all checks. Then the job **deploy** updates the database, publishes the site and checks it.
 4. Wait until the run is green.
-5. Open your address on your phone. You should see the list of events, and at the top "Пробна версия. Събитията са измислени."
+5. Open your address on your phone. You should see the list. It is empty until the first [collection of events](#collecting-events).
 
 **If it fails at "publishing the site" with a permission error:** the site doesn't exist at Cloudflare yet, and creating it can need more rights than changing it. Cloudflare's documentation doesn't say whether the token from step 4 is enough. ([Rights for Workers](https://developers.cloudflare.com/workers/authorization/))
 
@@ -136,6 +136,77 @@ The address has a random part, so that nobody can guess it.
 7. Start one more deployment, to see that the first token is now enough. If it isn't, create a token as in points 1 and 2 with the access level **Editor**.
 8. Delete the tokens you don't use on the **Account API tokens** page.
 
+## Collecting events
+
+Every morning, a job on GitHub reads the programme of the Sofia Puppet Theatre for this month and the next two. It publishes performances for children and families, and removes those that the theatre has removed. What it may collect and why is in [the record of the source](sources/sofia-puppet-theatre.md).
+
+It skips shows for adults, and performances on other stages, whose place isn't stated.
+
+### 1. Create the key
+
+Do this **before** you merge the change that adds the collection. ([API keys](https://supabase.com/docs/guides/api/api-keys))
+
+1. In your Supabase project, open **Settings > API Keys**.
+2. Under the secret keys, create a **new** one. If you can name it, call it `collector`. Use it for nothing else, so that you can replace it without breaking anything.
+3. Copy the key and save it in your password manager. It starts with `sb_secret_`.
+4. Put it into GitHub as in [step 6 of the setup](#6-put-the-six-values-into-github), with the name `SUPABASE_COLLECTOR_KEY`.
+
+In our events, this key can only store a collection. It could also manage login accounts, so keep it as safe as a password.
+
+### 2. Start the first collection
+
+Merge the change in the morning or during the day, so that you can start the first collection yourself. The daily one starts early in the morning. If the deployment isn't green by the evening, [stop collecting](#stop-collecting) until it is: otherwise the old version of the site could show real events and still say that they are made up.
+
+When the deployment is green:
+
+1. On GitHub, open **Actions** and select **Collect events** on the left.
+2. Select **Run workflow**. Leave the branch **main** and the source as they are, and leave the box for fewer performances empty.
+3. Select the green **Run workflow** button. A run takes a few minutes, because the job waits five seconds between pages.
+4. When the run is green, open your site and compare five events with <https://sofiapuppet.com/programa.php>: title, day, time, hall and age.
+
+### 3. Check that you get emails
+
+GitHub sends emails about a scheduled run to the person who created the workflow, or who last changed its schedule or switched it on again. For a run started by hand, it is the person who started it. ([Notifications](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs))
+
+1. In your GitHub settings, open the notifications and look for **Actions**. Emails have to be on, at least for failed runs.
+2. To test it, delete the secret `SUPABASE_COLLECTOR_KEY` for a moment, start a collection by hand, and wait for the email. The run fails before it reads or changes anything.
+3. Add the secret again, with the key from your password manager, and start one more collection. It has to be green.
+
+This tests the email for a run started by hand. The one for a scheduled run uses the same setting.
+
+GitHub can start a scheduled run late or, when it is very busy, not at all, and then it sends no email. The event page shows when an event was last checked.
+
+### Read a failed collection
+
+Open **Actions**, then **Collect events**, then the run with the red mark, and in it the failed step. Each line is one message. Look for the one with `Failed:`; its `error` or `problems` gives the reason. If there is none, the run stopped before or during the job: start it again.
+
+| The line says | What to do |
+|---|---|
+| `Failed: checking the settings.` | It names the secret that is missing or wrong. Correct it: [Replace a secret](#replace-a-secret). |
+| `Failed: checking the source's record.` | A problem in the code. |
+| `Failed: reading the source.` | Open the page that the line names, or the theatre's programme if it names none. If the theatre's site is down, wait for the next day. If the site refused us, don't try to get around it: ask the theatre to allow the name `KidsEventsSofia`. If the page looks different than before, or has a new kind of note, the job must be adapted to it. |
+| `Failed: storing the collection.` with "more than half" | See [Accept fewer performances](#accept-fewer-performances). |
+| `Failed: storing the collection.` with another reason | See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the key was deleted. Then start the collection again: repeating is safe. |
+
+After a failure, the events stay as they were. Only if the database took too long to answer may it still have stored them.
+
+### Accept fewer performances
+
+The job stops when more than half of the coming performances would disappear, because then the theatre's page is more likely broken than the shows cancelled.
+
+1. Compare our site with the theatre's programme.
+2. If the performances are really gone, start a collection by hand and tick the box **Accept fewer performances**. This counts only for that run.
+3. If they are still in the theatre's programme, don't tick it. The job must be corrected.
+
+### Stop collecting
+
+Do this at once if the theatre withdraws its permission.
+
+1. On GitHub, open **Actions** and select **Collect events**.
+2. Select the button with the three dots, then **Disable workflow**. ([Disable a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows))
+
+The events that are already online stay until their dates have passed. To remove them too, ask for a change that hides them. **Enable workflow** starts the daily collection again.
+
 ## When something goes wrong
 
 GitHub can send you an email when a run fails, if notifications for Actions are on in your GitHub settings. It goes to the person who started the run or merged the change.
@@ -144,7 +215,7 @@ GitHub can send you an email when a run fails, if notifications for Actions are 
 
 1. On GitHub, open **Actions**, then **Deploy**, then the run with the red mark.
 2. Select the job with the red mark.
-3. If it is **verify** or one of the **checks**, the code has a problem. Nothing online has changed. The fix is a new pull request.
+3. If it is **verify** or one of the **checks**, nothing online has changed. Start the deployment again once, because a check can fail by chance. If it fails again, the code has a problem, and the fix is a new pull request.
 4. If it is **deploy**, look at the end of the failed step for the line that starts with `Failed:`. It says which part failed and what has changed online. The lines above or below it give the reason.
 
 Secret values appear as `***`.
@@ -154,7 +225,6 @@ Secret values appear as `***`.
 | `Failed: checking the settings.` | Nothing has changed. | The lines below name each secret that is missing or wrong. Correct it: [Replace a secret](#replace-a-secret). |
 | `Failed: finding the built site.` | Nothing has changed. | A problem in the code or the pipeline, not in your settings. |
 | `Failed: applying the database changes.` | The old site. The database may have some of the changes. | See if the [database is paused](#resume-a-paused-database) or the Supabase token has [expired](#replace-an-expired-token). If the message names a missing permission, create a new token that has it too. Otherwise the change itself needs a fix. |
-| `Failed: loading the sample events.` | The old site, with the new database changes. | The same as above. |
 | `Failed: publishing the site.` | Usually the old site. Cloudflare shows which version is in use: **Workers & Pages**, the site, **Deployments**. | See if the Cloudflare token has [expired](#replace-an-expired-token). For a permission error at a new address, see [The first deployment](#the-first-deployment). |
 | `Failed: checking the site online.` | **The new version.** | The lines below say what is wrong: see the next table. |
 
@@ -178,13 +248,15 @@ Supabase pauses a free project that had little use for seven days. It sends one 
 2. Select your organization, then the paused project.
 3. Select **Resume project** and confirm. This works for one year after the pause.
 4. Wait until the project is ready, then open the site.
-5. If the list is empty, start a deployment by hand.
+5. Start a [collection by hand](#2-start-the-first-collection), because the daily ones failed in the meantime.
 
 ### The list is empty
 
-The made-up events cover six weeks from the last deployment. After six weeks without one, none are left. Start a deployment by hand: it loads them with new dates.
+This is right when the theatre has no performances for children in the coming weeks, for example at the start of January. Compare with its programme. If it has some, look at the last run of **Collect events**: see [Read a failed collection](#read-a-failed-collection).
 
 ### Go back to the previous version
+
+**Never go back to a version from before events were collected.** It would show real events and say that they are made up. In that case, wait for a correction instead, or [take the site offline](#take-the-site-offline).
 
 The quick way, in Cloudflare ([Rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/)):
 
@@ -194,7 +266,7 @@ The quick way, in Cloudflare ([Rollbacks](https://developers.cloudflare.com/work
 
 This lasts only **until the next deployment**, which puts the newest code from `main` online again. So the problem must also be corrected on `main`, through a pull request.
 
-Going back doesn't undo database changes. If you undo a pull request that contained a file in `supabase/migrations/`, that file has to stay. Without it, the next deployment stops at "applying the database changes".
+Going back doesn't undo database changes. If you undo a pull request that contained a file in `supabase/migrations/`, that file has to stay. Without it, the next deployment stops at "applying the database changes". Don't undo the pull request that started collecting events: the old deployment would load the made-up events again, beside the real ones.
 
 ## Everyday tasks
 
@@ -212,7 +284,7 @@ Going back doesn't undo database changes. If you undo a pull request that contai
 1. Open the list of secrets, as in [step 6 of the setup](#6-put-the-six-values-into-github).
 2. Beside the secret's name, look for the button to edit it. If you don't find one, delete the secret and add it again under the same name.
 3. Paste the new value and save.
-4. Start a deployment by hand. A new value is used only from the next deployment on.
+4. Start a deployment by hand. A new value is used only from the next deployment on. For `SUPABASE_COLLECTOR_KEY`, start a collection instead.
 
 ### Replace an expired token
 
@@ -223,7 +295,7 @@ The site stays online when a token expires. Only new deployments fail.
 3. Start a deployment by hand, and wait until it is green.
 4. Delete the old token on the page where you created the new one.
 
-Do the same at once, and delete the old token **first**, if somebody else may have seen it.
+Do the same at once, and delete the old token **first**, if somebody else may have seen it. The collection key doesn't expire, but the same goes for it: delete it at Supabase, then [create a new one](#1-create-the-key).
 
 ### Change the address
 
@@ -245,4 +317,4 @@ Do this when the address has reached people who shouldn't have it. **All old lin
 3. Open **Settings**, scroll to the bottom and select **Delete**. Type the name to confirm.
 4. Open the address. It must no longer show the site.
 
-The database stays. From now on each deployment fails with `PREVIEW_URL isn't set`, and changes nothing online. To put the site online again, add the secret and start a deployment by hand.
+The database stays, and events are still collected every day until you [stop that](#stop-collecting). From now on each deployment fails with `PREVIEW_URL isn't set`, and changes nothing online. To put the site online again, add the secret and start a deployment by hand.

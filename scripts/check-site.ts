@@ -1,5 +1,6 @@
 // What is wrong with a published site. The address is a secret, so no message
 // contains it, and no error's own text, because network errors name the host.
+import { texts } from "../app/texts/bg.ts";
 
 type Answer = { status: number; headers: Headers; body: string };
 
@@ -93,8 +94,10 @@ export async function checkSite(
     const event = /href="(\/events\/[^"/]+)"/.exec(home.body)?.[1];
     if (event) {
       await ask("The event page", event, "not at all");
-    } else {
-      problems.push("The home page: shows no events");
+    } else if (!home.body.includes(texts.noUpcomingEvents)) {
+      problems.push(
+        "The home page: shows no events and doesn't say that there are none",
+      );
     }
     await askNamedFile("A script file", home.body, "js");
     await askNamedFile("A style file", home.body, "css");

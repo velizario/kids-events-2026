@@ -10,6 +10,11 @@ export type EventDetails = Omit<EventCard, "day"> & {
   organiserUrl: string | null;
   /** The one with the latest start, even if it is over; null if it has none. */
   lastPerformance: EventPerformance | null;
+  /**
+   * The Sofia date of the last check at the source, as YYYY-MM-DD; null if the
+   * event wasn't collected.
+   */
+  lastCheckedOn: string | null;
 };
 
 export type PerformanceDay = {
@@ -39,7 +44,8 @@ const sofiaDate = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
 });
 
-function sofiaDay(moment: string): string {
+/** The date of an ISO 8601 moment in Sofia, as YYYY-MM-DD. */
+export function sofiaDay(moment: string): string {
   const parts = sofiaDate.formatToParts(new Date(moment));
   const part = (type: "year" | "month" | "day") =>
     parts.find((p) => p.type === type)?.value;

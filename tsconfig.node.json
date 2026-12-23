@@ -7,6 +7,7 @@
     "vitest.built.config.ts",
     "playwright.config.ts",
     "react-router.config.ts",
+    "collector/**/*.ts",
     "scripts/**/*.ts",
     "tests/**/*",
     "app/domain/**/*",
@@ -15,7 +16,8 @@
     "app/lib/database.types.ts",
     "app/lib/events.server.ts",
     "app/lib/opened-from-list.ts",
-    "app/lib/use-scripts-run.ts"
+    "app/lib/use-scripts-run.ts",
+    "app/routes.ts"
   ],
   "compilerOptions": {
     "composite": true,

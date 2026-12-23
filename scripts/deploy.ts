@@ -136,13 +136,6 @@ export async function deploy({
         "The site online hasn't changed. The database may already have some of the changes.",
     },
     {
-      name: "loading the sample events",
-      start: () =>
-        supabase("db", "query", "--yes", remote, "-f", "supabase/seed.sql"),
-      afterFailure:
-        "The site online hasn't changed. The database already has its changes.",
-    },
-    {
       name: "publishing the site",
       start: () =>
         publish(built, settings, root, (args) =>

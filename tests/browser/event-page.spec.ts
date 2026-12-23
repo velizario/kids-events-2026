@@ -29,6 +29,7 @@ const event: EventRow = {
   organiser_url: "https://example.org/meche",
   performances: [performance],
   last_performance: performance,
+  checked_at: null,
 };
 
 const shareButton = (page: Page) => page.getByRole("button", { name: SHARE });

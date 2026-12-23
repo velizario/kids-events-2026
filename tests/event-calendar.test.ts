@@ -40,6 +40,7 @@ const event: EventRow = {
     { starts_at: "2099-01-10T08:30:00Z", ends_at: null },
   ],
   last_performance: { starts_at: "2099-01-10T08:30:00Z", ends_at: null },
+  checked_at: null,
 };
 
 async function fetchFile(start: string | null = START, id = ID) {

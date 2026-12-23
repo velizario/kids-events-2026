@@ -24,6 +24,13 @@ export type Settings = Record<(typeof NAMES)[number], string> & {
 const ADDRESS =
   /^https:\/\/((?=[a-z0-9-]{16,63}\.)[a-z0-9][a-z0-9-]*\.[a-z0-9-]+\.workers\.dev)\/?$/;
 
+/** What is wrong with a project's reference, or null. */
+export function problemWithProjectRef(value: string): string | null {
+  return /^[a-z0-9]{20}$/.test(value)
+    ? null
+    : "SUPABASE_PROJECT_REF must be 20 small letters or digits, not an address";
+}
+
 /** Chance gives fewer than 6 different ones about 4 times in 100,000. */
 function endsRandomly(name: string): boolean {
   const end = /[0-9a-f]{16}$/.exec(name)?.[0] ?? "";
@@ -50,8 +57,8 @@ export function readSettings(
         `${setting} must be https://<name>.<account>.workers.dev and nothing more. The name has at most 63 small letters, digits and dashes, and ends in at least 16 random characters (0-9 and a-f, at least 6 different ones)`,
       ];
     }
-    if (setting === "SUPABASE_PROJECT_REF" && !/^[a-z0-9]{20}$/.test(value)) {
-      return [`${setting} must be 20 small letters or digits, not an address`];
+    if (setting === "SUPABASE_PROJECT_REF") {
+      return problemWithProjectRef(value) ?? [];
     }
     if (
       setting === "SUPABASE_PUBLISHABLE_KEY" &&

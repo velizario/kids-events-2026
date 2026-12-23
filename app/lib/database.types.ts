@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"title": string,"venue": string | null
+                    "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"checked_at": string | null,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"source": string | null,"source_key": string | null,"title": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category": string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"title": string,"venue"?: string | null
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category": string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title": string,"venue"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"title"?: string,"venue"?: string | null
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category"?: string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     
@@ -47,11 +47,14 @@ isOneToOne: false
           Functions: {
             "event_details":
 { Args: { "as_of": string,"wanted_id": string }; Returns: {
-              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
+              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
             }[]
                            },
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"store_collection":
+{ Args: { "accept_fewer"?: boolean,"collected_events": Json,"collected_source": string,"from_day": string,"until_day": string }; Returns: Json
                            },
 "upcoming_event_cards":
 { Args: { "as_of": string,"page_offset": number,"page_size": number }; Returns: {

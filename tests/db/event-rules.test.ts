@@ -32,6 +32,13 @@ afterAll(async () => {
 
 const valid = { title: "'Test refused'", category: "'other'" };
 
+// Where a collected event comes from.
+const origin: Record<string, string> = {
+  source: "'test-rules'",
+  source_key: "'1/hall'",
+  checked_at: "'2091-01-01 03:17Z'",
+};
+
 test.concurrent.each<[string, Record<string, string>, string]>([
   ["an empty title", { title: "''" }, "events_title_not_blank"],
   ["a title of spaces", { title: "'   '" }, "events_title_not_blank"],
@@ -97,6 +104,26 @@ test.concurrent.each<[string, Record<string, string>, string]>([
     { organiser_url: `'${url}'` },
     "events_organiser_url_web_address",
   ]),
+  ...[
+    ["only a source", "source"],
+    ["only an identity at the source", "source_key"],
+    ["only a time of checking", "checked_at"],
+    ["no time of checking", "source, source_key"],
+    ["no identity at its source", "source, checked_at"],
+    ["no source for its identity", "source_key, checked_at"],
+  ].map(([what, columns]): [string, Record<string, string>, string] => [
+    `an event with ${what}`,
+    Object.fromEntries(
+      columns.split(", ").map((column) => [column, origin[column]]),
+    ),
+    "events_origin_complete",
+  ]),
+  ["an empty source", { ...origin, source: "''" }, "events_source_not_blank"],
+  [
+    "a blank identity at the source",
+    { ...origin, source_key: "E' \\t\\r\\n'" },
+    "events_source_key_not_blank",
+  ],
 ])("refuses %s", async (_case, values, constraint) => {
   const row = { id: `'${id(++lastRefused)}'`, ...valid, ...values };
 
@@ -189,4 +216,47 @@ test("accepts values at the edge of the rules", async () => {
   `);
 
   expect(counts).toEqual({ performances: 3 });
+});
+
+test("accepts an event with its source, and refuses it a second time", async () => {
+  const add = (values: Record<string, string>) => {
+    const row = { id: `'${id(++lastRefused)}'`, ...valid, ...values };
+    return runSql(`insert into public.events (${Object.keys(row).join(", ")})
+      values (${Object.values(row).join(", ")})`);
+  };
+
+  await add(origin);
+  // The same identity at another source, and another one at the same source.
+  await add({ ...origin, source: "'test-rules-2'" });
+  await add({ ...origin, source_key: "'1/other-hall'" });
+
+  await expect(add(origin)).rejects.toThrow(
+    'violates unique constraint "events_one_per_source_key"',
+  );
+  expect(
+    await selectSql(`
+      select source, source_key,
+        checked_at = '2091-01-01 03:17Z' as has_time_of_check
+      from public.events where source like 'test-rules%'
+      order by source, source_key
+    `),
+  ).toEqual([
+    { source: "test-rules", source_key: "1/hall", has_time_of_check: true },
+    {
+      source: "test-rules",
+      source_key: "1/other-hall",
+      has_time_of_check: true,
+    },
+    { source: "test-rules-2", source_key: "1/hall", has_time_of_check: true },
+  ]);
+});
+
+test("accepts events typed in by hand, without a source", async () => {
+  const rows = await selectSql(`
+    select source, source_key, checked_at from public.events
+    where id in ('${accepted}', '${another}')
+  `);
+
+  const none = { source: null, source_key: null, checked_at: null };
+  expect(rows).toEqual([none, none]);
 });
