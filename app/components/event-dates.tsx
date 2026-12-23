@@ -15,7 +15,8 @@ export function EventDates({
   lastPerformance,
   asOf,
 }: {
-  eventId: string;
+  /** Without it, as in a preview, there are no links to calendar files. */
+  eventId?: string;
   /** Those that remain. */
   performances: EventPerformance[];
   lastPerformance: EventPerformance | null;

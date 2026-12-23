@@ -1,0 +1,585 @@
+import { type HTMLElement, parse } from "node-html-parser";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "vitest";
+
+import { sofiaDay } from "../app/domain/event-details";
+import { AREAS, CATEGORIES } from "../app/domain/event-filters";
+import { dateMistakes, fieldMistakes, formatDay } from "../app/texts/bg";
+import { startApp } from "./app-server";
+
+// Runs the real app. No answer here may need the database.
+let app: Awaited<ReturnType<typeof startApp>>;
+let address: string;
+
+beforeAll(async () => {
+  app = await startApp();
+  address = `${app.siteUrl}submit-event`;
+}, 60_000);
+
+beforeEach(() => app.reset());
+
+afterEach(() => {
+  expect(app.database.calls).toEqual([]);
+  // Such as an error while a page is made.
+  expect(app.logged.filter((line) => /error/i.test(line))).toEqual([]);
+});
+
+afterAll(() => app?.stop());
+
+/** The app uses the real clock, so the dates are counted from today. */
+const inDays = (days: number) =>
+  sofiaDay(new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString());
+
+/** What the form sends, field by field; a name can come more than once. */
+type Sent = Record<string, string | string[]>;
+
+const VALID: Sent = {
+  title: "Ателие за маски",
+  category: "workshop",
+  description: "Децата правят маски.\r\nНосете ножици.",
+  day: inDays(30),
+  start: "11:00",
+  end: "",
+  venue: "Работилница Пример",
+  address: "ул. Примерна 1",
+  area: "",
+  ageMin: "4",
+  ageMax: "",
+  priceMin: "",
+  priceMax: "",
+  organiser: "Клуб Пример",
+  organiserUrl: "",
+  contactEmail: "sender@example.test",
+};
+
+const EVERYTHING = {
+  ...VALID,
+  area: "krasna-polyana",
+  ageMax: "7",
+  priceMin: "8",
+  priceMax: "12",
+  organiserUrl: "https://example.test/maski?a=1&b=2",
+  day: [inDays(31), "", inDays(30)],
+  start: ["10:30", "", "11:00"],
+  end: ["", "", "12:15"],
+} satisfies Sent;
+
+/** Fields for so many dates, each at a minute of its own. */
+const dates = (count: number): Sent => ({
+  day: Array(count).fill(inDays(30)),
+  start: Array.from({ length: count }, (_, i) => `11:${String(i % 60).padStart(2, "0")}`),
+  end: Array(count).fill(""),
+});
+
+const encode = (sent: Sent) =>
+  new URLSearchParams(
+    Object.entries(sent).flatMap(([name, value]) =>
+      [value].flat().map((one): [string, string] => [name, one]),
+    ),
+  );
+
+async function answer(body: RequestInit["body"], init: RequestInit = {}) {
+  const response = await fetch(address, { method: "POST", body, ...init });
+  return {
+    status: response.status,
+    cached: response.headers.get("cache-control"),
+    page: parse(await response.text()),
+  };
+}
+
+const post = (intent: string, changes: Sent = {}) =>
+  answer(encode({ ...VALID, ...changes, intent }));
+
+/** What the page would send again, read as a browser reads its fields. */
+function carried(page: HTMLElement): Sent {
+  const found: Record<string, string[]> = {};
+  for (const field of page.querySelectorAll("form [name]")) {
+    if (field.tagName === "BUTTON") continue;
+    if (
+      field.getAttribute("type") === "checkbox" &&
+      !field.hasAttribute("checked")
+    ) {
+      continue;
+    }
+    const value =
+      field.tagName === "TEXTAREA"
+        ? field.text
+        : field.tagName === "SELECT"
+          ? (field.querySelector("option[selected]")?.getAttribute("value") ??
+            "")
+          : (field.getAttribute("value") ?? "");
+    (found[field.getAttribute("name")!] ??= []).push(value);
+  }
+  return Object.fromEntries(
+    Object.entries(found).map(([name, values]) => [
+      name,
+      values.length === 1 ? values[0] : values,
+    ]),
+  );
+}
+
+const control = (page: HTMLElement, name: string, index = 0) =>
+  page.querySelectorAll(`form [name=${name}]`)[index];
+
+/** The texts that a screen reader reads with a field. */
+const described = (page: HTMLElement, field: HTMLElement) =>
+  (field.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map((id) => page.getElementById(id)!.text);
+
+/** The list above the form: each text, and the name of the field it leads to. */
+const listed = (page: HTMLElement) =>
+  page.querySelectorAll("#mistakes a").map((link) => [
+    link.text,
+    page
+      .getElementById(link.getAttribute("href")!.replace(/^#/, ""))!
+      .getAttribute("name"),
+  ]);
+
+const invalid = (page: HTMLElement) =>
+  page
+    .querySelectorAll("[aria-invalid=true]")
+    .map((field) => field.getAttribute("name"));
+
+const buttons = (page: HTMLElement) =>
+  page.querySelectorAll("button").map((button) => button.getAttribute("value"));
+
+const heading = (page: HTMLElement) => page.querySelector("h1")?.text;
+
+describe("the empty form", () => {
+  let page: HTMLElement;
+  beforeEach(async () => {
+    const response = await fetch(address);
+    expect(response.status).toBe(200);
+    page = parse(await response.text());
+  });
+
+  test("has nothing filled in, and one row for a date", () => {
+    const empty = Object.keys(VALID).map((name) => [name, ""]);
+    expect(carried(page)).toEqual(Object.fromEntries(empty));
+    expect(page.querySelectorAll("[aria-invalid]")).toEqual([]);
+    expect(page.getElementById("mistakes")).toBeNull();
+  });
+
+  test("names each field, and says whether it is required", () => {
+    const fields = page
+      .querySelectorAll("form [name]")
+      .filter((field) => field.tagName !== "BUTTON");
+    const labels = Object.fromEntries(
+      fields.map((field) => [
+        field.getAttribute("name"),
+        page.querySelector(`label[for=${field.id}]`)?.text,
+      ]),
+    );
+
+    expect(labels).toEqual({
+      title: "Заглавие (задължително)",
+      category: "Вид (задължително)",
+      description: "Описание (задължително)",
+      day: "Ден (задължително)",
+      start: "Начало (задължително)",
+      end: "Край (по избор)",
+      venue: "Място (задължително)",
+      address: "Адрес (задължително)",
+      area: "Район (по избор)",
+      ageMin: "Най-малка възраст (задължително)",
+      ageMax: "Най-голяма възраст (по избор)",
+      free: "Безплатно (по избор)",
+      priceMin: "Цена или най-ниска цена, в евро (по избор)",
+      priceMax: "Най-висока цена, в евро (по избор)",
+      organiser: "Име на организатора (задължително)",
+      organiserUrl: "Сайт на организатора (по избор)",
+      contactEmail: "Вашият имейл (задължително)",
+    });
+  });
+
+  test("offers every category and district", () => {
+    const values = (name: string) =>
+      control(page, name)
+        .querySelectorAll("option")
+        .map((option) => option.getAttribute("value"));
+
+    expect(values("category")).toEqual(["", ...CATEGORIES]);
+    expect(values("area")).toEqual(["", ...AREAS]);
+  });
+
+  test("says what becomes public, and asks for nothing about children", () => {
+    expect(page.querySelector("main")!.text).toContain(
+      "Събитието става публично едва след като го одобрим.",
+    );
+    expect(page.querySelector("main")!.text).toContain(
+      "Не пишете лични данни на деца",
+    );
+  });
+
+  test("leaves checking to the site, and cuts nothing off", () => {
+    const form = page.querySelector("form")!;
+    expect(form.getAttribute("method")).toBe("post");
+    expect(form.hasAttribute("novalidate")).toBe(true);
+    // It would count an emoji twice.
+    expect(form.querySelectorAll("[maxlength]")).toEqual([]);
+  });
+});
+
+describe("mistakes", () => {
+  test("two mistakes are explained, and everything else is kept", async () => {
+    const changes = { ...EVERYTHING, title: "", contactEmail: "sender@" };
+    const { status, page } = await post("preview", changes);
+
+    expect(status).toBe(422);
+    expect(listed(page)).toEqual([
+      [fieldMistakes.title.missing, "title"],
+      [fieldMistakes.contactEmail.invalid, "contactEmail"],
+    ]);
+    expect(invalid(page)).toEqual(["title", "contactEmail"]);
+    expect(described(page, control(page, "title"))).toContain(
+      fieldMistakes.title.missing,
+    );
+    expect(described(page, control(page, "contactEmail"))).toContain(
+      fieldMistakes.contactEmail.invalid,
+    );
+    expect(carried(page)).toEqual(changes);
+    // Without scripts this is what gives it the focus.
+    expect(page.querySelectorAll("[autofocus]").map(({ id }) => id)).toEqual([
+      "mistakes",
+    ]);
+    expect(page.querySelector("title")!.text).toContain("Грешки");
+  });
+
+  test("with nothing filled in, each field has its mistake in its order", async () => {
+    const { status, page } = await answer(
+      encode({ intent: "preview", free: "yes", priceMin: "x" }),
+    );
+
+    expect(status).toBe(422);
+    expect(listed(page).map(([, name]) => name)).toEqual([
+      "title",
+      "category",
+      "description",
+      "day",
+      "venue",
+      "address",
+      "ageMin",
+      "free",
+      "organiser",
+      "contactEmail",
+    ]);
+    expect(invalid(page)).toEqual(listed(page).map(([, name]) => name));
+    expect(described(page, control(page, "day"))).toContain(
+      fieldMistakes.dates.missing,
+    );
+    expect(carried(page)).toMatchObject({ free: "yes", priceMin: "x" });
+  });
+
+  test("the mistake of a date is beside its row, at the part that is wrong", async () => {
+    const rows = [
+      [inDays(30), "11:00", ""],
+      [inDays(30), "", ""],
+      ["", "", ""],
+      [inDays(30), "12:00", "11:30"],
+      [inDays(-1), "11:00", ""],
+      [inDays(30), "13:00", "25:00"],
+      [inDays(30), "7 часа", ""],
+    ];
+    const column = (index: number) => rows.map((row) => row[index]);
+    const { page } = await post("preview", {
+      day: column(0),
+      start: column(1),
+      end: column(2),
+    });
+
+    expect(listed(page)).toEqual([
+      [`Дата 2: ${dateMistakes.missingStart}`, "start"],
+      [`Дата 4: ${dateMistakes.endNotAfterStart}`, "end"],
+      [`Дата 5: ${dateMistakes.past}`, "day"],
+      [`Дата 6: ${dateMistakes.invalidTime}`, "end"],
+      [`Дата 7: ${dateMistakes.invalidTime}`, "start"],
+    ]);
+    expect(invalid(page)).toEqual(["start", "end", "day", "end", "start"]);
+    expect(described(page, control(page, "start", 1))).toEqual([
+      dateMistakes.missingStart,
+    ]);
+    expect(described(page, control(page, "start", 0))).toEqual([]);
+  });
+
+  test("a date or time that a browser's own field can't show is kept as text", async () => {
+    const { page } = await post("preview", {
+      day: [inDays(-1), "2027-02-30"],
+      start: ["11:00", "7 часа"],
+      end: ["", "12:00"],
+    });
+    const types = (name: string) =>
+      page
+        .querySelectorAll(`form [name=${name}]`)
+        .map((field) => field.getAttribute("type"));
+
+    expect(carried(page).day).toEqual([inDays(-1), "2027-02-30"]);
+    expect(types("day")).toEqual(["date", "text"]);
+    expect(types("start")).toEqual(["time", "text"]);
+    expect(types("end")).toEqual(["time", "time"]);
+  });
+
+  test.each([
+    ["category", "cinema"],
+    ["area", "Лозенец"],
+    ["ageMin", "13"],
+    ["ageMax", "-1"],
+  ] as const)("%s %j isn't offered, so it is refused", async (name, value) => {
+    const { status, page } = await post("preview", { [name]: value });
+
+    expect(status).toBe(422);
+    expect(listed(page)).toEqual([
+      [(fieldMistakes[name] as { unknown: string }).unknown, name],
+    ]);
+  });
+});
+
+describe("dates", () => {
+  test("another row is added without checking anything", async () => {
+    const changes = { ...EVERYTHING, title: "", contactEmail: "sender@" };
+    const { status, page } = await post("add-date", changes);
+
+    expect(status).toBe(200);
+    expect(carried(page)).toEqual({
+      ...changes,
+      day: [...changes.day, ""],
+      start: [...changes.start, ""],
+      end: [...changes.end, ""],
+    });
+    expect(page.querySelectorAll("[aria-invalid]")).toEqual([]);
+    expect(page.querySelectorAll("[autofocus]")).toEqual([
+      control(page, "day", 3),
+    ]);
+  });
+
+  test("there are at most ten rows", async () => {
+    const tenth = await post("add-date", dates(9));
+    expect(carried(tenth.page).day).toHaveLength(10);
+    expect(buttons(tenth.page)).not.toContain("add-date");
+
+    const eleventh = await post("add-date", dates(10));
+    expect(carried(eleventh.page).day).toHaveLength(10);
+
+    expect(buttons((await post("add-date", dates(8))).page)).toContain(
+      "add-date",
+    );
+  });
+
+  test("ten dates are accepted", async () => {
+    expect((await post("preview", dates(10))).status).toBe(200);
+  });
+
+  test.each([11, 12, 1500])(
+    "%i dates are refused, and the page stays short",
+    async (count) => {
+      const { status, page } = await post("preview", dates(count));
+
+      expect(status).toBe(422);
+      expect(listed(page)).toEqual([[fieldMistakes.dates.tooMany, "day"]]);
+      expect(carried(page).day).toHaveLength(11);
+    },
+  );
+
+  test("a date after many empty rows isn't lost", async () => {
+    const empty = Array(20).fill("");
+    const { status, page } = await post("preview", {
+      day: [...empty, inDays(30)],
+      start: [...empty, "11:00"],
+      end: [...empty, ""],
+    });
+
+    expect(status).toBe(200);
+    expect(carried(page).day).toBe(inDays(30));
+  });
+});
+
+describe("the preview", () => {
+  test("shows the event as its page will, and the email apart from it", async () => {
+    const { status, page } = await post("preview", EVERYTHING);
+
+    expect(status).toBe(200);
+    expect(heading(page)).toBe("Ателие за маски");
+    const event = page.querySelector("article")!;
+    for (const text of [
+      "4–7 г.",
+      "Работилница Пример",
+      "ул. Примерна 1 · Красна поляна",
+      "8–12 €",
+      "организатор: Клуб Пример",
+      "Децата правят маски.\nНосете ножици.",
+    ]) {
+      expect(event.text).toContain(text);
+    }
+    // By time, as on the event's page, and not in the order of the form.
+    const now = new Date().toISOString();
+    expect(event.querySelectorAll("h3").map(({ text }) => text)).toEqual([
+      formatDay(inDays(30), now),
+      formatDay(inDays(31), now),
+    ]);
+    expect(event.text).toContain("11:00–12:15");
+    expect(event.text).not.toContain("sender@example.test");
+
+    const box = page.getElementById("preview")!;
+    expect(box.text).toContain("sender@example.test");
+    expect(box.text).toContain("няма да е публичен");
+    expect(page.querySelector("title")!.text).toContain("Преглед");
+    expect(page.querySelectorAll("[autofocus]").map(({ text }) => text)).toEqual(
+      [box.querySelector("h2")!.text],
+    );
+  });
+
+  test("has only links that a parent can use, and a way back to the form", async () => {
+    const { page } = await post("preview", EVERYTHING);
+
+    expect(page.querySelectorAll("a").map(({ text }) => text)).toEqual([
+      "Упътване",
+      "Към сайта на организатора",
+    ]);
+    expect(buttons(page)).toEqual(["edit"]);
+  });
+
+  test.each([
+    [{ priceMin: "7,50" }, "7,50 €"],
+    [{ priceMin: "8", priceMax: "12" }, "8–12 €"],
+    [{ free: "yes" }, "Безплатно"],
+    [{}, "цена: не е посочена"],
+  ])("the price %j is shown as %s", async (price, text) => {
+    const { page } = await post("preview", price as Sent);
+
+    expect(page.querySelectorAll("article p").map((p) => p.text)).toContain(
+      text,
+    );
+  });
+
+  test("carries everything, and going back shows it again", async () => {
+    const changes = { ...EVERYTHING, title: " <b>\"Маски\" & още</b> " };
+    const preview = await post("preview", changes);
+    expect(carried(preview.page)).toEqual(changes);
+
+    const form = await answer(
+      encode({ ...carried(preview.page), intent: "edit" }),
+    );
+
+    expect(form.status).toBe(200);
+    expect(carried(form.page)).toEqual(changes);
+    expect(form.page.querySelectorAll("[aria-invalid]")).toEqual([]);
+    expect(
+      form.page.querySelectorAll("[autofocus]").map(({ tagName }) => tagName),
+    ).toEqual(["H1"]);
+  });
+
+  test("a chosen free entry comes back too", async () => {
+    const preview = await post("preview", { free: "yes" });
+    expect(carried(preview.page).free).toBe("yes");
+    const form = await post("edit", carried(preview.page));
+    expect(carried(form.page).free).toBe("yes");
+  });
+
+  test("page code is shown as text", async () => {
+    const description = "<script>window.ran = true</script>";
+    const { page } = await post("preview", { description });
+
+    expect(
+      page.querySelectorAll("article p").map((p) => p.text),
+    ).toContain(description);
+    expect(page.querySelector("article script")).toBeNull();
+    const scripts = page.querySelectorAll("script").map((s) => s.innerHTML);
+    expect(scripts.join()).not.toContain("<script");
+  });
+});
+
+describe("any request gets a proper answer", () => {
+  test.each(["preview", "add-date", "edit"])(
+    "%s isn't cached",
+    async (intent) => {
+      expect((await post(intent)).cached).toBe("no-store");
+      expect((await post(intent, { title: "" })).cached).toBe("no-store");
+    },
+  );
+
+  test.each(["send", "", "toString"])(
+    "the unknown intent %j is a check, like the preview",
+    async (intent) => {
+      expect(buttons((await post(intent)).page)).toEqual(["edit"]);
+      expect((await post(intent, { title: "" })).status).toBe(422);
+    },
+  );
+
+  test("missing, repeated and unknown fields", async () => {
+    expect((await answer("")).status).toBe(422);
+    expect((await answer("intent=edit")).status).toBe(200);
+    expect((await answer("intent=add-date&day=x&day=y&end=z")).status).toBe(200);
+
+    const repeated = await post("preview", { title: ["Първо", "Второ"], x: "1" });
+    expect(repeated.status).toBe(200);
+    expect(heading(repeated.page)).toBe("Първо");
+  });
+
+  test("a form with a file, or something that isn't a form", async () => {
+    const files = new FormData();
+    files.set("intent", "preview");
+    files.set("title", new Blob(["x"]), "x.txt");
+
+    expect((await answer(files)).status).toBe(422);
+    expect(
+      (
+        await answer("{", { headers: { "Content-Type": "application/json" } })
+      ).status,
+    ).toBe(422);
+  });
+
+  test("another site can't send the form", async () => {
+    const init = { headers: { Origin: "https://example.test" } };
+
+    expect((await answer(encode(VALID), init)).status).toBe(400);
+    // React Router says why.
+    expect(app.logged.splice(0).join()).toContain("does not match `origin`");
+  });
+});
+
+describe("far too much data", () => {
+  const LIMIT = 64 * 1024;
+  /** A valid form of exactly so many bytes; the site ignores what fills it. */
+  const ofSize = (bytes: number) => {
+    const form = `${encode({ ...VALID, intent: "preview" })}&filler=`;
+    return form.padEnd(bytes, "x");
+  };
+  /** Sent in parts, so without a Content-Length. */
+  const inParts = (body: string) =>
+    ({
+      body: new Blob([body]).stream(),
+      duplex: "half",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    }) as RequestInit;
+
+  test("64 kB is accepted", async () => {
+    expect((await answer(ofSize(LIMIT))).status).toBe(200);
+    const { body, ...init } = inParts(ofSize(LIMIT));
+    expect((await answer(body, init)).status).toBe(200);
+  });
+
+  test("more is refused, with a way back to the form", async () => {
+    const { body, ...init } = inParts(ofSize(LIMIT + 1));
+    for (const refused of [
+      await answer(ofSize(LIMIT + 1)),
+      await answer(body, init),
+    ]) {
+      expect(refused.status).toBe(413);
+      expect(refused.cached).toBe("no-store");
+      expect(heading(refused.page)).toBe("Текстът е твърде дълъг");
+      expect(
+        refused.page
+          .querySelectorAll("main a")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(["/submit-event"]);
+    }
+  });
+});

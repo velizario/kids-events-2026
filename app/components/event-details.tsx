@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 
 import type { EventDetails } from "../domain/event-details";
+import type { EventPreview } from "../domain/submission-preview";
 import {
   formatAges,
   formatLastCheck,
@@ -11,20 +12,21 @@ import {
 import { EventDates } from "./event-dates";
 import { EventPicture } from "./event-picture";
 
-/** Everything about one event, as its own page shows it. */
+/** Everything about one event, as its own page shows it or will show it. */
 export function EventDetailsView({
   event,
   asOf,
   titleRef,
   share,
 }: {
-  event: EventDetails;
+  /** A preview has no ID yet. */
+  event: EventPreview & Partial<Pick<EventDetails, "eventId">>;
   /** The moment the page was made for, as ISO 8601. */
   asOf: string;
   /** For moving the focus to the title. */
-  titleRef: Ref<HTMLHeadingElement>;
+  titleRef?: Ref<HTMLHeadingElement>;
   /** How to pass the event on, below its details. */
-  share: ReactNode;
+  share?: ReactNode;
 }) {
   return (
     <article className="wrap-anywhere">
@@ -92,7 +94,7 @@ function directionsUrl(address: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
 }
 
-function Place({ event }: { event: EventDetails }) {
+function Place({ event }: { event: EventPreview }) {
   return (
     <div className="py-3">
       <p

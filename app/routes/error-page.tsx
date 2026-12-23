@@ -4,14 +4,35 @@ import { isRouteErrorResponse } from "react-router";
 import { useScriptsRun } from "../lib/use-scripts-run";
 import { texts } from "../texts/bg";
 
+const NOT_FOUND = {
+  title: texts.notFoundTitle,
+  details: texts.notFoundDetails,
+  href: "/",
+  link: texts.backToHome,
+};
+/** Only the form for sending an event refuses a request for its size. */
+const TOO_LARGE = {
+  title: texts.tooLargeTitle,
+  details: texts.tooLargeDetails,
+  href: "/submit-event",
+  link: texts.backToForm,
+};
+const FAILED = {
+  title: texts.errorTitle,
+  details: texts.errorDetails,
+  href: "/",
+  link: texts.backToHome,
+};
+
 /**
  * What a visitor sees instead of a page that isn't there or can't be shown.
  * A page that links lead to exports it as its own `ErrorBoundary`: the one in
  * `root.tsx` makes the browser build the whole document again.
  */
 export function ErrorPage({ error }: { error: unknown }) {
-  const notFound = isRouteErrorResponse(error) && error.status === 404;
-  const title = notFound ? texts.notFoundTitle : texts.errorTitle;
+  const status = isRouteErrorResponse(error) ? error.status : null;
+  const { title, details, href, link } =
+    status === 404 ? NOT_FOUND : status === 413 ? TOO_LARGE : FAILED;
   const stack =
     import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -33,11 +54,9 @@ export function ErrorPage({ error }: { error: unknown }) {
       >
         {title}
       </h1>
-      <p className="mt-2">
-        {notFound ? texts.notFoundDetails : texts.errorDetails}
-      </p>
-      <a href="/" className="mt-4 inline-block py-2 underline">
-        {texts.backToHome}
+      <p className="mt-2">{details}</p>
+      <a href={href} className="mt-4 inline-block py-2 underline">
+        {link}
       </a>
       {stack && <pre className="mt-4 overflow-x-auto">{stack}</pre>}
     </main>

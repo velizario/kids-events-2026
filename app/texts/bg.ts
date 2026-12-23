@@ -1,6 +1,10 @@
 // The deployment runs this file in plain Node.js, so it can import only types.
 import type { EventFilters } from "../domain/event-filters";
-import type { DateMistake, FieldMistakes } from "../domain/submission";
+import type {
+  DateMistake,
+  DateRow,
+  FieldMistakes,
+} from "../domain/submission";
 
 export const texts = {
   siteName: "Детски събития в София",
@@ -56,6 +60,61 @@ export const texts = {
   anyChoice: "Всички",
   applyFilters: "Покажете събитията",
   clearFilters: "Изчистете филтрите",
+  tooLargeTitle: "Текстът е твърде дълъг",
+  tooLargeDetails:
+    "Не успяхме да приемем попълненото. Опитайте отново с по-кратко описание, до 2000 знака.",
+  backToForm: "Към формата",
+  submitTitle: "Изпратете събитие",
+  submitIntro:
+    "Попълнете данните и вижте как ще изглежда събитието. Събитието става публично едва след като го одобрим.",
+  noChildrenData:
+    "Не пишете лични данни на деца, например имена, телефони или училище.",
+  mistakesTitle: "Грешки",
+  mistakesHeading: "Поправете тези грешки",
+  required: "задължително",
+  optional: "по избор",
+  choose: "Изберете",
+  datesHint:
+    "До 10 дати, с часовете в София. Редовете, които оставите празни, не се броят.",
+  addDate: "Добавете още една дата",
+  priceHint:
+    "Ако цената е само една, попълнете само първото поле. Ако не знаете цената, оставете всичко празно.",
+  organiserHint: "Името ще се вижда от всички.",
+  organiserUrlHint: "Целият адрес, например https://example.com",
+  contactEmailHint:
+    "Само за връзка с вас за това събитие. Няма да го публикуваме.",
+  toPreview: "Вижте как ще изглежда",
+  previewTitle: "Преглед",
+  previewHeading: "Така ще изглежда събитието",
+  previewNotSent: "Това е само преглед. Събитието още не е изпратено.",
+  yourEmail: "Вашият имейл",
+  emailNotPublic: "Той няма да е публичен.",
+  changeDetails: "Променете данните",
+};
+
+/** The names of the form's fields, in the order in which they come. */
+export const fieldLabels: Record<keyof FieldMistakes, string> = {
+  title: "Заглавие",
+  category: "Вид",
+  description: "Описание",
+  dates: "Дати и часове",
+  venue: "Място",
+  address: "Адрес",
+  area: "Район",
+  ageMin: "Най-малка възраст",
+  ageMax: "Най-голяма възраст",
+  free: "Безплатно",
+  priceMin: "Цена или най-ниска цена, в евро",
+  priceMax: "Най-висока цена, в евро",
+  organiser: "Име на организатора",
+  organiserUrl: "Сайт на организатора",
+  contactEmail: "Вашият имейл",
+};
+
+export const datePartLabels: Record<keyof DateRow, string> = {
+  day: "Ден",
+  start: "Начало",
+  end: "Край",
 };
 
 export const timeNames = {
@@ -297,6 +356,11 @@ export function formatWeekday(day: number): string {
 
 export function formatAgeChoice(age: number): string {
   return age === 0 ? "Под 1 г." : `${age} г.`;
+}
+
+/** One row of dates in the form, counted from 1. */
+export function formatDateRow(number: number): string {
+  return `Дата ${number}`;
 }
 
 /** At least one filter is chosen. `areaName` is the name of the chosen area. */

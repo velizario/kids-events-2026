@@ -51,6 +51,43 @@ export type SubmissionForm = Record<keyof typeof TEXT_LIMITS, string> & {
   dates: DateRow[];
 };
 
+/** The fields of the form that hold one text, by their names in a request. */
+export const TEXT_FIELDS = [
+  "title",
+  "category",
+  "description",
+  "venue",
+  "address",
+  "area",
+  "ageMin",
+  "ageMax",
+  "priceMin",
+  "priceMax",
+  "organiser",
+  "organiserUrl",
+  "contactEmail",
+] as const satisfies (keyof SubmissionForm)[];
+
+export const EMPTY_ROW: DateRow = { day: "", start: "", end: "" };
+
+export const EMPTY_FORM: SubmissionForm = {
+  title: "",
+  category: "",
+  description: "",
+  venue: "",
+  address: "",
+  area: "",
+  ageMin: "",
+  ageMax: "",
+  free: false,
+  priceMin: "",
+  priceMax: "",
+  organiser: "",
+  organiserUrl: "",
+  contactEmail: "",
+  dates: [EMPTY_ROW],
+};
+
 /** What `submit_event()` takes. A detail that isn't known is null. */
 export type Submission = {
   title: string;
@@ -206,6 +243,31 @@ export function parseSubmission(
   };
 }
 
+/** The part of a row that its mistake is about. */
+export function mistakenPart(
+  { day, start }: DateRow,
+  mistake: DateMistake,
+): keyof DateRow {
+  switch (mistake) {
+    case "missingStart":
+      return "start";
+    case "invalidTime":
+    case "skippedTime":
+      // Either time can be the wrong one.
+      return sofiaMoment(day.trim(), start.trim()) ? "end" : "start";
+    case "endNotAfterStart":
+    case "tooLong":
+      return "end";
+    default:
+      return "day";
+  }
+}
+
+/** Nothing was entered, so the row doesn't count as a date. */
+export function isEmptyRow({ day, start, end }: DateRow): boolean {
+  return (day + start + end).trim() === "";
+}
+
 /**
  * Browsers send line breaks as CRLF. All CRs before an LF go, or the database
  * would still find a CRLF in what is left of CR CR LF.
@@ -289,8 +351,7 @@ function parseDates(
     start: start.trim(),
     end: end.trim(),
   }));
-  const isEmpty = ({ day, start, end }: DateRow) => !day && !start && !end;
-  const count = rows.filter((row) => !isEmpty(row)).length;
+  const count = rows.filter((row) => !isEmptyRow(row)).length;
   if (count === 0 || count > MAX_DATES) {
     return {
       performances: [],
@@ -302,7 +363,7 @@ function parseDates(
   const performances: Submission["performances"] = [];
   const earlierStarts = new Set<string>();
   const rowMistakes = rows.map((row) => {
-    if (isEmpty(row)) return null;
+    if (isEmptyRow(row)) return null;
     const start = parseStart(row, now);
     if (typeof start === "string") return start;
     const startsAt = start.toISOString();
@@ -346,7 +407,8 @@ function parseEnd({ day, end }: DateRow, start: Date): Date | DateMistake {
   return moment.getTime() - start.getTime() > DAY_IN_MS ? "tooLong" : moment;
 }
 
-function isTime(typed: string): boolean {
+/** Written as HH:MM. */
+export function isTime(typed: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(typed);
 }
 

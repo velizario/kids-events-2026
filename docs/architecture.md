@@ -64,11 +64,20 @@ Planned: Resend for email.
 6. Screen readers hear about the result from a live region in `app/components/list-refresh.tsx`, outside the part that is replaced.
 7. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
 
-### Flow 7: health check
+### Flow 7: fill in and preview an event
+1. `GET /submit-event` is an empty form, open to anyone. No page links to it yet, and nothing can be sent yet: only the preview exists.
+2. Each step is a POST to the same address, with the whole form in it. The pressed button's `intent` says what to do in `app/routes/submit-event.tsx`: `add-date` gives the form with one more row, up to ten, and checks nothing. `edit` gives the form back from the preview. Anything else is checked like `preview`.
+3. `readSubmissionRequest()` in `app/lib/submission-request.server.ts` turns the request into the form as typed. It counts while reading and stops above 64 kB, which is a 413 with a page of its own. Missing, repeated or unknown fields never cause an error.
+4. `parseSubmission()` in `app/domain/submission.ts` checks it. With mistakes the answer is a 422: the form with everything typed, each mistake beside its field, and a list of links to the fields above it.
+5. The preview is the event's page (flow 4) without calendar links and sharing, below a box with the sender's email. It has the whole form in hidden fields. The database isn't asked.
+6. Nothing typed is kept between steps, on the server or in the browser, and no answer to a POST is cached. React Router refuses a POST that comes from another site.
+7. All steps work without scripts, as complete pages. With them the page stays, the buttons are off while an answer is awaited, and what is typed stays in its fields. Either way the focus goes to what is new: `autofocus` moves it on a page from the server, and the route in the browser.
+
+### Flow 8: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
-### Flow 8: collect events
+### Flow 9: collect events
 1. `.github/workflows/collect.yml` runs `collector/collect.ts` every day, or by hand. Reading comes first and storing last, so a failure while reading changes nothing.
 2. The job stops before any request if a setting is wrong or the source has no record in `docs/sources/`.
 3. `collector/fetch-page.ts` gets one page at a time, five seconds apart, under the name `KidsEventsSofia`. Anything but a proper page from the source's own site ends the run; nothing is tried twice.
@@ -90,6 +99,7 @@ Planned: Resend for email.
 | `app/lib/events.server.ts` | Reads one page of event cards from the database; server only |
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
+| `app/lib/submission-request.server.ts` | Reads the form for sending an event from a request, up to a size; server only |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
 | `app/lib/use-filter-changes.ts` | Applies and clears filters without opening the page again |
 | `app/lib/use-list-refresh.ts` | Loads an old list again when a parent returns to it |
@@ -99,7 +109,7 @@ Planned: Resend for email.
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, reading and writing filters in an address; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, reading and writing filters in an address; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events, for the local database only |

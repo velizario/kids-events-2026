@@ -1,0 +1,77 @@
+import type { ReactNode } from "react";
+
+import { texts } from "../texts/bg";
+
+/** What connects a control to its label, hint and mistake, and its look. */
+type ControlProps = {
+  id: string;
+  "aria-describedby": string | undefined;
+  "aria-invalid": true | undefined;
+  className: string;
+};
+
+/** A label, a hint, what is wrong, and the control that `children` makes. */
+export function FormField({
+  id,
+  label,
+  required,
+  hint,
+  mistake = null,
+  mistakeElsewhere,
+  children,
+}: {
+  id: string;
+  label: string;
+  required: boolean;
+  hint?: string;
+  /** What to do about it; null or left out if nothing is wrong. */
+  mistake?: string | null;
+  /** The ID of a mistake that is written elsewhere, because it is about more. */
+  mistakeElsewhere?: string;
+  children: (control: ControlProps) => ReactNode;
+}) {
+  const hintId = `${id}-hint`;
+  const mistakeId = `${id}-mistake`;
+  const describing = [
+    hint && hintId,
+    mistake && mistakeId,
+    mistakeElsewhere,
+  ].filter(Boolean);
+  const invalid = mistake !== null || mistakeElsewhere !== undefined;
+
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="font-bold">
+        {label} <RequiredOrNot required={required} />
+      </label>
+      {hint && (
+        <p id={hintId} className="text-muted">
+          {hint}
+        </p>
+      )}
+      {mistake && <Mistake id={mistakeId}>{mistake}</Mistake>}
+      {children({
+        id,
+        "aria-describedby": describing.join(" ") || undefined,
+        "aria-invalid": invalid || undefined,
+        className: `mt-2 block min-h-11 w-full min-w-0 rounded-2xl bg-white px-3 py-2 ${invalid ? "border-2 border-action" : "border border-ink"}`,
+      })}
+    </div>
+  );
+}
+
+export function RequiredOrNot({ required }: { required: boolean }) {
+  return (
+    <span className="font-normal">
+      ({required ? texts.required : texts.optional})
+    </span>
+  );
+}
+
+export function Mistake({ id, children }: { id: string; children: string }) {
+  return (
+    <p id={id} className="mt-1 font-bold text-action">
+      {children}
+    </p>
+  );
+}
