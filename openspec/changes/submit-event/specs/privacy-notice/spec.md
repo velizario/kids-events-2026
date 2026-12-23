@@ -18,7 +18,7 @@ The notice SHALL name who is responsible and how to reach them, which data the f
 
 #### Scenario: Sender reads the notice
 - **WHEN** someone wants to know what happens to their email
-- **THEN** the notice says that it isn't published, is used only for questions about the event, and is deleted 30 days after the event's last date
+- **THEN** the notice says that it isn't published, is used only for questions about the event, and is deleted 30 days after the event's last date, together with any emails exchanged about it
 
 #### Scenario: Responsible person
 - **WHEN** a visitor looks for whom to contact
@@ -32,8 +32,8 @@ The notice SHALL say that people can ask to see, correct or delete their data, l
 - **THEN** the notice says that they can ask for it, and where to write
 
 ### Requirement: Notice covers the technical data of a visit
-The notice SHALL say that the hosting provider processes technical data, such as the IP address, to deliver and protect the site, that the site uses no tracking cookies, and that it asks for no data about children.
+The notice SHALL say that the hosting provider processes technical data, such as the IP address, to deliver and protect the site, that the site uses no tracking cookies, that it collects no data about children, and what happens with an age chosen in the filters.
 
 #### Scenario: Parent reads the notice
 - **WHEN** a parent who only browses reads the notice
-- **THEN** they learn which technical data is processed and that no tracking cookies are used
+- **THEN** they learn which technical data is processed, that no tracking cookies are used, and that an age chosen in the filters isn't kept

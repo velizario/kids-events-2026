@@ -99,15 +99,15 @@ Draft for the owner's legal check:
 >
 > **Кой отговаря за данните ви.** Велизар Стоянов. Пишете ни на velizar.stoyanov@gmail.com.
 >
-> **Когато изпратите събитие.** Пазим имейла ви, часа на изпращане и код, изчислен от изпратеното. Използваме имейла само за да проверим събитието и да се свържем с вас за него. Часът и кодът ни помагат да спираме спама и повторенията. Не ги публикуваме. Без имейл не можем да приемем събитието.
+> **Когато изпратите събитие.** Пазим имейла ви, часа на изпращане и код, изчислен от всичко изпратено, включително имейла. Използваме имейла само за да проверим събитието, да се свържем с вас за него и да разпознаем, ако е изпратено два пъти. Часът и кодът ни помагат да спираме спама и повторенията. Не публикуваме нито имейла, нито часа, нито кода. Без имейл не можем да приемем събитието.
 >
 > **Какво става публично.** Ако одобрим събитието, всички виждат данните за него, включително името на организатора. Не пишете лични данни на деца или на хора, които не са съгласни.
 >
-> **На какво основание.** Имаме законен интерес да проверяваме събитията, преди да ги публикуваме (чл. 6, пар. 1, буква „е“ от Регламент (ЕС) 2016/679).
+> **На какво основание.** Имаме законен интерес да проверяваме събитията, преди да ги публикуваме, и да пазим сайта от спам (чл. 6, пар. 1, буква „е“ от Регламент (ЕС) 2016/679).
 >
-> **Докога.** Изтриваме имейла ви, часа и кода 30 дни след последната дата на събитието. Ако събитието не е публикувано дотогава, изтриваме и него.
+> **Докога.** Изтриваме имейла ви, часа и кода 30 дни след последната дата на събитието. Ако събитието не е публикувано дотогава, изтриваме и него. Ако си пишем с вас, писмата са в Gmail на Google. Изтриваме и тях в същия срок.
 >
-> **Когато разглеждате сайта.** Cloudflare обработва технически данни, като IP адреса ви, за да ви покаже сайта и да го пази. Не използваме бисквитки за проследяване и не искаме данни за деца.
+> **Когато разглеждате сайта.** Cloudflare обработва технически данни, като IP адреса ви, за да ви покаже сайта и да го пази. Не използваме бисквитки за проследяване. Не събираме данни за деца. Ако изберете възраст във филтрите, я използваме само за да покажем подходящи събития и не я пазим.
 >
 > **Кой обработва данните вместо нас.** Supabase пази базата данни във Франкфурт, Германия. Cloudflare доставя сайта. Двете фирми може да обработват технически данни и извън ЕС.
 >
@@ -120,6 +120,7 @@ Draft for the owner's legal check:
 | Sender's email | questions about the event, later the result | the owner, in Supabase | 30 days after the last date |
 | Time of sending | the hourly limit | the owner | the same |
 | Fingerprint of everything sent (SHA-256, includes the email) | recognising repeats | the owner | the same |
+| Emails between the owner and a sender | questions about the event | the owner, in Gmail | the same, deleted by hand as `docs/deployment.md` says |
 | Organiser's public name, and anything personal in the texts | parents need to know who runs the event | the owner; everyone after approval | an approved event stays, others go with the email |
 
 ## Risks / Trade-offs
@@ -138,3 +139,21 @@ Draft for the owner's legal check:
 2. The owner does the manual checks from `proposal.md`.
 
 **Rollback:** going back to the previous site removes the form. The table, the function and the daily deletion stay, so emails already sent are still deleted on time. To stop sending without going back, a migration takes the right to call `submit_event()` from `anon`; the form then answers 503.
+
+## Decisions made while building
+
+| Decision | Why | What it costs if wrong |
+|---|---|---|
+| The open page remembers the last form in its memory, and with scripts the preview has its own place in the browser's history. | Back from the preview lost everything, against the scenario "Changing something". Nothing is stored on the device, and leaving the page forgets it. | One short module, `use-submission-steps.ts`. |
+| A request without an answer gives the form back with a message (`clientAction`). | A lost connection on a phone would throw away a long form. | A few lines in the route. |
+| If the database refuses details that the site accepted, the answer is 503 and a log entry. | It is a fault between the two, or a start that passed in between. | The sender is asked to try again, which may not help. |
+| After a 503 the page doesn't say that the event wasn't stored. | Only the answer may be missing. | A sender who changes a detail before sending again can leave two similar events for the owner. |
+| Of a database error, the log holds only the code, and the message only for `submit_event()`'s own refusals and for requests without an answer. | Other messages can repeat what was sent. | Rare faults are harder to understand from the log. |
+| The hidden field is checked for the preview and for sending, with status 422. | A real person whose browser filled it in learns it at the first step. | None known. |
+| A request without a known `intent` is treated as a preview. | It checks and stores nothing. | None. |
+| 413 also without a stated size: the request is counted while it is read. | A sender can leave the size out or state a wrong one. | None. |
+| Lengths count characters, not UTF-16 units, after trimming and with one line break as one. Prices go up to 999 999,99 € with two decimals. | The site and the database have to agree. | A changed limit has to be changed in both. |
+| Of an hour that comes twice in October, the first is meant. An end is at most 24 hours after its start. | The form can't tell the two apart; the table has the second rule already. | An event in that one hour may show the wrong moment. |
+| Text of only invisible characters is refused on the form, but a direct call can store some of it. | Approval catches it, and the tables allow it too. | An odd event for the owner to delete. |
+| In the preview, links that leave the site open in a new tab, and the organiser's link isn't pinned. | Following it could lose an event that isn't sent yet. The event's real page is unchanged. | A small difference from the real page. |
+| The link to the notice opens in a new tab. | Nothing typed is lost. | None. |
