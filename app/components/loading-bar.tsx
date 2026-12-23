@@ -2,9 +2,8 @@ import { texts } from "../texts/bg";
 
 /**
  * Says at the top of the screen that the next page is loading. It lies over
- * the page, so nothing moves. At the start of the page it is below the trial
- * notice, so it doesn't hide it. Its live region is always there, because
- * screen readers only follow one that they already know.
+ * the page, so nothing moves. Its live region is always there, because screen
+ * readers only follow one that they already know.
  */
 export function LoadingBar({ loading }: { loading: boolean }) {
   return (

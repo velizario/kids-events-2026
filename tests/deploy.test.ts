@@ -222,7 +222,6 @@ const PROJECT = SETTINGS.SUPABASE_PROJECT_REF;
 const REMOTE = `--remote=${PROJECT}`;
 const SECRET_TEXTS = [...Object.values(SETTINGS), HOST, NAME];
 const DATABASE_CHANGES = "db push";
-const SAMPLES = "db query";
 const PUBLISHING = "deploy --config";
 
 const BUILT_FILE = "build/server/wrangler.json";
@@ -341,7 +340,7 @@ function expectNothingLeft({ published }: { published: { file: string } }) {
   expect(readdirSync(join(root, "build/server"))).toEqual(["wrangler.json"]);
 }
 
-test("database changes, samples, site and check follow in this order", async () => {
+test("database changes, site and check follow in this order", async () => {
   const { exitCode, commands, checked, published } = await play({
     // What the tool says when there is nothing new.
     answers: {
@@ -355,7 +354,6 @@ test("database changes, samples, site and check follow in this order", async () 
   expect(exitCode).toBe(0);
   expect(commands.map(({ args }) => args.slice(1))).toEqual([
     ["db", "push", "--yes", REMOTE],
-    ["db", "query", "--yes", REMOTE, "-f", "supabase/seed.sql"],
     [
       "deploy",
       "--config",
@@ -374,8 +372,7 @@ test("the tools are the installed ones", async () => {
 
   const tools = commands.map(({ args }) => args[0].replaceAll("\\", "/"));
   expect(tools[0]).toMatch(/node_modules\/supabase\/dist\/supabase\.js$/);
-  expect(tools[1]).toBe(tools[0]);
-  expect(tools[2]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
+  expect(tools[1]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
   expect(tools.every((tool) => existsSync(tool))).toBe(true);
 });
 
@@ -383,17 +380,16 @@ test("the tools are the installed ones", async () => {
 test("the database tool works on a copy without .env files", async () => {
   const { commands } = await play();
 
-  for (const { cwd, files } of commands.slice(0, 2)) {
-    expect(files).toEqual(DATABASE_FILES);
-    expect(existsSync(cwd)).toBe(false);
-  }
+  const { cwd, files } = commands[0];
+  expect(files).toEqual(DATABASE_FILES);
+  expect(existsSync(cwd)).toBe(false);
 });
 
 test("Wrangler gets an empty file instead of the .env files", async () => {
   const { commands, published } = await play();
 
-  expect(commands[2].cwd).toBe(root);
-  expect(commands[2].args.at(-2)).toBe("--env-file");
+  expect(commands[1].cwd).toBe(root);
+  expect(commands[1].args.at(-2)).toBe("--env-file");
   expect(published.envFile).toBe("");
 });
 
@@ -408,14 +404,12 @@ test("each tool gets only the secrets that it needs", async () => {
     },
   });
 
-  const supabase = {
-    PATH: "/usr/bin",
-    DO_NOT_TRACK: "1",
-    SUPABASE_ACCESS_TOKEN: SETTINGS.SUPABASE_ACCESS_TOKEN,
-  };
   expect(commands.map(({ env }) => env)).toEqual([
-    supabase,
-    supabase,
+    {
+      PATH: "/usr/bin",
+      DO_NOT_TRACK: "1",
+      SUPABASE_ACCESS_TOKEN: SETTINGS.SUPABASE_ACCESS_TOKEN,
+    },
     {
       PATH: "/usr/bin",
       DO_NOT_TRACK: "1",
@@ -433,7 +427,7 @@ test("only the project's ID is ever an argument", async () => {
   for (const secret of SECRET_TEXTS.filter((text) => text !== PROJECT)) {
     expect(lines).not.toContain(secret);
   }
-  expect(commands[2].line).not.toContain(PROJECT);
+  expect(commands[1].line).not.toContain(PROJECT);
 });
 
 test("the site is published with the secret name and its two secrets", async () => {
@@ -487,7 +481,7 @@ test("a missing build stops it before anything runs", async () => {
   expect(log).toContain("Nothing online has changed");
 });
 
-test("a failed database change stops it before the samples", async () => {
+test("a failed database change stops it before the site", async () => {
   const { exitCode, commands, checked, log } = await play({
     answers: { [DATABASE_CHANGES]: failing },
   });
@@ -497,18 +491,6 @@ test("a failed database change stops it before the samples", async () => {
   expect(checked).toEqual([]);
   expect(log).toContain("It broke");
   expect(log).toContain("Failed: applying the database changes");
-  expect(log).toContain("The site online hasn't changed");
-});
-
-test("failed samples stop it before the site", async () => {
-  const { exitCode, commands, checked, log } = await play({
-    answers: { [SAMPLES]: failing },
-  });
-
-  expect(exitCode).toBe(1);
-  expect(commands).toHaveLength(2);
-  expect(checked).toEqual([]);
-  expect(log).toContain("Failed: loading the sample events");
   expect(log).toContain("The site online hasn't changed");
 });
 
@@ -592,7 +574,7 @@ test.each<[string, Played]>([
     "printed by the tools",
     {
       answers: Object.fromEntries(
-        [DATABASE_CHANGES, SAMPLES, PUBLISHING].map((command) => [
+        [DATABASE_CHANGES, PUBLISHING].map((command) => [
           command,
           () => ({ exitCode: 0, output: REVEALING }),
         ]),

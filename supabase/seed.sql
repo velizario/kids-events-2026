@@ -1,6 +1,6 @@
--- Made-up events: none of them is real. Each deployment loads them online, and
--- `npm run db:reset` and the first `db:start` load them locally. To renew the
--- local dates and keep your other data: npx supabase db query -f supabase/seed.sql
+-- Made-up events: none of them is real. Only for local development; no
+-- deployment loads them. `npm run db:reset` and the first `db:start` do. To renew
+-- the dates and keep your other data: npx supabase db query -f supabase/seed.sql
 -- That command takes one statement, so everything is in one block.
 do $samples$
 declare

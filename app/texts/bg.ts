@@ -1,7 +1,6 @@
 export const texts = {
   siteName: "Детски събития в София",
   siteDescription: "Събития за деца в София на едно място.",
-  trialNotice: "Пробна версия. Събитията са измислени.",
   upcomingEvents: "Предстоящи събития",
   moreEvents: "Още събития",
   loadingPage: "Зарежда се…",

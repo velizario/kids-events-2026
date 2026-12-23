@@ -30,7 +30,7 @@ Scenarios are in `specs/`; "decision N" is in `design.md`.
 
 - [x] 5.1 The event page shows the last check (decision 7). Failing tests first, in `tests/db/event-details.test.ts` and `tests/event-page.test.ts`, for "Collected event" and "Event that wasn't collected". Extend `event_details()` and the stand-in database. Verify: `npm test`, `npm run verify:db`, `npm run verify:browser`. Commit: `NOKEY: Show when an event was last checked`
 - [x] 5.2 The deployment check accepts an empty list. Failing tests first, in `tests/check-site.test.ts`, for "No upcoming events", and for a home page with neither events nor that text. Verify: `npm test -- tests/check-site.test.ts`, `npm run verify:built`. Commit: `NOKEY: Accept a site without upcoming events`
-- [ ] 5.3 Made-up events and their notice go (decision 7). Failing tests first: the steps of a deployment in `tests/deploy.test.ts`, the deletion in `tests/db/` for "First deployment without samples", and pages without the notice in `tests/site.test.ts`. Remove the tests of the two removed requirements, and nothing else. Keep `supabase/seed.sql` for local use and correct its first lines. Verify: `npm test`, `npm run verify:db`, `npm run verify:browser`. Commit: `NOKEY: Remove the made-up events`
+- [x] 5.3 Made-up events and their notice go (decision 7). Failing tests first: the steps of a deployment in `tests/deploy.test.ts`, the deletion in `tests/db/` for "First deployment without samples", and pages without the notice in `tests/site.test.ts`. Remove the tests of the two removed requirements, and nothing else. Keep `supabase/seed.sql` for local use and correct its first lines. Verify: `npm test`, `npm run verify:db`, `npm run verify:browser`. Commit: `NOKEY: Remove the made-up events`
 
 ## 6. Documents
 
