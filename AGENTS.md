@@ -21,6 +21,7 @@ npm run verify                        # VERIFY COMMAND: lint, type check, tests,
 npm test -- <file>                    # one test file
 npm run verify:db                     # database tests; needs the local database running
 npm run verify:browser                # browser tests; needs Chromium: npx playwright install chromium
+npx playwright test <file> --timeout=20000   # one browser test file, while it is expected to fail
 npm run verify:built                  # builds the site and checks the build; needs neither Docker nor .env
 npm run dev                           # run locally, http://localhost:5173
 npm run db:start                      # start the local database (needs Docker)
