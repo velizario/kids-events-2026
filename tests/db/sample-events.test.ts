@@ -77,9 +77,15 @@ async function runSeedAndUndo(): Promise<Facts> {
     counts_after_one_run := ${counts};
     select jsonb_agg(id) into ids_after_one_run
       from public.events where ${sample};
+    -- Two weeks back, by way of a time far from all samples: the unique start is
+    -- checked row by row, so a direct move can meet a date that hasn't moved yet.
     update public.event_performances
-      set starts_at = starts_at - interval '14 days',
-        ends_at = ends_at - interval '14 days'
+      set starts_at = starts_at - interval '1000 days',
+        ends_at = ends_at - interval '1000 days'
+      where ${sampleChild};
+    update public.event_performances
+      set starts_at = starts_at + interval '986 days',
+        ends_at = ends_at + interval '986 days'
       where ${sampleChild};
     insert into public.events (id, title, category, is_published)
       values ('${dropped}', 'Тест', 'other', true);
