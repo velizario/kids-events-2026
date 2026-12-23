@@ -220,6 +220,15 @@ describe("texts", () => {
     });
   });
 
+  test("line breaks end up in a form that the database doesn't change", () => {
+    for (const [typed, stored] of [
+      ["a\r\r\nb", "a\nb"],
+      ["a\r\r\r\n\r\nb", "a\n\nb"],
+    ]) {
+      expect(accepted({ description: typed }).description).toBe(stored);
+    }
+  });
+
   test.each(TEXTS)("space around %s is removed", (field) => {
     const value = ofLength[field](30);
 
@@ -351,6 +360,13 @@ describe("price", () => {
     expect(refused({ priceMax: "12" })).toEqual({ priceMin: "missing" });
     expect(refused({ priceMin: "12", priceMax: "11,99" })).toEqual({
       priceMax: "belowLowest",
+    });
+  });
+
+  test("a highest price that isn't one still needs a lowest one", () => {
+    expect(refused({ priceMax: "abc" })).toEqual({
+      priceMin: "missing",
+      priceMax: "invalid",
     });
   });
 
@@ -578,5 +594,16 @@ test("every mistake has a sentence of its own in Bulgarian", () => {
   expect(new Set(sentences).size).toBe(sentences.length);
   for (const field of ["priceMin", "priceMax"] as const) {
     expect(fieldMistakes[field].tooHigh).toContain("999 999,99 €");
+    expect(fieldMistakes[field].invalid).toContain("най-много две цифри след");
+  }
+  for (const field of TEXTS) {
+    // "Напишете го отново" could mean the character.
+    expect(fieldMistakes[field].unreadable).toMatch(
+      /Изтрийте този знак и опитайте отново\.$/,
+    );
+  }
+  // An invisible character comes with a text that was pasted.
+  for (const field of ["organiserUrl", "contactEmail"] as const) {
+    expect(fieldMistakes[field].invalid).toContain("напишете го на ръка");
   }
 });

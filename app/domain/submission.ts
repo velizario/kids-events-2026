@@ -206,9 +206,12 @@ export function parseSubmission(
   };
 }
 
-/** Browsers send line breaks as CRLF. */
+/**
+ * Browsers send line breaks as CRLF. All CRs before an LF go, or the database
+ * would still find a CRLF in what is left of CR CR LF.
+ */
 function clean(typed: string): string {
-  return typed.replaceAll("\r\n", "\n").trim();
+  return typed.replace(/\r+\n/g, "\n").trim();
 }
 
 function isUnreadable(text: string): boolean {
