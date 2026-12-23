@@ -23,13 +23,15 @@ export type Skipped = { title: string; reason: string; startsAt?: string };
 
 /**
  * `unreadableAge` is what the age badge says when that isn't a plain age. Such
- * a show isn't one whose age the theatre doesn't state.
+ * a show isn't one whose age the theatre doesn't state. `whyNoDescription` is
+ * there when the description is null.
  */
 export type Show = {
   title: string;
   ageMin: number | null;
   unreadableAge?: string;
   description: string | null;
+  whyNoDescription?: "no text" | "too long" | "credits";
 };
 
 /** One show in one hall, as `store_collection` in the database takes it. */
@@ -107,14 +109,26 @@ const LONGEST_DESCRIPTION = 1500;
 const BLOCK_TAG =
   /^(?:address|article|blockquote|d[dlt]|div|h[1-6]|hr|li|ol|p|pre|section|t[dhr]|table|ul)$/i;
 
-// Words that name someone behind the show. Losing a harmless description is
-// better than publishing people's names, but "Куклен спектакъл" and "Музикална
-// приказка" are usual first words, so those two have only the forms in credits.
-const CREDIT = [
+// Losing a harmless description is better than publishing people's names.
+
+/** Words that are about the people behind a show wherever they stand. */
+const PEOPLE = [
   "режис\\p{L}*",
   "сценогра\\p{L}*",
-  "сценари\\p{L}*",
+  "хореогра\\p{L}*",
+  "композитор\\p{L}*",
   "драматиза\\p{L}*",
+  "участват",
+  "с\\s+участието\\s+на",
+  "изпълняват",
+  "в\\s+ролите",
+].join("|");
+
+// These are normal in a story too, so they count only at the start of a line or
+// before a colon or a dash. "Куклен спектакъл" and "Музикална приказка" are
+// usual first words, so those two have only the forms in credits.
+const CREDIT = [
+  "сценари\\p{L}*",
   "драматург\\p{L}*",
   "адаптаци\\p{L}*",
   "постанов\\p{L}*",
@@ -122,11 +136,9 @@ const CREDIT = [
   "костюм\\p{L}*",
   "кукли(?:те)?",
   "музика(?:та)?",
-  "музикал\\p{L}+ оформ\\p{L}*",
-  "композитор\\p{L}*",
+  "музикал\\p{L}+ (?:оформ|съпровод)\\p{L}*",
   "либрет\\p{L}*",
   "превод\\p{L}*",
-  "хореогра\\p{L}*",
   "художни\\p{L}*",
   "художествено осветление",
   "осветление",
@@ -137,12 +149,19 @@ const CREDIT = [
   "участва\\p{L}*",
   "участни\\p{L}*",
   "с участието",
-  "в ролите",
   "изпълнява\\p{L}*",
   "изпълнител\\p{L}*",
+  "текст\\p{L}*",
+  "декор\\p{L}*",
+  "художествен\\p{L}* ръководител\\p{L}*",
+  "асистент\\p{L}*",
+  "сценична версия",
+  "мултимеди\\p{L}*",
+  "песни(?:те)?",
 ].join("|");
 
 // `\b` knows only Latin letters.
+const NAMES_PEOPLE = new RegExp(`(?<!\\p{L})(?:${PEOPLE})(?!\\p{L})`, "iu");
 const STARTS_WITH_CREDIT = new RegExp(
   `^[^\\p{L}]*(?:${CREDIT})(?!\\p{L})`,
   "imu",
@@ -230,7 +249,7 @@ export function readShow(html: string): Show {
   return {
     title,
     ...readAge(page),
-    description: readDescription(page),
+    ...readDescription(page),
   };
 }
 
@@ -403,8 +422,10 @@ function readAge(page: HTMLElement): Pick<Show, "ageMin" | "unreadableAge"> {
     : { ageMin: null, unreadableAge: written };
 }
 
-/** The theatre's text about the show. Null when we can't or mustn't show it. */
-function readDescription(page: HTMLElement): string | null {
+/** The theatre's text about the show, or why we can't or mustn't show it. */
+function readDescription(
+  page: HTMLElement,
+): Pick<Show, "description" | "whyNoDescription"> {
   const text = page
     .querySelectorAll(".play-subject")
     .map(withLineBreaks)
@@ -414,12 +435,19 @@ function readDescription(page: HTMLElement): string | null {
     .filter((line) => line !== "")
     .join("\n");
 
-  const isUsable =
-    text !== "" &&
-    text.length <= LONGEST_DESCRIPTION &&
-    !STARTS_WITH_CREDIT.test(text) &&
-    !CREDIT_AND_NAME.test(text);
-  return isUsable ? text : null;
+  const whyNoDescription = reasonToDrop(text);
+  return whyNoDescription
+    ? { description: null, whyNoDescription }
+    : { description: text };
+}
+
+function reasonToDrop(description: string): Show["whyNoDescription"] {
+  if (description === "") return "no text";
+  if (description.length > LONGEST_DESCRIPTION) return "too long";
+  const hasCredits = [NAMES_PEOPLE, STARTS_WITH_CREDIT, CREDIT_AND_NAME].some(
+    (pattern) => pattern.test(description),
+  );
+  return hasCredits ? "credits" : undefined;
 }
 
 /** The text with a line break only where a browser would show one. */

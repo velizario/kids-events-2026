@@ -477,6 +477,55 @@ describe("a show's description", () => {
   });
 
   test.each([
+    ["В представлението участват Име Първо, Име Второ и Име Трето."],
+    ["Ролите изпълняват Име Първо и Име Второ"],
+    ["Спектакълът е с участието на Име Първо и Име Второ"],
+    [
+      "Приказка за лисица. Режисьор Име Първо, сценография Име Второ, музика Име Трето",
+    ],
+    ["Текст и режисура Име Първо"],
+    ["Декор и костюми Име Първо"],
+    ["Текст: Име Първо<br>Декор: Име Второ"],
+    ["Историята е добра. Режисьор на спектакъла: Име Първо"],
+    ["Асистент-режисьор Име"],
+    ["Художествен ръководител: Име"],
+    // One for each word that is enough anywhere in the text.
+    ["История, сценография Име Първо"],
+    ["История, хореография Име Първо"],
+    ["История, композитор Име Първо"],
+    ["История, драматизация Име Първо"],
+    ["История, в ролите Име Първо"],
+    ["История с участието<br>на Име Първо"],
+    // One for each word that counts only as a credit.
+    ["Текст Име Първо"],
+    ["Асистент Име Първо"],
+    ["Сценична версия Име Първо"],
+    ["Мултимедия Име Първо"],
+    ["Песни Име Първо"],
+    ["Музикален съпровод Име Първо"],
+  ])("is missing when it names people: %s", (html) => {
+    expect(descriptionOf(html)).toBeNull();
+  });
+
+  test.each([
+    ["no text", "&nbsp;"],
+    ["too long", "а".repeat(1501)],
+    ["credits", "Режисьор: Измислено Име"],
+  ])("says why it is missing: %s", (reason, html) => {
+    const show = readShow(changed(journey, JOURNEY_TEXT, html));
+    expect(show.whyNoDescription).toBe(reason);
+  });
+
+  test("gives no reason when it is there", () => {
+    expect(readShow(journey)).not.toHaveProperty("whyNoDescription");
+  });
+
+  test("stays when a story has a text, songs and an assistant", () => {
+    const text = "Щурчето и неговият асистент пишат текст за нови песни.";
+    expect(descriptionOf(text)).toBe(text);
+  });
+
+  test.each([
     ["Куклен спектакъл за смела лисичка."],
     ["Музикална приказка с много песни."],
     ["Весела история с кукли и музика за най-малките."],
