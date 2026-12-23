@@ -144,9 +144,11 @@ begin
   end if;
 
   -- Decisions on one event wait for each other here. What was decided is read
-  -- in a statement of its own, which sees what the one before has stored. The
-  -- event is locked first, as when it is deleted, so that the two can't block
-  -- each other.
+  -- in a statement of its own, which sees what the one before has stored.
+  -- `delete_old_submissions()` removes the submission first and the event
+  -- second. So the two can block each other, but only if an event over 30 days
+  -- old is refused at 02:30 UTC. Postgres then stops one of them, which can be
+  -- repeated.
   perform from public.events as e where e.id = wanted_id for update;
 
   select coalesce(s.decision, case when e.is_published then 'approved' end)

@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "event_performances": {
+            "event_emails": {
+                  Row: {
+                    "attempts": number,"created_at": string,"event_id": string,"id": string,"kind": string,"last_problem": string | null,"next_attempt_at": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"event_id": string,"id"?: string,"kind": string,"last_problem"?: string | null,"next_attempt_at"?: string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"event_id"?: string,"id"?: string,"kind"?: string,"last_problem"?: string | null,"next_attempt_at"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_emails_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "event_submissions"
+      referencedColumns: ["event_id"]
+    }
+                  ]
+                },"event_performances": {
                   Row: {
                     "ends_at": string | null,"event_id": string,"id": string,"starts_at": string
                   }
@@ -99,8 +119,14 @@ isOneToOne: true
 "event_is_over":
 { Args: { "wanted_id": string }; Returns: boolean
                            },
+"event_is_waiting":
+{ Args: { "wanted_id": string }; Returns: boolean
+                           },
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"record_email_result":
+{ Args: { "email_id": string,"problem": string,"site_key": string,"was_sent": boolean }; Returns: undefined
                            },
 "set_site_key":
 { Args: { "key_hash": string }; Returns: undefined
@@ -114,9 +140,17 @@ isOneToOne: true
 "submit_event":
 { Args: { "submission": Json }; Returns: string
                            },
+"take_due_emails":
+{ Args: { "site_key": string }; Returns: Json
+                           },
 "upcoming_event_cards":
 { Args: { "as_of": string,"at_times"?: (string)[],"for_age"?: number,"in_area"?: string,"in_categories"?: (string)[],"on_weekdays"?: (number)[],"page_offset": number,"page_size": number,"price_limit"?: number }; Returns: {
               "age_max": number,"age_min": number,"area": string,"category": string,"day": string,"event_id": string,"is_match": boolean,"performances": Json,"price_max": number,"price_min": number,"title": string
+            }[]
+                           },
+"waiting_too_long":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "any_email_sent": boolean,"emails_waiting": number,"events_waiting": number
             }[]
                            }
           }

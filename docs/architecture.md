@@ -137,7 +137,7 @@ Planned: Resend for email.
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()` and `set_site_key()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()` and `waiting_too_long()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -168,6 +168,15 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - The first decision stands, also when two come at once. An event that the administrator published by hand counts as approved. An event without a date left can only be refused.
 - Invalid input raises `22023` with a message that never repeats it. The table has no rules of its own, because Postgres would write the email and the reason into its log.
 - `decide_submission_as_admin(wanted_id, verdict, reason)` does the same without a key, for the administrator only.
+
+`event_emails` holds one row for each email about a sent event, so that none is lost. Triggers on `event_submissions` add it in the same step: `review` for the admin when an event is sent, `approved` or `refused` for the sender when it is decided. The row has no address and no text, and no role of the public interface can reach the table. Nothing sends these emails yet (planned).
+
+- `take_due_emails(site_key)` gives the site at most 10 due emails, the oldest first, with what each needs. An email for the admin never holds the sender's address. Two calls at once never get the same email.
+- Taking an email already plans the next try: after 5 minutes, 15 minutes, 1, 4 and 12 hours, then every 24 hours. So a run that dies loses nothing.
+- A `review` email of an event that is decided, published or over is deleted instead.
+- `record_email_result(site_key, email_id, was_sent, problem)` ends the tries, or keeps a short code for the problem. Anything that isn't such a code is stored as `unknown`. A sent email stays sent.
+- Both need the site's key, like the functions above.
+- `waiting_too_long()` says how many emails and how many undecided events have waited for more than 6 hours, and whether any stored email was ever sent. Only the role of Supabase's secret keys may call it.
 
 `delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
 
