@@ -87,7 +87,7 @@ test("a sender learns what happens to their email", () => {
   expect(basis).toContain("и да пазим сайта от спам (чл. 6, пар. 1, буква „е“");
   const until = under("Докога");
   expect(until).toContain(
-    "Изтриваме имейла ви, часа и кода 30 дни след последната дата на събитието.",
+    "Изтриваме имейла ви, часа и кода до 31 дни след последната дата на събитието.",
   );
   expect(until).toContain(
     "Ако събитието не е публикувано дотогава, изтриваме и него.",
@@ -97,7 +97,9 @@ test("a sender learns what happens to their email", () => {
   );
   const processors = under("Кой обработва данните вместо нас");
   expect(processors).toContain("Supabase пази базата данни във Франкфурт");
-  expect(processors).toContain("технически данни и извън ЕС");
+  expect(processors).toContain(
+    "Google пази писмата ни с вас в Gmail. Трите фирми може да обработват данни и извън ЕС.",
+  );
 });
 
 test("the responsible person and how to reach them are named", () => {

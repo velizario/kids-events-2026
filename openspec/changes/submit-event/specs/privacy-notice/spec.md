@@ -14,11 +14,11 @@ The site SHALL have a privacy notice in Bulgarian at a permanent address, open t
 - **THEN** they can read all of it, with the date of its last change
 
 ### Requirement: Notice says what happens to the sender's data
-The notice SHALL name who is responsible and how to reach them, which data the form collects, which of it becomes public, why it is used and on what legal basis, who processes it, where it is stored, that technical data may leave the EU, and when it is deleted.
+The notice SHALL name who is responsible and how to reach them, which data the form collects, which of it becomes public, why it is used and on what legal basis, who processes it, where it is stored, that data may leave the EU, and when it is deleted.
 
 #### Scenario: Sender reads the notice
 - **WHEN** someone wants to know what happens to their email
-- **THEN** the notice says that it isn't published, is used only to check the event, to contact them about it and to recognise a repeat, and is deleted 30 days after the event's last date, together with any emails exchanged about it
+- **THEN** the notice says that it isn't published, is used only to check the event, to contact them about it and to recognise a repeat, and is deleted at most 31 days after the event's last date, together with any emails exchanged about it
 
 #### Scenario: Responsible person
 - **WHEN** a visitor looks for whom to contact
