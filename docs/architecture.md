@@ -115,7 +115,7 @@ Planned: Resend for email.
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval, deleted with the event. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()` and `submit_event()` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval, deleted with the event. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()` and `delete_old_submissions()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -136,6 +136,13 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - Its messages name the field and never hold what was sent, because they end up in logs.
 - Texts are stored without the space around them, and with lines ended by LF.
 - `event_submissions` holds the sender's email, the time of sending and a fingerprint of everything sent. Nobody can read or change it through the public interface; the administrator sees it in Supabase.
+
+`delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
+
+- An event that is unpublished at that moment is deleted too, with its performances. A published one stays.
+- The last date is the latest end, or start if the end isn't known. Without any performance, the time of sending counts.
+- It only looks at events with a row in `event_submissions`, so collected events and those typed in by hand are never touched.
+- `cron.job_run_details` lists each run. `docs/deployment.md` tells the owner where to look.
 
 `upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
