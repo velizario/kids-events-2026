@@ -38,6 +38,10 @@ What changed and why, in two or three sentences.
 - [ ] `openspec validate --all --strict` passes
 - [ ] Manual or integration checks: ...
 
+## Decisions made while building
+
+What the agent decided on its own, why, and what it costs if wrong. Or: none.
+
 ## Contracts and compatibility
 
 - [ ] No API, message or database contract changes

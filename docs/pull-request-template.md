@@ -1,5 +1,3 @@
-<!-- GitHub: also save as .github/pull_request_template.md. Bitbucket: paste into Repository settings > Pull requests > Default description. -->
-
 ## Summary
 
 What changed and why, in two or three sentences.
@@ -39,6 +37,10 @@ What changed and why, in two or three sentences.
 - [ ] Or: it fails only on tests that also fail on `main`. Blocked tasks, failing modules and ticket: ...
 - [ ] `openspec validate --all --strict` passes
 - [ ] Manual or integration checks: ...
+
+## Decisions made while building
+
+What the agent decided on its own, why, and what it costs if wrong. Or: none.
 
 ## Contracts and compatibility
 

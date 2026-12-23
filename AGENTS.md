@@ -100,6 +100,7 @@ Business rules: those that decide what is on a page live in database functions (
 - Never edit `openspec/specs/` by hand.
 - Never commit secrets or real personal data, including in tests and seed data.
 - Never push to `main`.
+- Never change hosted settings or secrets, or touch a hosted database, unless the user asks for exactly that.
 
 ## Known pitfalls
 
