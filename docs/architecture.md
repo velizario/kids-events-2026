@@ -125,10 +125,12 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - Coming performances in the period that aren't in the input are removed. Past ones and other events are never touched.
 - An event without any performance left stays, because its address must keep working.
 
-`upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
+`upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
 - It returns one row per card: an event on one Sofia day, with its performances that haven't ended at `as_of`. A performance without a known end leaves when it starts, and one that runs past midnight stays under the day it started.
 - Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
+- Six optional filters: `on_weekdays`, `at_times`, `for_age`, `in_categories`, `in_area` and `price_limit`. Day and time apply to each performance, by its start in Sofia, so a card holds only those that fit. Null or an empty array allows everything.
+- An event that doesn't state its ages, area or price isn't ruled out by a filter on that detail. It has `is_match` false and comes after all matches.
 - It returns at most 100 cards a call, and runs with the caller's rights, so unpublished events stay hidden.
 
 `event_details(wanted_id, as_of)` reads one event for its own page. The site uses it through `loadEventDetails()`.

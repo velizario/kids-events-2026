@@ -27,7 +27,7 @@ export type FactsRow = Pick<GeneratedRow, "event_id" | "title"> & {
   performances: PerformanceRow[];
 };
 
-type CardRow = FactsRow & Pick<GeneratedRow, "day">;
+type CardRow = FactsRow & Pick<GeneratedRow, "day" | "is_match">;
 
 export class EventsLoadError extends Error {
   readonly code: string;
