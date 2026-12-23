@@ -16,7 +16,7 @@ Scenario names refer to `specs/event-submission/spec.md` (ES), `specs/privacy-no
 
 ### Task 2.1: Check what was typed
 
-- [ ] 2.1 Check what was typed (decision 4). Failing unit tests first, in a new `tests/submission.test.ts`: every rule of ES "Form asks for what a parent needs", "Mistakes are explained and nothing is lost", "An event can have up to ten dates" and "Price is never guessed", at and just past each limit; "Time that the clocks skip", "Summer time" and empty rows; a sentence in Bulgarian for every mistake. Change the validation line in `AGENTS.md`. Verify: `npm test -- tests/submission.test.ts` passes. Commit: `NOKEY: Check the details of a sent event`
+- [x] 2.1 Check what was typed (decision 4). Failing unit tests first, in a new `tests/submission.test.ts`: every rule of ES "Form asks for what a parent needs", "Mistakes are explained and nothing is lost", "An event can have up to ten dates" and "Price is never guessed", at and just past each limit; "Time that the clocks skip", "Summer time" and empty rows; a sentence in Bulgarian for every mistake. Change the validation line in `AGENTS.md`. Verify: `npm test -- tests/submission.test.ts` passes. Commit: `NOKEY: Check the details of a sent event`
 
 ### Task 2.2: Show the form and the preview
 
