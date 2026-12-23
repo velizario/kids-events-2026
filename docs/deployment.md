@@ -244,7 +244,7 @@ The results show the senders' emails. Use them only for questions about the even
 
 2. Each row is one event. Those with `waiting` come first, the oldest at the top. No rows means that there is nothing to look at.
 3. Read all of its details. `NULL` means that the sender didn't state it. A price of 0 means free.
-4. If there is a link to the organiser, open it and compare the title, dates, place, age and price. Look for personal data, above all about children. If something is unclear, write to the sender. Those emails have to be deleted later: see [Delete your emails with a sender](#delete-your-emails-with-a-sender).
+4. If there is a link to the organiser, open it and compare the title, dates, place, age and price. Look for personal data, above all about children. If something is unclear, write to the sender. Put the event's title and its last date in the subject, and give the conversation a label in Gmail, the same one for all, for example `Изпратени събития`. You need both to [delete these emails](#delete-your-emails-with-a-sender) later.
 5. Copy the event's `id`. You need it to publish or delete the event.
 
 ### Publish a sent event
@@ -285,8 +285,8 @@ This text can delete only events whose sender's email is still stored. Collected
 
 The privacy notice promises that emails between you and a sender are deleted too. **Nothing does this automatically: the database can't reach your Gmail.**
 
-- **When:** 30 days after the event's last date, and at once when a sender asks for deletion. When you write to a sender, put a reminder in your calendar for that day.
-- **How:** in Gmail, search for the sender's address. Delete the emails you received and those you sent. Then open the trash and delete them there too.
+- **When:** 30 days after the event's last date, and at once when a sender asks for deletion. When you write to a sender, put a reminder in your calendar for that day, with the event's title and not the sender's address.
+- **How:** in Gmail, open the label that you gave these conversations, and look for events whose last date is more than 30 days ago, or for the event of the sender who asked. Don't rely on the sender's address: by then the database has deleted it. Delete the emails you received and those you sent. Then open the trash and delete them there too.
 
 ### See that old emails are deleted
 
