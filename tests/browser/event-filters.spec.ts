@@ -358,3 +358,22 @@ test("trying again after a failed load keeps the filters", async ({
     page_offset: 25,
   });
 });
+
+test("applying while the database can't be reached gives the error page", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(26));
+  await page.goto("/");
+  await waitForScripts(page);
+
+  await app.database.whileUnreachable(async () => {
+    await chooseSaturday(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Нещо се обърка",
+    );
+  });
+
+  await expect(page.getByText("Няма събития")).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(0);
+});
