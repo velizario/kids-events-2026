@@ -7,6 +7,7 @@
     "vitest.built.config.ts",
     "playwright.config.ts",
     "react-router.config.ts",
+    "collector/**/*.ts",
     "scripts/**/*.ts",
     "tests/**/*",
     "app/domain/**/*",
