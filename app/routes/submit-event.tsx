@@ -1,46 +1,33 @@
-import { useEffect, useRef } from "react";
-import { data, useNavigation } from "react-router";
+import { data, isRouteErrorResponse, useNavigation } from "react-router";
 
-import { dateFieldId } from "../components/submission-field-ids";
 import {
+  dateFieldId,
   FORM_HEADING_ID,
-  SubmissionFormView,
-} from "../components/submission-form";
-import { MISTAKES_ID } from "../components/submission-mistakes";
-import {
+  MISTAKES_ID,
+  NOTICE_ID,
   PREVIEW_HEADING_ID,
-  SubmissionPreview,
-} from "../components/submission-preview";
+} from "../components/submission-field-ids";
+import { SubmissionFormView } from "../components/submission-form";
+import { SubmissionPreview } from "../components/submission-preview";
 import {
   EMPTY_FORM,
   EMPTY_ROW,
   MAX_DATES,
   parseSubmission,
   type SubmissionForm,
-  type SubmissionMistakes,
 } from "../domain/submission";
-import { type EventPreview, previewOf } from "../domain/submission-preview";
+import { readSubmissionForm } from "../domain/submission-fields";
+import { previewOf } from "../domain/submission-preview";
+import type {
+  SubmissionNotice,
+  SubmissionStep,
+} from "../domain/submission-step";
 import { readSubmissionRequest } from "../lib/submission-request.server";
+import { moveFocus, useSubmissionSteps } from "../lib/use-submission-steps";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/submit-event";
 
 export { ErrorPage as ErrorBoundary } from "./error-page";
-
-/** What is shown next. Everything typed goes along: nothing else keeps it. */
-type Step = {
-  form: SubmissionForm;
-  /** The ID of what is new on the page, which gets the focus. */
-  focusId: string;
-} & (
-  | { name: "form"; mistakes: SubmissionMistakes | null }
-  | {
-      name: "preview";
-      event: EventPreview;
-      contactEmail: string;
-      /** The moment the preview was made for, as ISO 8601. */
-      asOf: string;
-    }
-);
 
 const NOT_CACHED = { "Cache-Control": "no-store" };
 
@@ -62,6 +49,7 @@ export async function action({ request }: Route.ActionArgs) {
         name: "form",
         form,
         mistakes: null,
+        notice: null,
         focusId: FORM_HEADING_ID,
       });
     default:
@@ -70,17 +58,52 @@ export async function action({ request }: Route.ActionArgs) {
   }
 }
 
-function show(step: Step, status = 200) {
+/**
+ * In the browser, so that a request without an answer, or one that is too
+ * large, doesn't end on the error page: what was typed would be lost.
+ */
+export async function clientAction({
+  request,
+  serverAction,
+}: Route.ClientActionArgs): Promise<SubmissionStep> {
+  // Sending uses up the request.
+  const sent = request.clone();
+  try {
+    return await serverAction();
+  } catch (error) {
+    const notice = noticeAbout(error);
+    if (!notice) throw error;
+    const fields = new URLSearchParams(await sent.text());
+    return withNotice(readSubmissionForm(fields), notice);
+  }
+}
+
+function noticeAbout(error: unknown): SubmissionNotice | null {
+  if (isRouteErrorResponse(error) && error.status === 413) return "tooLarge";
+  // What `fetch` throws without an answer. An error of the site is never one
+  // online, because React Router hides what it was.
+  return error instanceof TypeError ? "noAnswer" : null;
+}
+
+function withNotice(
+  form: SubmissionForm,
+  notice: SubmissionNotice,
+): SubmissionStep {
+  return { name: "form", form, mistakes: null, notice, focusId: NOTICE_ID };
+}
+
+function show(step: SubmissionStep, status = 200) {
   return data(step, { status, headers: NOT_CACHED });
 }
 
-function withAnotherDate(form: SubmissionForm): Step {
+function withAnotherDate(form: SubmissionForm): SubmissionStep {
   const dates =
     form.dates.length < MAX_DATES ? [...form.dates, EMPTY_ROW] : form.dates;
   return {
     name: "form",
     form: { ...form, dates },
     mistakes: null,
+    notice: null,
     focusId: dateFieldId(dates.length - 1, "day"),
   };
 }
@@ -89,7 +112,10 @@ function preview(form: SubmissionForm) {
   const now = new Date();
   const { submission, mistakes } = parseSubmission(form, now);
   if (mistakes) {
-    return show({ name: "form", form, mistakes, focusId: MISTAKES_ID }, 422);
+    return show(
+      { name: "form", form, mistakes, notice: null, focusId: MISTAKES_ID },
+      422,
+    );
   }
   return show({
     name: "preview",
@@ -101,36 +127,30 @@ function preview(form: SubmissionForm) {
   });
 }
 
-function moveFocus(id: string) {
-  document.getElementById(id)?.focus();
-}
-
-function pageTitle(step: Step | undefined): string {
+function pageTitle(step: SubmissionStep | undefined): string {
   const title = `${texts.submitTitle} | ${texts.siteName}`;
   if (step?.name === "preview") return `${texts.previewTitle}: ${title}`;
   return step?.mistakes ? `${texts.mistakesTitle}: ${title}` : title;
 }
 
-export default function SubmitEvent({ actionData: step }: Route.ComponentProps) {
+export default function SubmitEvent({ actionData }: Route.ComponentProps) {
+  const { step, returnToForm } = useSubmissionSteps(actionData);
   const waiting = useNavigation().state !== "idle";
-  // On a page that comes from the server, `autofocus` moves the focus instead.
-  const focused = useRef(step);
-
-  useEffect(() => {
-    if (!step || step === focused.current) return;
-    focused.current = step;
-    moveFocus(step.focusId);
-  }, [step]);
 
   return (
     <>
       <title>{pageTitle(step)}</title>
       {step?.name === "preview" ? (
-        <SubmissionPreview {...step} waiting={waiting} />
+        <SubmissionPreview
+          {...step}
+          waiting={waiting}
+          onChangeDetails={returnToForm}
+        />
       ) : (
         <SubmissionFormView
           form={step?.form ?? EMPTY_FORM}
           mistakes={step?.mistakes ?? null}
+          notice={step?.notice ?? null}
           focusId={step?.focusId ?? null}
           waiting={waiting}
           onGoToField={moveFocus}

@@ -8,22 +8,24 @@ import {
   CATEGORIES,
 } from "../domain/event-filters";
 import type { SubmissionForm, SubmissionMistakes } from "../domain/submission";
+import type { SubmissionNotice } from "../domain/submission-step";
 import {
   categoryNames,
   fieldLabels,
   formatAgeChoice,
+  submissionNotices,
   texts,
 } from "../texts/bg";
 import { FormField, Mistake, RequiredOrNot } from "./form-field";
 import { SubmissionDates } from "./submission-dates";
-import { fieldId } from "./submission-field-ids";
 import {
-  fieldMistakeText,
+  fieldId,
+  FORM_HEADING_ID,
   MISTAKES_ID,
-  SubmissionMistakeList,
-} from "./submission-mistakes";
+  NOTICE_ID,
+} from "./submission-field-ids";
+import { fieldMistakeText, SubmissionMistakeList } from "./submission-mistakes";
 
-export const FORM_HEADING_ID = "form-heading";
 
 type Fields = {
   form: SubmissionForm;
@@ -37,10 +39,13 @@ type Fields = {
 export function SubmissionFormView({
   form,
   mistakes,
+  notice,
   focusId,
   waiting,
   onGoToField,
 }: Fields & {
+  /** Why nothing came of the last request. */
+  notice: SubmissionNotice | null;
   /** The ID of what gets the focus when the page opens. */
   focusId: string | null;
   /** An answer is on its way, so nothing can be sent again. */
@@ -62,6 +67,19 @@ export function SubmissionFormView({
       </h1>
       <p className="mt-2">{texts.submitIntro}</p>
       <p className="mt-2">{texts.noChildrenData}</p>
+      {notice && (
+        <section
+          id={NOTICE_ID}
+          tabIndex={-1}
+          autoFocus={focusId === NOTICE_ID}
+          aria-labelledby="notice-text"
+          className="mt-6 rounded-2xl border-2 border-action bg-white p-4"
+        >
+          <p id="notice-text" className="font-bold">
+            {submissionNotices[notice]}
+          </p>
+        </section>
+      )}
       {mistakes && (
         <SubmissionMistakeList
           form={form}
@@ -89,10 +107,11 @@ export function SubmissionFormView({
         >
           {texts.toPreview}
         </button>
-        <TextField {...fields} name="title" autoComplete="off" />
+        <TextField {...fields} name="title" required autoComplete="off" />
         <Choice
           {...fields}
           name="category"
+          required
           options={CATEGORIES.map((category) => ({
             value: category,
             name: categoryNames[category],
@@ -114,9 +133,9 @@ export function SubmissionFormView({
           )}
         </FormField>
         <SubmissionDates {...fields} focusId={focusId} waiting={waiting} />
-        <TextField {...fields} name="venue" autoComplete="off" />
+        <TextField {...fields} name="venue" required autoComplete="off" />
         {/* The browser would offer the sender's own address. */}
-        <TextField {...fields} name="address" autoComplete="off" />
+        <TextField {...fields} name="address" required autoComplete="off" />
         <Choice
           {...fields}
           name="area"
@@ -125,12 +144,13 @@ export function SubmissionFormView({
             name: AREA_NAMES[area],
           }))}
         />
-        <Choice {...fields} name="ageMin" options={AGE_OPTIONS} />
+        <Choice {...fields} name="ageMin" required options={AGE_OPTIONS} />
         <Choice {...fields} name="ageMax" options={AGE_OPTIONS} />
         <Price {...fields} />
         <TextField
           {...fields}
           name="organiser"
+          required
           hint={texts.organiserHint}
           autoComplete="organization"
         />
@@ -144,6 +164,7 @@ export function SubmissionFormView({
         <TextField
           {...fields}
           name="contactEmail"
+          required
           type="email"
           hint={texts.contactEmailHint}
           autoComplete="email"
@@ -167,18 +188,11 @@ const AGE_OPTIONS = AGES.map((age) => ({
   name: formatAgeChoice(age),
 }));
 
-const OPTIONAL_FIELDS: readonly string[] = [
-  "area",
-  "ageMax",
-  "priceMin",
-  "priceMax",
-  "organiserUrl",
-];
-
 function TextField({
   form,
   mistakes,
   name,
+  required = false,
   type = "text",
   hint,
   autoComplete,
@@ -193,6 +207,7 @@ function TextField({
     | "organiser"
     | "organiserUrl"
     | "contactEmail";
+  required?: boolean;
   type?: HTMLInputTypeAttribute;
   hint?: string;
 } & Pick<
@@ -203,7 +218,7 @@ function TextField({
     <FormField
       id={fieldId(name)}
       label={fieldLabels[name]}
-      required={!OPTIONAL_FIELDS.includes(name)}
+      required={required}
       hint={hint}
       mistake={fieldMistakeText(name, mistakes)}
     >
@@ -225,16 +240,18 @@ function Choice({
   form,
   mistakes,
   name,
+  required = false,
   options,
 }: Fields & {
   name: "category" | "area" | "ageMin" | "ageMax";
+  required?: boolean;
   options: { value: string; name: string }[];
 }) {
   return (
     <FormField
       id={fieldId(name)}
       label={fieldLabels[name]}
-      required={!OPTIONAL_FIELDS.includes(name)}
+      required={required}
       mistake={fieldMistakeText(name, mistakes)}
     >
       {(control) => (

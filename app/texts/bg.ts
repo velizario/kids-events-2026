@@ -5,6 +5,7 @@ import type {
   DateRow,
   FieldMistakes,
 } from "../domain/submission";
+import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
   siteName: "Детски събития в София",
@@ -47,6 +48,7 @@ export const texts = {
   addToCalendar: "Добавете в календара",
   city: "София",
   toOrganiser: "Към сайта на организатора",
+  opensNewTab: "отваря се в нов раздел",
   share: "Споделете събитието",
   linkCopied: "Връзката е копирана.",
   linkNotCopied: "Не успяхме да копираме връзката.",
@@ -62,8 +64,8 @@ export const texts = {
   clearFilters: "Изчистете филтрите",
   tooLargeTitle: "Текстът е твърде дълъг",
   tooLargeDetails:
-    "Не успяхме да приемем попълненото. Опитайте отново с по-кратко описание, до 2000 знака.",
-  backToForm: "Към формата",
+    "Не успяхме да приемем написаното. Моля, попълнете формуляра отново, с описание до 2000 знака.",
+  backToForm: "Към формуляра",
   submitTitle: "Изпратете събитие",
   submitIntro:
     "Попълнете данните и вижте как ще изглежда събитието. Събитието става публично едва след като го одобрим.",
@@ -75,7 +77,7 @@ export const texts = {
   optional: "по избор",
   choose: "Изберете",
   datesHint:
-    "До 10 дати, с часовете в София. Редовете, които оставите празни, не се броят.",
+    "До 10 дати, с часовете в София. За всяка дата са нужни ден и начален час. Редовете, които оставите празни, не се броят.",
   addDate: "Добавете още една дата",
   priceHint:
     "Ако цената е само една, попълнете само първото поле. Ако не знаете цената, оставете всичко празно.",
@@ -137,6 +139,14 @@ export const priceNames = {
   free: "Безплатно",
   "10": "До 10 €",
   "20": "До 20 €",
+};
+
+/** Why nothing came of what a visitor sent, and what to do. */
+export const submissionNotices: Record<SubmissionNotice, string> = {
+  noAnswer:
+    "Не получихме отговор от сайта. Написаното е още тук. Проверете връзката с интернет и опитайте отново.",
+  tooLarge:
+    "Текстът е твърде дълъг. Съкратете описанието до 2000 знака и опитайте отново.",
 };
 
 /** What to do about each mistake in the form for sending an event. */

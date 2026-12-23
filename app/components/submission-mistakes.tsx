@@ -11,9 +11,7 @@ import {
   formatDateRow,
   texts,
 } from "../texts/bg";
-import { dateFieldId, fieldId } from "./submission-field-ids";
-
-export const MISTAKES_ID = "mistakes";
+import { dateFieldId, fieldId, MISTAKES_ID } from "./submission-field-ids";
 
 /** What to do about the mistake of one field, if it has one. */
 export function fieldMistakeText(

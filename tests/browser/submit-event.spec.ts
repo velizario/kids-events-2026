@@ -26,6 +26,8 @@ const mistakes = (page: Page) =>
   page.getByRole("region", { name: "Поправете тези грешки" });
 const previewHeading = (page: Page) =>
   page.getByRole("heading", { name: "Така ще изглежда събитието" });
+const notice = (page: Page, text: RegExp) =>
+  page.getByRole("region", { name: text });
 const formHeading = (page: Page) =>
   page.getByRole("heading", { name: "Изпратете събитие" });
 
@@ -158,18 +160,162 @@ test("the mistakes stay while the fields are corrected one by one", async ({
   await expect(email(page)).toHaveValue("sender@");
 });
 
-test("far too much text gives a page with a way back to the form", async ({
+/** Everything that `fillIn` enters. */
+async function expectFilledIn(page: Page) {
+  await expect(title(page)).toHaveValue("Ателие за маски");
+  await expect(field(page, "Вид (задължително)")).toHaveValue("workshop");
+  await expect(field(page, "Описание (задължително)")).toHaveValue(
+    "Правим маски.\nЗаедно.",
+  );
+  await expect(days(page).first()).toHaveValue(inDays(30));
+  await expect(starts(page).first()).toHaveValue("11:00");
+  await expect(field(page, "Адрес (задължително)")).toHaveValue(
+    "ул. Примерна 1",
+  );
+  await expect(
+    field(page, "Най-малка възраст (задължително)"),
+  ).toHaveValue("4");
+  await expect(email(page)).toHaveValue("sender@example.test");
+}
+
+test("Back from the preview shows the form with everything in it", async ({
+  app,
+  page,
+}) => {
+  await page.goto("/");
+  await openWithScripts(page);
+  // Mistakes are no place of their own to go back to.
+  await toPreview(page).click();
+  await expect(mistakes(page)).toBeFocused();
+  await fillIn(page);
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+
+  await page.goBack();
+  await expect(formHeading(page)).toBeFocused();
+  await expect(formHeading(page)).toBeInViewport();
+  await expect(mistakes(page)).toHaveCount(0);
+  await expectFilledIn(page);
+
+  // The preview could be out of date by now, so the form stays.
+  await title(page).fill("Друго заглавие");
+  await page.goForward();
+  await expect(title(page)).toHaveValue("Друго заглавие");
+  await expect(previewHeading(page)).toHaveCount(0);
+  await title(page).fill("Ателие за маски");
+  await page.goBack();
+  await expectFilledIn(page);
+
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+  await toForm(page).click();
+  await expect(formHeading(page)).toBeFocused();
+  await expectFilledIn(page);
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+  await page.goBack();
+  await expect(formHeading(page)).toBeFocused();
+  await expectFilledIn(page);
+  expect(await isSamePage(page)).toBe(true);
+
+  // However many previews there were, the page before is one step away.
+  await page.goBack();
+  await expect(page).toHaveURL(app.siteUrl);
+});
+
+test("tapping twice to change the details stays on the form", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openWithScripts(page);
+  await fillIn(page);
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+
+  await toForm(page).dblclick();
+
+  await expect(formHeading(page)).toBeFocused();
+  await expectFilledIn(page);
+});
+
+test("without a connection nothing typed is lost, and trying again works", async ({
+  context,
   page,
 }) => {
   await openWithScripts(page);
-  await field(page, "Описание (задължително)").fill("ж".repeat(12_000));
+  await fillIn(page);
+  await context.setOffline(true);
+
+  await addDate(page).click();
+  await expect(notice(page, /Не получихме отговор/)).toBeFocused();
+  await expect(notice(page, /Не получихме отговор/)).toBeInViewport();
+  await expectFilledIn(page);
+  await expect(days(page)).toHaveCount(1);
+  await toPreview(page).click();
+  await expect(toPreview(page)).toBeEnabled();
+  await expect(notice(page, /Не получихме отговор/)).toBeFocused();
+  await expectFilledIn(page);
+
+  await context.setOffline(false);
+  await addDate(page).click();
+  await expect(days(page).nth(1)).toBeFocused();
+  await expect(notice(page, /Не получихме отговор/)).toHaveCount(0);
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+
+  // Going back to the form needs no connection.
+  await context.setOffline(true);
+  await toForm(page).click();
+  await expect(formHeading(page)).toBeFocused();
+  await expectFilledIn(page);
+});
+
+test("an error of the site isn't taken for a lost connection", async ({
+  page,
+}) => {
+  await openWithScripts(page);
+  await page.route(/submit-event\.data/, (route) =>
+    route.fulfill({ status: 500, body: "x" }),
+  );
+
   await toPreview(page).click();
 
   await expect(
-    page.getByRole("heading", { name: "Текстът е твърде дълъг" }),
+    page.getByRole("heading", { name: "Нещо се обърка" }),
   ).toBeFocused();
-  await page.getByRole("link", { name: "Към формата" }).click();
-  await expect(formHeading(page)).toBeVisible();
+});
+
+test("far too much text is refused, and stays in the form", async ({
+  page,
+}) => {
+  await openWithScripts(page);
+  await fillIn(page);
+  const description = field(page, "Описание (задължително)");
+  await description.fill("ж".repeat(12_000));
+  await toPreview(page).click();
+
+  await expect(notice(page, /Текстът е твърде дълъг/)).toBeFocused();
+  await expect(description).toHaveValue("ж".repeat(12_000));
+
+  await description.fill("По-кратко.");
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+});
+
+test("the organiser's link isn't pinned over the preview", async ({ page }) => {
+  await openWithScripts(page);
+  await fillIn(page);
+  await field(page, "Сайт на организатора (по избор)").fill(
+    "https://example.test/",
+  );
+  // Long enough that a pinned link would lie over it.
+  await field(page, "Описание (задължително)").fill("ред\n".repeat(60));
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+
+  await expect(
+    page.getByRole("link", { name: /Към сайта на организатора/ }),
+  ).not.toBeInViewport();
 });
 
 test("leaving the page forgets what was typed", async ({ page }) => {

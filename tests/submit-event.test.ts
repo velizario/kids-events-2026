@@ -220,6 +220,12 @@ describe("the empty form", () => {
     );
   });
 
+  test("says what a used row of dates needs", () => {
+    expect(page.querySelector("main")!.text).toContain(
+      "За всяка дата са нужни ден и начален час.",
+    );
+  });
+
   test("leaves checking to the site, and cuts nothing off", () => {
     const form = page.querySelector("form")!;
     expect(form.getAttribute("method")).toBe("post");
@@ -440,9 +446,13 @@ describe("the preview", () => {
     const { page } = await post("preview", EVERYTHING);
 
     expect(page.querySelectorAll("a").map(({ text }) => text)).toEqual([
-      "Упътване",
-      "Към сайта на организатора",
+      "Упътване (отваря се в нов раздел)",
+      "Към сайта на организатора (отваря се в нов раздел)",
     ]);
+    // Coming back from another site could give an empty form.
+    expect(
+      page.querySelectorAll("a").map((link) => link.getAttribute("target")),
+    ).toEqual(["_blank", "_blank"]);
     expect(buttons(page)).toEqual(["edit"]);
   });
 
@@ -483,8 +493,11 @@ describe("the preview", () => {
     expect(carried(form.page).free).toBe("yes");
   });
 
-  test("page code is shown as text", async () => {
-    const description = "<script>window.ran = true</script>";
+  test.each([
+    "<script>window.ran = true</script>",
+    // It could also end the script in which React gets the answer.
+    "</script><script>window.ran = true</script>",
+  ])("page code is shown as text: %s", async (description) => {
     const { page } = await post("preview", { description });
 
     expect(
@@ -493,6 +506,7 @@ describe("the preview", () => {
     expect(page.querySelector("article script")).toBeNull();
     const scripts = page.querySelectorAll("script").map((s) => s.innerHTML);
     expect(scripts.join()).not.toContain("<script");
+    expect(scripts.filter((s) => s.startsWith("window.ran"))).toEqual([]);
   });
 });
 
@@ -504,6 +518,18 @@ describe("any request gets a proper answer", () => {
       expect((await post(intent, { title: "" })).cached).toBe("no-store");
     },
   );
+
+  test("the answer for a page with scripts isn't cached either", async () => {
+    for (const [body, status] of [
+      [encode({ ...VALID, intent: "preview" }), 200],
+      [encode({ intent: "preview" }), 422],
+      ["x".repeat(64 * 1024 + 1), 413],
+    ] as const) {
+      const response = await fetch(`${address}.data`, { method: "POST", body });
+      expect(response.status).toBe(status);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+  });
 
   test.each(["send", "", "toString"])(
     "the unknown intent %j is a check, like the preview",
@@ -575,11 +601,14 @@ describe("far too much data", () => {
       expect(refused.status).toBe(413);
       expect(refused.cached).toBe("no-store");
       expect(heading(refused.page)).toBe("Текстът е твърде дълъг");
+      expect(refused.page.querySelector("main")!.text).toContain(
+        "попълнете формуляра отново",
+      );
       expect(
         refused.page
           .querySelectorAll("main a")
-          .map((link) => link.getAttribute("href")),
-      ).toEqual(["/submit-event"]);
+          .map((link) => [link.text, link.getAttribute("href")]),
+      ).toEqual([["Към формуляра", "/submit-event"]]);
     }
   });
 });

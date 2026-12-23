@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { Form } from "react-router";
 
 import {
@@ -8,8 +9,7 @@ import {
 import type { EventPreview } from "../domain/submission-preview";
 import { texts } from "../texts/bg";
 import { EventDetailsView } from "./event-details";
-
-export const PREVIEW_HEADING_ID = "preview-heading";
+import { PREVIEW_HEADING_ID } from "./submission-field-ids";
 
 /** The event as its page will show it, before anything is sent. */
 export function SubmissionPreview({
@@ -18,6 +18,7 @@ export function SubmissionPreview({
   contactEmail,
   asOf,
   waiting,
+  onChangeDetails,
 }: {
   /** As typed, for going back to the form. */
   form: SubmissionForm;
@@ -26,10 +27,11 @@ export function SubmissionPreview({
   asOf: string;
   /** An answer is on its way, so nothing can be sent again. */
   waiting: boolean;
+  /** Can go back to the form without asking the server. */
+  onChangeDetails: (click: MouseEvent) => void;
 }) {
   return (
-    // What gets the focus must not end up behind the organiser's button.
-    <main className="mx-auto max-w-xl [&_a]:scroll-mb-24 [&_button]:scroll-mb-24">
+    <main className="mx-auto max-w-xl">
       <section
         id="preview"
         aria-labelledby={PREVIEW_HEADING_ID}
@@ -49,7 +51,7 @@ export function SubmissionPreview({
           {texts.emailNotPublic}
         </p>
       </section>
-      <EventDetailsView event={event} asOf={asOf} />
+      <EventDetailsView event={event} asOf={asOf} isPreview />
       <Form method="post" preventScrollReset className="grid gap-3 p-4">
         <CarriedFields form={form} />
         <button
@@ -57,6 +59,7 @@ export function SubmissionPreview({
           name="intent"
           value="edit"
           disabled={waiting}
+          onClick={onChangeDetails}
           className="rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60"
         >
           {texts.changeDetails}
