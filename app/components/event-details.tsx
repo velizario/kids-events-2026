@@ -23,7 +23,7 @@ export function EventDetailsView({
   asOf: string;
   /** For moving the focus to the title. */
   titleRef: Ref<HTMLHeadingElement>;
-  /** How to pass the event on, below everything about it. */
+  /** How to pass the event on, below its details. */
   share: ReactNode;
 }) {
   return (

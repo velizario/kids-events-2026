@@ -40,7 +40,7 @@ A card opens the event's own page, with its dates, place, price and description.
 
 The events in `supabase/seed.sql` are made up. They are only for your local database: the first `db:start` and `db:reset` load them, and nothing loads them online. Their dates are counted from the day you load them and cover the six weeks that follow.
 
-When the dates have passed, or if your database has no events yet, load them again:
+When the dates have passed, or if your database has no events, load them again. The migration that removes them online removes them locally too, so this is also needed once after you apply it with `npx supabase migration up`:
 
 ```sh
 npx supabase db query -f supabase/seed.sql
