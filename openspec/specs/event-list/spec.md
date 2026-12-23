@@ -7,7 +7,7 @@ Shows parents in Sofia, on a phone and without an account, which children's even
 ## Requirements
 
 ### Requirement: Home page lists the next events
-The home page SHALL list the published events that are still to come or still running, soonest first, starting from the moment of the visit. It SHALL have no end date and need no account.
+The home page SHALL list the published events that are still to come or still running, soonest first, starting from the moment of the visit. It SHALL have no end date and need no account. When a visitor has chosen filters, it SHALL list only the events that `event-search` allows.
 
 #### Scenario: Events on different days
 - **GIVEN** published events on Friday 25 December, Saturday 26 December and Wednesday 6 January
@@ -21,7 +21,7 @@ The home page SHALL list the published events that are still to come or still ru
 
 #### Scenario: No upcoming events
 - **GIVEN** no published event is still to come or running
-- **WHEN** a visitor opens the home page
+- **WHEN** a visitor opens the home page without filters
 - **THEN** the page says that there are no upcoming events at the moment
 
 ### Requirement: Every day of the week is treated the same
@@ -33,7 +33,7 @@ Whether an event is listed, its position and what its card says SHALL NOT depend
 - **THEN** both are listed with the same details on their cards, Friday's first
 
 ### Requirement: Events are grouped by day and sorted by time
-The list SHALL have one section for each day that has events, headed with the weekday and date in Bulgarian, plus the year when it is not the current one. Days follow Sofia time. Within a day, cards SHALL be sorted by the earliest time they show, and cards with the same time by title in Bulgarian alphabetical order.
+The list SHALL have one section for each day that has events, headed with the weekday and date in Bulgarian, plus the year when it is not the current one. Days follow Sofia time. Within a day, cards SHALL be sorted by the earliest time they show, and cards with the same time by title in Bulgarian alphabetical order. Events that may not match the chosen filters SHALL form a second list of this kind below the first.
 
 #### Scenario: Order across days
 - **GIVEN** events on Friday at 10:00, Thursday at 16:00 and Thursday at 10:30
@@ -60,13 +60,23 @@ The list SHALL have one section for each day that has events, headed with the we
 - **WHEN** a visitor opens the home page in December 2026
 - **THEN** its day heading includes the year 2027
 
+#### Scenario: Same day in both lists
+- **GIVEN** a match on Friday, and an event on the same Friday that may not match
+- **WHEN** a visitor opens the filtered list
+- **THEN** each is under a heading for Friday in its own list
+
 ### Requirement: One card per event and day
-An event with several performances on one day SHALL appear as one card for that day, showing all the times still in the list, earliest first. An event on several days SHALL have a card on each.
+An event with several performances on one day SHALL appear as one card for that day, showing all the times still in the list, earliest first. With a filter on the time of day, only the times that fit it SHALL be in the list. An event on several days SHALL have a card on each.
 
 #### Scenario: Several performances
 - **GIVEN** an event on Friday at 11:00 and 16:00 and on Saturday at 11:00
 - **WHEN** a visitor opens the home page before Friday
 - **THEN** Friday has one card for it showing 11:00 and 16:00, and Saturday has one showing 11:00
+
+#### Scenario: Filtered by time of day
+- **GIVEN** an event on Friday at 11:00 and 16:00
+- **WHEN** a visitor filters the list by the morning
+- **THEN** its card shows 11:00 only
 
 ### Requirement: Events stay until they end
 A performance SHALL leave the list when it ends. If its end time is not known, it SHALL leave when it starts. A card SHALL leave when none of its performances that day remain.

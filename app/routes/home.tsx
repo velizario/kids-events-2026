@@ -2,8 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { data, useLocation } from "react-router";
 
 import { EventCardView } from "../components/event-card";
+import { EventFilterPanel } from "../components/event-filters";
 import { EventListEnd } from "../components/event-list-end";
 import { ListRefresh } from "../components/list-refresh";
+import type { EventCard } from "../domain/event-card";
+import {
+  type EventFilters,
+  filterQuery,
+  listHref,
+  NO_FILTERS,
+  parseFilters,
+} from "../domain/event-filters";
 import { groupByDay, isOutdated, loadedSoFar } from "../domain/event-list";
 import { parsePageNumber } from "../domain/page-number";
 import { loadEventPage } from "../lib/event-page.server";
@@ -17,6 +26,7 @@ import {
   saveList,
 } from "../lib/saved-list";
 import { useEventList } from "../lib/use-event-list";
+import { useFilterChanges } from "../lib/use-filter-changes";
 import { useListRefresh } from "../lib/use-list-refresh";
 import { formatDay, texts } from "../texts/bg";
 import type { Route } from "./+types/home";
@@ -36,13 +46,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({
   request,
 }: Route.LoaderArgs): Promise<SavedList> {
-  const page = parsePageNumber(
-    new URL(request.url).searchParams.get("page") ?? "1",
-  );
-  if (page === null) throw data(null, { status: 404 });
+  const query = new URL(request.url).searchParams;
+  const page = parsePageNumber(query.get("page") ?? "1");
+  const filters = parseFilters(query);
+  if (page === null || filters === null) throw data(null, { status: 404 });
 
   const asOf = new Date();
-  const loaded = await loadEventPage(request, page, asOf);
+  const loaded = await loadEventPage(request, page, asOf, filters);
   if (loaded === null) throw data(null, { status: 503 });
 
   return {
@@ -110,8 +120,16 @@ function isSameCard(card: OpenedCard, other: OpenedCard | null): boolean {
   return card.eventId === other?.eventId && card.day === other.day;
 }
 
+function useFilters(): EventFilters {
+  const { search } = useLocation();
+  // The server refuses an address with other filters than it knows.
+  return parseFilters(new URLSearchParams(search)) ?? NO_FILTERS;
+}
+
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
+  const filters = useFilters();
+  const { applyFilters, clearFilters } = useFilterChanges();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
   const { refreshing, refresh } = useListRefresh(asOf, startAtTop === true || failed);
@@ -136,8 +154,15 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       >
         {texts.upcomingEvents}
       </h2>
+      {/* Made anew when the filters change: closed, with the current choice. */}
+      <EventFilterPanel
+        key={filterQuery(filters)}
+        filters={filters}
+        onApply={applyFilters}
+        onClear={clearFilters}
+      />
       {/* A new list starts afresh, without what the old one was doing. */}
-      <UpcomingEvents key={asOf} loaded={loaderData} />
+      <UpcomingEvents key={asOf} loaded={loaderData} filters={filters} />
       <ListRefresh
         result={failed ? "failed" : startAtTop ? "refreshed" : null}
         attempt={refreshFailedAt ?? asOf}
@@ -148,15 +173,23 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   );
 }
 
-/** The cards by day, with what comes after them. */
-function UpcomingEvents({ loaded }: { loaded: SavedList }) {
+/** The cards by day, those that may not match last, and what comes after them. */
+function UpcomingEvents({
+  loaded,
+  filters,
+}: {
+  loaded: SavedList;
+  filters: EventFilters;
+}) {
   const { firstPage, asOf, openedCard: returnedFrom } = loaded;
-  const { list, addedCount, endRef, tryAgain } = useEventList(loaded);
+  const { list, addedCount, endRef, tryAgain } = useEventList(loaded, filters);
   const lastCardRef = useRef<HTMLLIElement>(null);
   const { cards, status } = list;
   const returnedFromRef = useRef<HTMLAnchorElement>(null);
   const [openedCard, setOpenedCard] = useState<OpenedCard | null>(returnedFrom);
   const address = listAddress(useLocation());
+  const matches = cards.filter((card) => !card.unsure);
+  const unsureCards = cards.filter((card) => card.unsure);
 
   useEffect(() => {
     const shown = { ...loadedSoFar(list), firstPage, asOf, openedCard };
@@ -176,13 +209,14 @@ function UpcomingEvents({ loaded }: { loaded: SavedList }) {
     tryAgain();
   }
 
-  return (
-    // What gets the focus must not end up behind the notice.
-    <div className="[&_a]:scroll-mb-40 [&_button]:scroll-mb-40">
-      {groupByDay(cards).map(({ day, cards: dayCards }) => (
-        <section key={day} aria-labelledby={`day-${day}`} className="mt-6">
+  /** Each part of the list needs a name of its own: both can have a day. */
+  const renderDays = (part: string, partCards: EventCard[]) =>
+    groupByDay(partCards).map(({ day, cards: dayCards }) => {
+      const headingId = `${part}-${day}`;
+      return (
+        <section key={day} aria-labelledby={headingId} className="mt-6">
           <h2
-            id={`day-${day}`}
+            id={headingId}
             className={`text-lg font-bold ${isWeekend(day) ? "rounded-xl bg-tile-sun px-4 py-1" : "py-1"}`}
           >
             {formatDay(day, asOf)}
@@ -208,7 +242,23 @@ function UpcomingEvents({ loaded }: { loaded: SavedList }) {
             ))}
           </ul>
         </section>
-      ))}
+      );
+    });
+
+  return (
+    // What gets the focus must not end up behind the notice.
+    <div className="[&_a]:scroll-mb-40 [&_button]:scroll-mb-40">
+      {renderDays("day", matches)}
+      {unsureCards.length > 0 && (
+        <>
+          {firstPage === 1 && matches.length === 0 && (
+            <p className="mt-6">{texts.noCertainMatch}</p>
+          )}
+          <h2 className="mt-8 text-xl font-bold">{texts.unsureEvents}</h2>
+          <p className="mt-1 text-muted">{texts.unsureReason}</p>
+          {renderDays("unsure", unsureCards)}
+        </>
+      )}
 
       <div ref={endRef}>
         <EventListEnd
@@ -216,11 +266,15 @@ function UpcomingEvents({ loaded }: { loaded: SavedList }) {
           cardCount={cards.length}
           addedCount={addedCount}
           page={firstPage}
+          filters={filters}
           onTryAgain={handleTryAgain}
         />
       </div>
       {firstPage > 1 && (
-        <a href="/" className="mt-4 inline-block py-2 underline">
+        <a
+          href={listHref(filters)}
+          className="mt-4 inline-block py-2 underline"
+        >
           {texts.backToListStart}
         </a>
       )}

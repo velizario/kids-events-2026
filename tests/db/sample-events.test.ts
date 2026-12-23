@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, test } from "vitest";
+
+import { AREA_NAMES } from "../../app/domain/event-filters";
 import { runSql } from "./database";
 
 type Facts = {
@@ -204,6 +206,14 @@ describe("sample events", () => {
     expect(published().some((event) => event.area === null)).toBe(true);
     expect(new Set(facts.performances.map((p) => p.has_end))).toEqual(
       new Set([true, false]),
+    );
+  });
+
+  test("are only in areas that the list can be filtered by", () => {
+    const areas = facts.events.map((event) => event.area);
+
+    expect([null, ...Object.values(AREA_NAMES)]).toEqual(
+      expect.arrayContaining(areas),
     );
   });
 

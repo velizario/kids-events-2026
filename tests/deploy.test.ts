@@ -216,6 +216,19 @@ test("running Wrangler by hand gives no public address", () => {
   expect(Object.values(scripts).join()).not.toContain("wrangler deploy");
 });
 
+test("Cloudflare's logs don't keep what comes after the ? in an address", () => {
+  // The address of a filtered list holds a child's age.
+  const configuration = readFileSync("wrangler.jsonc", "utf8");
+
+  expect(configuration).toMatch(
+    /^ {2}"observability": \{ "enabled": true, "redact_query_string": true \},$/m,
+  );
+  const observability = { enabled: true, redact_query_string: true };
+  expect(publishedConfiguration({ observability }, NAME)).toMatchObject({
+    observability,
+  });
+});
+
 // From here on: the steps. Nothing online is called, the commands are played.
 
 const PROJECT = SETTINGS.SUPABASE_PROJECT_REF;

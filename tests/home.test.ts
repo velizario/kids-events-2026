@@ -1,4 +1,7 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { parse } from "node-html-parser";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+
+import { AREA_NAMES } from "../app/domain/event-filters";
 
 import { startApp } from "./app-server";
 import type { CardRow } from "./stand-in-database";
@@ -349,3 +352,238 @@ test("a failure without a message still says what went wrong", async () => {
     }),
   );
 }, 30_000);
+
+describe("with filters", () => {
+  const ALL_FILTERS =
+    "day=6&day=7&time=morning&age=5&category=workshop&area=lozenets&price=10";
+  const NONE_FOUND = "Няма събития за избраните филтри.";
+  const NONE_CERTAIN =
+    "Няма събития, които със сигурност отговарят на избора ви.";
+  const MAYBE = "Може би подходящи";
+  const unsure = (card: CardRow) => ({ ...card, is_match: false });
+
+  test("the database is asked for what was chosen", async () => {
+    await open(`/?${ALL_FILTERS}&page=2`);
+    await open("/?price=free&age=&area=");
+
+    const asked = { as_of: expect.any(String), page_size: 26 };
+    expect(database.calls.map((call) => call.body)).toEqual([
+      {
+        ...asked,
+        page_offset: 25,
+        on_weekdays: [6, 7],
+        at_times: ["morning"],
+        for_age: 5,
+        in_categories: ["workshop"],
+        in_area: "Лозенец",
+        price_limit: 10,
+      },
+      { ...asked, page_offset: 0, price_limit: 0 },
+    ]);
+  }, 30_000);
+
+  test.each(["day=8", "age=13", "age=5a", "age=5&age=6", "time=night", "category=x", "area=x", "price=15"])(
+    "%s is a 404 without asking the database",
+    async (query) => {
+      expect((await open(`/?${query}`)).status).toBe(404);
+      expect(database.calls).toEqual([]);
+    },
+    30_000,
+  );
+
+  test("the link to the next page keeps them", async () => {
+    database.answerWithRows(rows(30));
+
+    const { html } = await open(`/?price=10&${ALL_FILTERS.replace("&price=10", "")}`);
+
+    expect(linksOf(html)["Още събития"]?.replaceAll("&amp;", "&")).toBe(
+      `/?${ALL_FILTERS}&page=2`,
+    );
+  }, 30_000);
+
+  test("so does the link to the start of the list", async () => {
+    database.answerWithRows(rows(30));
+
+    const { html } = await open("/?age=5&page=2");
+
+    expect(linksOf(html)["Към началото на списъка"]).toBe("/?age=5");
+  }, 30_000);
+
+  test("events that may not match have a part of their own", async () => {
+    database.answerWithRows([
+      row(1, "2027-01-08"),
+      unsure(row(2, "2027-01-08")),
+      unsure(row(3, "2027-01-09")),
+    ]);
+
+    const { html } = await open("/?age=5");
+
+    expect(textsOf(html, "h2").slice(-4)).toEqual([
+      expect.stringContaining("Петък, 8 януари"),
+      MAYBE,
+      expect.stringContaining("Петък, 8 януари"),
+      expect.stringContaining("Събота, 9 януари"),
+    ]);
+    expect(textsOf(html, "h3")).toEqual(titles(1, 3));
+    expect(html.indexOf(MAYBE)).toBeGreaterThan(html.indexOf("Събитие 1<"));
+    expect(html.indexOf(MAYBE)).toBeLessThan(html.indexOf("Събитие 2<"));
+    expect(html).toContain(
+      "При тези събития не е посочено всичко, което избрахте.",
+    );
+    expect(html).not.toContain(NONE_CERTAIN);
+    const ids = [...html.matchAll(/ id="([^"]*)"/g)].map(([, id]) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+  }, 30_000);
+
+  test("the page says when no event is certain to match", async () => {
+    database.answerWithRows([unsure(row(1, "2027-01-08"))]);
+
+    const { html } = await open("/?area=lozenets");
+
+    expect(html).toContain(NONE_CERTAIN);
+    expect(html.indexOf(MAYBE)).toBeGreaterThan(html.indexOf(NONE_CERTAIN));
+    expect(textsOf(html, "h3")).toEqual(titles(1, 1));
+  }, 30_000);
+
+  test("a later page doesn't claim that no event is certain", async () => {
+    database.answerWithRows([
+      ...rows(25),
+      unsure(row(26, "2027-01-08")),
+    ]);
+
+    const { html } = await open("/?age=5&page=2");
+
+    expect(html).toContain(MAYBE);
+    expect(html).not.toContain(NONE_CERTAIN);
+  }, 30_000);
+
+  test("nothing found isn't the same as no upcoming events", async () => {
+    const { status, html } = await open("/?age=5");
+
+    expect(status).toBe(200);
+    expect(html).toContain(NONE_FOUND);
+    expect(html).not.toContain(NONE_UPCOMING);
+    expect(html).not.toContain(MAYBE);
+  }, 30_000);
+
+  test("a failure gives the error page, and the log has no filters", async () => {
+    const page = await database.whileUnreachable(() =>
+      open("/?age=7&area=lozenets"),
+    );
+
+    expectErrorPage(page);
+    expect(page.html).not.toContain(NONE_FOUND);
+    await expect.poll(failures, { timeout: 5_000 }).toHaveLength(1);
+    expect(logged.join("\n")).not.toMatch(/lozenets|Лозенец|age=/);
+  }, 30_000);
+
+  /** The panel's groups with the names of their choices. */
+  function choicesOf(html: string) {
+    const page = parse(html);
+    const groups = [...page.querySelectorAll("form fieldset")].map((group) => [
+      group.querySelector("legend")!.text,
+      group.querySelectorAll("label").map((label) => label.text),
+    ]);
+    const lists = page.querySelectorAll("form select").map((list) => [
+      page.querySelector(`label[for="${list.id}"]`)!.text,
+      list.querySelectorAll("option").map((option) => option.text),
+    ]);
+    return Object.fromEntries([...groups, ...lists]) as Record<string, string[]>;
+  }
+
+  /** The names and values that the panel would send now. */
+  function chosenIn(html: string) {
+    const form = parse(html).querySelector("form")!;
+    return [
+      ...form
+        .querySelectorAll("input[checked]")
+        .map((box) => [box.getAttribute("name"), box.getAttribute("value")]),
+      ...form
+        .querySelectorAll("select")
+        .map((list) => [
+          list.getAttribute("name"),
+          list.querySelector("option[selected]")?.getAttribute("value") ?? "",
+        ])
+        .filter(([, value]) => value !== ""),
+    ].map(([name, value]) => `${name}=${value}`);
+  }
+
+  test("the closed panel offers every choice by name", async () => {
+    const { html } = await open("/");
+
+    const panel = parse(html).querySelector("details")!;
+    expect(panel.hasAttribute("open")).toBe(false);
+    expect(panel.querySelector("summary")!.text).toBe("Филтри");
+    const form = panel.querySelector("form")!;
+    expect(form.getAttribute("action")).toBe("/");
+    expect(form.getAttribute("method")).toBe("get");
+    expect(form.querySelector("button")!.text).toBe("Покажете събитията");
+    expect(choicesOf(html)).toEqual({
+      Ден: [
+        "Понеделник",
+        "Вторник",
+        "Сряда",
+        "Четвъртък",
+        "Петък",
+        "Събота",
+        "Неделя",
+      ],
+      "Начален час": [
+        "Сутрин (до 12 ч.)",
+        "Следобед (12–17 ч.)",
+        "Вечер (от 17 ч.)",
+      ],
+      Вид: [
+        "Театър",
+        "Работилница",
+        "Концерт",
+        "Музей",
+        "Фестивал",
+        "Спорт",
+        "Друго",
+      ],
+      "Възраст на детето": [
+        "Всички",
+        "Под 1 г.",
+        ...Array.from({ length: 12 }, (_, index) => `${index + 1} г.`),
+      ],
+      Район: ["Всички", ...Object.values(AREA_NAMES)],
+      Цена: ["Всички", "Безплатно", "До 10 €", "До 20 €"],
+    });
+  }, 30_000);
+
+  test("without a choice nothing is named or can be cleared", async () => {
+    database.answerWithRows(rows(1));
+    await open("/?age=5");
+
+    // A later visit to the page's own address.
+    const { html } = await open("/");
+
+    expect(chosenIn(html)).toEqual([]);
+    expect(html).not.toContain("Избрани филтри");
+    expect(html).not.toContain("Изчистете филтрите");
+  }, 30_000);
+
+  test("the chosen filters are named and chosen in the panel", async () => {
+    database.answerWithRows(rows(1));
+
+    const { html } = await open(`/?${ALL_FILTERS}`);
+
+    expect(html).toContain(
+      "Избрани филтри: събота, неделя, сутрин, работилница, дете на 5 г., Лозенец, до 10 €",
+    );
+    expect(html.indexOf("Избрани филтри")).toBeGreaterThan(
+      html.indexOf("</details>"),
+    );
+    expect(chosenIn(html).sort()).toEqual(ALL_FILTERS.split("&").sort());
+    expect(linksOf(html)["Изчистете филтрите"]).toBe("/");
+  }, 30_000);
+
+  test("the youngest age and a free event are named too", async () => {
+    const { html } = await open("/?age=0&price=free");
+
+    expect(html).toContain("Избрани филтри: дете под 1 г., безплатно");
+    expect(html).toContain(NONE_FOUND);
+    expect(linksOf(html)["Изчистете филтрите"]).toBe("/");
+  }, 30_000);
+});

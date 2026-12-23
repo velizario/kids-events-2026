@@ -22,19 +22,20 @@ Planned: Resend for email.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
 
 ### Flow 2: list upcoming events
-1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. A page number that isn't 1 to 400 is a 404, before any database call.
+1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. The filters are in the address too, for example `/?day=6&day=7&age=5&page=2`. `app/domain/event-filters.ts` reads and writes them. A page number that isn't 1 to 400, or a filter with an unknown value, is a 404, before any database call.
 2. The loader in `app/routes/home.tsx` takes the current moment once and calls `loadEventPage()` in `app/lib/event-page.server.ts`, which reads the cards within 3 seconds.
-3. The page groups the cards by day. It uses the loader's moment, not the browser's clock, so the server and the browser render the same text.
+3. The page groups the cards by day. Events that may not match the filters, because they don't state a detail, are marked `unsure` and form a second part below. It uses the loader's moment, not the browser's clock, so the server and the browser render the same text.
 4. If the cards can't be loaded, `event_list_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
-5. `GET /upcoming-events?page=2&from=<moment>` (`app/routes/upcoming-events.ts`) gives the same cards as JSON, `{ cards, hasMore }`, for loading more while a parent scrolls (flow 3). `from` is the moment the home page was made for, which the home page hands to the browser, so that events ending in the meantime don't shift the pages.
-6. Both parameters are required. The moment must be written as `toISOString()` writes it and must not be in the future. A wrong or missing value is a 404, before any database call; a failed load is a 503, logged like the home page's. All answers are JSON and are never cached.
+5. `GET /upcoming-events?page=2&from=<moment>` (`app/routes/upcoming-events.ts`) gives the same cards as JSON, `{ cards, hasMore }`, for loading more while a parent scrolls (flow 3). It takes the same filters. `from` is the moment the home page was made for, which the home page hands to the browser, so that events ending in the meantime don't shift the pages.
+6. The page and the moment are required. The moment must be written as `toISOString()` writes it and must not be in the future. A wrong or missing value is a 404, before any database call; a failed load is a 503, logged like the home page's. All answers are JSON and are never cached.
 
 ### Flow 3: load more while scrolling
 1. In the browser, `useEventList()` in `app/lib/use-event-list.ts` watches the end of the list. When it is less than one screen below the visible part, the hook asks `/upcoming-events` for the next page, with the moment of the first page. There is never more than one load at a time.
 2. `eventListReducer()` in `app/domain/event-list.ts` decides what the list becomes: it joins days, drops cards that are already shown, and knows when the list is finished.
-3. A network error, a status other than 200 or no answer within 10 seconds is a failed load. The cards stay, and the page offers a button to try again; it never tries again by itself.
-4. Screen readers hear about loading, the number of added events, failure and the end from one live region in `app/components/event-list-end.tsx`.
-5. Without scripts, the link to the next page stays in place of the loading message.
+3. The filters are sent with each load, so only events that they allow are added.
+4. A network error, a status other than 200 or no answer within 10 seconds is a failed load. The cards stay, and the page offers a button to try again; it never tries again by itself.
+5. Screen readers hear about loading, the number of added events, failure and the end from one live region in `app/components/event-list-end.tsx`.
+6. Without scripts, the link to the next page stays in place of the loading message.
 
 ### Flow 4: show one event
 1. `GET /events/<id>` is an event's permanent address. The loader in `app/routes/event.tsx` takes the current moment once and calls `loadEventDetails()` in `app/lib/event-details.server.ts`, which reads the event within 3 seconds.
@@ -47,19 +48,21 @@ Planned: Resend for email.
 8. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
 
 ### Flow 5: return to the list
-1. After each change the home page saves its list in the browser's `sessionStorage`, under the list's address: the cards, the page that was opened and the last one loaded, the moment the list was made for, and the card that was opened. `app/lib/saved-list.ts` reads and writes it. The key has a version number, to be raised when the shape of the list or of a card changes.
-2. Going back from an event runs the `clientLoader` of `app/routes/home.tsx`; the first load of a page doesn't. A saved list that is at most one hour old (`isOutdated()` in `app/domain/event-list.ts`) is shown at once, without asking the server, so this also works without a connection. Online it works even after the event page was reloaded, because browsers keep the list's code (flow 1); with the development server it doesn't. Otherwise the server gives a new list, shown from its top (flow 6).
-3. The saved cards are there at the first render, so React Router finds the full height and restores the place. The opened card gets the focus. A load that was running or had failed starts again when the end of the list is near.
-4. The event page's link to the list goes back in the history when the event was opened from the list. Otherwise, and without scripts, it is a normal link to `/`.
-5. If the browser blocks its storage, or what it holds can't be read, the list comes from the server and starts from the top of its first page.
+1. Filters are part of the list's address, so each choice has a list of its own. Going back shows the earlier choice with its list. Applying or clearing filters first forgets the list kept for the new address, in `app/lib/use-filter-changes.ts`, so that the result starts from its top.
+2. After each change the home page saves its list in the browser's `sessionStorage`, under the list's address: the cards, the page that was opened and the last one loaded, the moment the list was made for, and the card that was opened. `app/lib/saved-list.ts` reads and writes it. The key has a version number, to be raised when the shape of the list or of a card changes.
+3. Going back from an event runs the `clientLoader` of `app/routes/home.tsx`; the first load of a page doesn't. A saved list that is at most one hour old (`isOutdated()` in `app/domain/event-list.ts`) is shown at once, without asking the server, so this also works without a connection. Online it works even after the event page was reloaded, because browsers keep the list's code (flow 1); with the development server it doesn't. Otherwise the server gives a new list, shown from its top (flow 6).
+4. The saved cards are there at the first render, so React Router finds the full height and restores the place. The opened card gets the focus. A load that was running or had failed starts again when the end of the list is near.
+5. The event page's link to the list goes back in the history when the event was opened from the list. Otherwise, and without scripts, it is a normal link to `/`.
+6. If the browser blocks its storage, or what it holds can't be read, the list comes from the server and starts from the top of its first page.
 
 ### Flow 6: refresh an old list
-1. A list more than one hour old is loaded again when a parent returns to it. `useListRefresh()` in `app/lib/use-list-refresh.ts` checks its age when the page opens, becomes visible, comes out of the browser's page cache or gets the focus. There is one refresh at a time, and no timer starts one.
-2. A refresh runs the same `clientLoader` as going back from an event. For a list on the screen it always asks the server, for at most 10 seconds. The old cards stay and can be used meanwhile.
-3. A new list replaces the part of the page that is keyed by the list's moment, so a running load of the old one is cancelled. The page goes to its top, and the focus to the list's heading if it was on something that is gone.
-4. If the refresh fails, the loader gives the old list back, marked with the time of the failure. The list on the screen is remembered in memory for this, so it also works when the browser keeps nothing. Cards, place and loading more stay as they were, and a notice at the bottom of the screen offers to try again.
-5. Screen readers hear about the result from a live region in `app/components/list-refresh.tsx`, outside the part that is replaced.
-6. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
+1. Applying filters gives a new list in the same way as a refresh: the page goes to its top and screen readers hear about it.
+2. A list more than one hour old is loaded again when a parent returns to it. `useListRefresh()` in `app/lib/use-list-refresh.ts` checks its age when the page opens, becomes visible, comes out of the browser's page cache or gets the focus. There is one refresh at a time, and no timer starts one.
+3. A refresh runs the same `clientLoader` as going back from an event. For a list on the screen it always asks the server, for at most 10 seconds. The old cards stay and can be used meanwhile.
+4. A new list replaces the part of the page that is keyed by the list's moment, so a running load of the old one is cancelled. The page goes to its top, and the focus to the list's heading if it was on something that is gone.
+5. If the refresh fails, the loader gives the old list back, marked with the time of the failure. The list on the screen is remembered in memory for this, so it also works when the browser keeps nothing. Cards, place and loading more stay as they were, and a notice at the bottom of the screen offers to try again.
+6. Screen readers hear about the result from a live region in `app/components/list-refresh.tsx`, outside the part that is replaced.
+7. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
 
 ### Flow 7: health check
 1. `GET /health` calls the database function `health_check()` through `app/lib/supabase.server.ts`.
@@ -88,6 +91,7 @@ Planned: Resend for email.
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
+| `app/lib/use-filter-changes.ts` | Applies and clears filters without opening the page again |
 | `app/lib/use-list-refresh.ts` | Loads an old list again when a parent returns to it |
 | `app/lib/saved-list.ts` | Keeps the list in the browser while an event is open, and remembers the one on the screen |
 | `app/lib/opened-from-list.ts` | Marks an event opened from the list, and tells a plain click from one for a new tab |
@@ -95,7 +99,7 @@ Planned: Resend for email.
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, reading and writing filters in an address; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events, for the local database only |
@@ -125,10 +129,12 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - Coming performances in the period that aren't in the input are removed. Past ones and other events are never touched.
 - An event without any performance left stays, because its address must keep working.
 
-`upcoming_event_cards(as_of, page_size, page_offset)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
+`upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
 - It returns one row per card: an event on one Sofia day, with its performances that haven't ended at `as_of`. A performance without a known end leaves when it starts, and one that runs past midnight stays under the day it started.
 - Cards are sorted by day, earliest remaining start, title in Bulgarian order, then event ID.
+- Six optional filters: `on_weekdays`, `at_times`, `for_age`, `in_categories`, `in_area` and `price_limit`. Day and time apply to each performance, by its start in Sofia, so a card holds only those that fit. Null or an empty array allows everything.
+- An event that doesn't state its ages, area or price isn't ruled out by a filter on that detail. It has `is_match` false and comes after all matches.
 - It returns at most 100 cards a call, and runs with the caller's rights, so unpublished events stay hidden.
 
 `event_details(wanted_id, as_of)` reads one event for its own page. The site uses it through `loadEventDetails()`.
@@ -180,4 +186,5 @@ All workflows have read-only access to the repository. The checks need no secret
 - **The database changes before the site**, so the previous version runs on the new database for a moment, or for longer if a later step fails. Each migration has to keep that version working.
 - **A failure before step 3 leaves the previous version online.** When step 4 fails, the new version is already online.
 - **The address is only in the secret `PREVIEW_URL`.** The Worker's name is its first part. `wrangler.jsonc` turns public addresses off, so running Wrangler by hand gives none; the script turns on the secret one in a copy of the built configuration. Versions get no address of their own.
-- **The log shows no secrets.** The script replaces them, and the parts of the address, in what the tools print.
+- **Cloudflare's logs keep addresses without what comes after `?`** (`redact_query_string` in `wrangler.jsonc`), because the address of a filtered list holds a child's age.
+- **The deployment's log shows no secrets.** The script replaces them, and the parts of the address, in what the tools print.

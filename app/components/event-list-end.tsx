@@ -1,3 +1,4 @@
+import { type EventFilters, filterQuery, listHref } from "../domain/event-filters";
 import type { EventList } from "../domain/event-list";
 import { useScriptsRun } from "../lib/use-scripts-run";
 import { formatAdded, texts } from "../texts/bg";
@@ -13,6 +14,7 @@ export function EventListEnd({
   cardCount,
   addedCount,
   page,
+  filters,
   onTryAgain,
 }: {
   status: Status;
@@ -21,6 +23,7 @@ export function EventListEnd({
   addedCount: number | null;
   /** The number of the page that was opened. */
   page: number;
+  filters: EventFilters;
   onTryAgain: () => void;
 }) {
   const scriptsRun = useScriptsRun();
@@ -29,7 +32,7 @@ export function EventListEnd({
   return (
     <div className="mt-6">
       {hasNextPage && !scriptsRun && (
-        <a href={`/?page=${page + 1}`} className={`block ${buttonStyle}`}>
+        <a href={listHref(filters, page + 1)} className={`block ${buttonStyle}`}>
           {texts.moreEvents}
         </a>
       )}
@@ -52,7 +55,7 @@ export function EventListEnd({
           </button>
         </>
       )}
-      {status === "finished" && <p>{endMessage(cardCount, page)}</p>}
+      {status === "finished" && <p>{endMessage(cardCount, page, filters)}</p>}
       <p role="status" className="sr-only">
         {addedCount !== null && announcement(status, addedCount)}
       </p>
@@ -71,7 +74,12 @@ function announcement(status: Status, addedCount: number): string {
     .join(" ");
 }
 
-function endMessage(cardCount: number, page: number): string {
+function endMessage(
+  cardCount: number,
+  page: number,
+  filters: EventFilters,
+): string {
   if (cardCount > 0) return texts.allEventsShown;
-  return page === 1 ? texts.noUpcomingEvents : texts.noMoreEvents;
+  if (page > 1) return texts.noMoreEvents;
+  return filterQuery(filters) ? texts.noEventsFound : texts.noUpcomingEvents;
 }

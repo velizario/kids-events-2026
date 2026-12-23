@@ -151,3 +151,54 @@ test("a database failure is a 503 without details, and is logged", async () => {
     }),
   );
 }, 30_000);
+
+test("the filters are those of the page", async () => {
+  database.answerWithRows([row(1), { ...row(2), is_match: false }]);
+
+  const { status, body } = await ask({
+    age: "5",
+    day: "6",
+    page: "1",
+    from: FROM,
+  });
+
+  expect(status).toBe(200);
+  expect(body.cards).toEqual([
+    expect.not.objectContaining({ unsure: expect.anything() }),
+    expect.objectContaining({ title: "Събитие 2", unsure: true }),
+  ]);
+  expect(database.calls.map((call) => call.body)).toEqual([
+    {
+      as_of: FROM,
+      page_size: 26,
+      page_offset: 0,
+      on_weekdays: [6],
+      for_age: 5,
+    },
+  ]);
+}, 30_000);
+
+test.each<Record<string, string>>([
+  { day: "8" },
+  { age: "13" },
+  { area: "x" },
+  { price: "15" },
+])(
+  "the filter %j is a 404 without asking the database",
+  (filter) => expectNotFound({ ...filter, page: "1", from: FROM }),
+  30_000,
+);
+
+test("a failure with filters is logged without them", async () => {
+  const answer = await database.whileUnreachable(() =>
+    ask({ age: "7", area: "lozenets", page: "1", from: FROM }),
+  );
+
+  expect(answer.status).toBe(503);
+  await expect
+    .poll(() => logged.filter((line) => line.includes("event_list_failed")), {
+      timeout: 5_000,
+    })
+    .toHaveLength(1);
+  expect(logged.join("\n")).not.toMatch(/lozenets|Лозенец|age=/);
+}, 30_000);

@@ -5,10 +5,16 @@ import {
   type EventCategory,
   type EventPerformance,
 } from "../domain/event-card";
+import {
+  AREA_NAMES,
+  type EventFilters,
+  NO_FILTERS,
+} from "../domain/event-filters";
 import type { Database } from "./database.types";
 
-type GeneratedRow =
-  Database["public"]["Functions"]["upcoming_event_cards"]["Returns"][number];
+type CardsFunction =
+  Database["public"]["Functions"]["upcoming_event_cards"];
+type GeneratedRow = CardsFunction["Returns"][number];
 
 export type PerformanceRow = { starts_at: string; ends_at: string | null };
 
@@ -27,7 +33,7 @@ export type FactsRow = Pick<GeneratedRow, "event_id" | "title"> & {
   performances: PerformanceRow[];
 };
 
-type CardRow = FactsRow & Pick<GeneratedRow, "day">;
+type CardRow = FactsRow & Pick<GeneratedRow, "day" | "is_match">;
 
 export class EventsLoadError extends Error {
   readonly code: string;
@@ -48,7 +54,8 @@ export function causeOf(error: unknown) {
 }
 
 /**
- * One page of the cards that are upcoming at `asOf`; the first page is 1.
+ * One page of the cards that are upcoming at `asOf` and that the filters allow;
+ * the first page is 1. Those that may not match come after all that do.
  * Throws if they can't be loaded, so that a failure never looks like no events.
  */
 export async function fetchEventPage(
@@ -56,12 +63,14 @@ export async function fetchEventPage(
   page: number,
   asOf: Date,
   signal?: AbortSignal,
+  filters: EventFilters = NO_FILTERS,
 ): Promise<{ cards: EventCard[]; hasMore: boolean }> {
   const query = client.rpc("upcoming_event_cards", {
     as_of: asOf.toISOString(),
     // One more than is shown, to learn whether there is a next page.
     page_size: PAGE_SIZE + 1,
     page_offset: (page - 1) * PAGE_SIZE,
+    ...toInputs(filters),
   });
   if (signal) {
     query.abortSignal(signal);
@@ -79,11 +88,34 @@ export async function fetchEventPage(
   };
 }
 
-function toCard(row: CardRow): EventCard {
-  return { ...toFacts(row), day: row.day };
+/** Only what is chosen: the database function allows everything else. */
+function toInputs({
+  days,
+  times,
+  age,
+  categories,
+  area,
+  price,
+}: EventFilters): Partial<CardsFunction["Args"]> {
+  return {
+    ...(days.length > 0 && { on_weekdays: days }),
+    ...(times.length > 0 && { at_times: times }),
+    ...(age !== null && { for_age: age }),
+    ...(categories.length > 0 && { in_categories: categories }),
+    ...(area !== null && { in_area: AREA_NAMES[area] }),
+    ...(price !== null && { price_limit: price === "free" ? 0 : Number(price) }),
+  };
 }
 
-export function toFacts(row: FactsRow): Omit<EventCard, "day"> {
+function toCard(row: CardRow): EventCard {
+  return {
+    ...toFacts(row),
+    day: row.day,
+    ...(row.is_match === false && { unsure: true }),
+  };
+}
+
+export function toFacts(row: FactsRow): Omit<EventCard, "day" | "unsure"> {
   return {
     eventId: row.event_id,
     title: row.title,

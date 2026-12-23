@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 
 import type { EventCard } from "../domain/event-card";
+import { type EventFilters, filterQuery } from "../domain/event-filters";
 import { eventListReducer, startEventList } from "../domain/event-list";
 
 const ANSWER_TIMEOUT_MS = 10_000;
@@ -18,7 +19,9 @@ type LoadedPage = { cards: EventCard[]; hasMore: boolean };
  */
 export function useEventList(
   firstPage: LoadedPage & { page: number; asOf: string },
+  filters: EventFilters,
 ) {
+  const chosen = filterQuery(filters);
   const { asOf } = firstPage;
   const [list, dispatch] = useReducer(
     eventListReducer,
@@ -52,7 +55,7 @@ export function useEventList(
     const timeout = setTimeout(() => controller.abort(), ANSWER_TIMEOUT_MS);
     let left = false;
 
-    fetchPage(nextPage, asOf, controller.signal)
+    fetchPage(nextPage, asOf, chosen, controller.signal)
       .then(
         (loaded) =>
           ({ type: "pageArrived", page: nextPage, ...loaded }) as const,
@@ -68,7 +71,7 @@ export function useEventList(
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [status, nextPage, asOf]);
+  }, [status, nextPage, asOf, chosen]);
 
   return {
     list,
@@ -81,9 +84,12 @@ export function useEventList(
 async function fetchPage(
   page: number,
   asOf: string,
+  chosen: string,
   signal: AbortSignal,
 ): Promise<LoadedPage> {
-  const query = new URLSearchParams({ page: String(page), from: asOf });
+  const query = new URLSearchParams(chosen);
+  query.set("page", String(page));
+  query.set("from", asOf);
   const response = await fetch(`/upcoming-events?${query}`, { signal });
   if (response.status !== 200) throw new Error(`status ${response.status}`);
   return response.json();

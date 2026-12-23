@@ -13,6 +13,7 @@ type Card = {
   price_min: number | null;
   price_max: number | null;
   performances: { starts_at: string; ends_at: string | null }[];
+  is_match: boolean;
 };
 
 // Fixed IDs, so that leftovers of an interrupted run are removed too.
@@ -219,7 +220,8 @@ test("only visitors and signed-in users have the right to call it", async () => 
     select rolname from pg_roles
     where rolname in ('anon', 'authenticated', 'service_role')
       and has_function_privilege(oid,
-        'public.upcoming_event_cards(timestamptz, integer, integer)', 'execute')
+        'public.upcoming_event_cards(timestamptz, integer, integer, smallint[],
+          text[], smallint, text[], text, numeric)', 'execute')
     order by rolname
   `);
 
@@ -241,6 +243,7 @@ describe("details", () => {
       age_max: 7,
       price_min: 7.5,
       price_max: 12,
+      is_match: true,
     };
     expect(cards).toEqual([
       {
@@ -275,6 +278,7 @@ describe("details", () => {
       age_max: null,
       price_min: null,
       price_max: null,
+      is_match: true,
       performances: [{ starts_at: "2099-12-25T09:00:00Z", ends_at: null }],
     });
   });
