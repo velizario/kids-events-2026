@@ -8,6 +8,7 @@ import { ListRefresh } from "../components/list-refresh";
 import type { EventCard } from "../domain/event-card";
 import {
   type EventFilters,
+  filterQuery,
   listHref,
   NO_FILTERS,
   parseFilters,
@@ -25,6 +26,7 @@ import {
   saveList,
 } from "../lib/saved-list";
 import { useEventList } from "../lib/use-event-list";
+import { useFilterChanges } from "../lib/use-filter-changes";
 import { useListRefresh } from "../lib/use-list-refresh";
 import { formatDay, texts } from "../texts/bg";
 import type { Route } from "./+types/home";
@@ -127,6 +129,7 @@ function useFilters(): EventFilters {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
   const filters = useFilters();
+  const { applyFilters, clearFilters } = useFilterChanges();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
   const { refreshing, refresh } = useListRefresh(asOf, startAtTop === true || failed);
@@ -151,7 +154,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       >
         {texts.upcomingEvents}
       </h2>
-      <EventFilterPanel filters={filters} />
+      {/* Made anew when the filters change: closed, with the current choice. */}
+      <EventFilterPanel
+        key={filterQuery(filters)}
+        filters={filters}
+        onApply={applyFilters}
+        onClear={clearFilters}
+      />
       {/* A new list starts afresh, without what the old one was doing. */}
       <UpcomingEvents key={asOf} loaded={loaderData} filters={filters} />
       <ListRefresh

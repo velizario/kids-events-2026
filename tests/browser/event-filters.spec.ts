@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { cardRows, expect, test } from "./app-test";
+import { cardRows, eventRow, expect, test } from "./app-test";
 
 const EVERYTHING =
   "day=1&day=2&day=3&day=4&day=5&day=6&day=7&time=morning&time=afternoon&time=evening&age=12&category=theatre&category=workshop&category=concert&category=museum&category=festival&category=sport&category=other&area=krasna-polyana&price=free";
@@ -143,4 +143,218 @@ test("a chosen option has a tick, not only a colour", async ({ app, page }) => {
   await expect(chosen).toHaveCSS("appearance", "auto");
   await expect(chosen).toHaveCSS("opacity", "1");
   expect((await chosen.boundingBox())!.width).toBeGreaterThanOrEqual(16);
+});
+
+/** What screen readers hear about a new list. */
+const news = (page: Page) => page.getByRole("log");
+const NEW_LIST = "Списъкът е обновен.";
+const cards = (page: Page) => page.getByRole("article");
+const scrollToEnd = (page: Page) =>
+  page.evaluate("scrollTo(0, document.body.scrollHeight)");
+const scrollPlace = (page: Page) => page.evaluate("scrollY");
+
+/** Until React has taken over, the list has a link to its next page. */
+const waitForScripts = (page: Page) =>
+  expect(page.getByRole("link", { name: "Още събития" })).toHaveCount(0);
+
+async function chooseSaturday(page: Page) {
+  await openPanel(page);
+  await box(page, "Събота").check();
+  await apply(page).click();
+  await expect(page).toHaveURL(/\/\?day=6$/);
+}
+
+test("applying gives a short address and a new list from its top", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/");
+  await waitForScripts(page);
+  await page.evaluate("window.samePage = true");
+  app.database.answerWithRows(cardRows(28));
+
+  await chooseSaturday(page);
+
+  await expect(page.getByText("Избрани филтри: събота")).toBeVisible();
+  await expect(news(page)).toHaveText(NEW_LIST);
+  await expect(box(page, "Събота")).toBeHidden();
+  await expect(cards(page)).toHaveCount(25);
+  expect(await scrollPlace(page)).toBe(0);
+  await expect(
+    page.getByRole("heading", { name: "Предстоящи събития" }),
+  ).toBeFocused();
+  expect(await page.evaluate("window.samePage")).toBe(true);
+});
+
+test("applying the same choice again also closes the panel", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(26));
+  await page.goto("/?day=6");
+  await waitForScripts(page);
+  await openPanel(page);
+
+  await apply(page).click();
+
+  await expect(news(page)).toHaveText(NEW_LIST);
+  await expect(box(page, "Събота")).toBeHidden();
+  await expect(page).toHaveURL(/\/\?day=6$/);
+});
+
+test("a choice made before gives a new list, not the kept one", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/");
+  await waitForScripts(page);
+  await chooseSaturday(page);
+  await expect(news(page)).toHaveText(NEW_LIST);
+  await scrollToEnd(page);
+  await expect(cards(page)).toHaveCount(30);
+
+  await page.getByRole("link", { name: "Изчистете филтрите" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Избрани филтри")).toHaveCount(0);
+  await expect(news(page)).toHaveText(NEW_LIST);
+  await expect(cards(page)).toHaveCount(25);
+  await openPanel(page);
+  await expect(box(page, "Събота")).not.toBeChecked();
+  await openPanel(page);
+
+  await chooseSaturday(page);
+  await expect(page.getByText("Избрани филтри: събота")).toBeVisible();
+  await expect(cards(page)).toHaveCount(25);
+  await expect(news(page)).toHaveText(NEW_LIST);
+  expect(await scrollPlace(page)).toBe(0);
+  const last = app.database.calls.at(-1)!.body;
+  expect(last).toMatchObject({ on_weekdays: [6], page_offset: 0 });
+});
+
+test("loading more keeps the filters, and the second part comes once", async ({
+  app,
+  page,
+}) => {
+  const rows = cardRows(35).map((row, index) => ({
+    ...row,
+    is_match: index < 30,
+  }));
+  app.database.answerWithRows(rows);
+  await page.goto("/?day=6&age=5");
+  await waitForScripts(page);
+  const second = page.getByRole("heading", { name: "Може би подходящи" });
+  await expect(second).toHaveCount(0);
+
+  await scrollToEnd(page);
+
+  await expect(cards(page)).toHaveCount(35);
+  await expect(second).toHaveCount(1);
+  const above = await page.evaluate(`(() => {
+    const second = [...document.querySelectorAll("h2")]
+      .find((heading) => heading.textContent === "Може би подходящи");
+    return [...document.querySelectorAll("article")].filter((card) =>
+      card.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).length;
+  })()`);
+  expect(above).toBe(30);
+  expect(app.database.calls.map((call) => call.body)).toEqual(
+    [0, 25].map((page_offset) =>
+      expect.objectContaining({ page_offset, on_weekdays: [6], for_age: 5 }),
+    ),
+  );
+});
+
+test("going back from an event gives the same filtered list and place", async ({
+  app,
+  page,
+}) => {
+  const rows = cardRows(30);
+  app.database.answerWithRows(rows);
+  app.database.answerWithEvents([eventRow(rows[27])]);
+  await page.goto("/?day=6");
+  await waitForScripts(page);
+  await scrollToEnd(page);
+  await expect(cards(page)).toHaveCount(30);
+  const link = page.getByRole("link", { name: "Събитие 28", exact: true });
+  await link.scrollIntoViewIfNeeded();
+  const place = await scrollPlace(page);
+  await link.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Събитие 28",
+  );
+
+  await page.getByRole("link", { name: "Към всички събития" }).click();
+
+  await expect(page).toHaveURL(/\/\?day=6$/);
+  await expect(cards(page)).toHaveCount(30);
+  await expect(page.getByText("Избрани филтри: събота")).toBeVisible();
+  await expect.poll(() => scrollPlace(page)).toBe(place);
+});
+
+test("going back gives the earlier choice with its list", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(26));
+  await page.goto("/?age=5");
+  await waitForScripts(page);
+  app.database.answerWithRows(cardRows(2));
+  await openPanel(page);
+  await list(page, "Възраст на детето").selectOption("Всички");
+  await box(page, "Концерт").check();
+  await apply(page).click();
+  await expect(page).toHaveURL(/\/\?category=concert$/);
+  await expect(cards(page)).toHaveCount(2);
+
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/\?age=5$/);
+  await expect(page.getByText("Избрани филтри: дете на 5 г.")).toBeVisible();
+  await expect(cards(page)).toHaveCount(25);
+  await openPanel(page);
+  await expect(list(page, "Възраст на детето")).toHaveValue("5");
+  await expect(box(page, "Концерт")).not.toBeChecked();
+});
+
+test("an old filtered list is refreshed with its filters", async ({
+  app,
+  page,
+}) => {
+  await page.clock.install();
+  app.database.answerWithRows(cardRows(26));
+  await page.goto("/?day=6&price=10");
+  await waitForScripts(page);
+  await page.clock.fastForward("02:00:00");
+
+  await page.evaluate('dispatchEvent(new Event("focus"))');
+
+  await expect.poll(() => app.database.calls.length).toBe(2);
+  expect(app.database.calls[1].body).toMatchObject({
+    page_offset: 0,
+    on_weekdays: [6],
+    price_limit: 10,
+  });
+});
+
+test("trying again after a failed load keeps the filters", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/?day=6");
+  await waitForScripts(page);
+  await page.route(/\/upcoming-events\?/, (route) => route.abort(), {
+    times: 1,
+  });
+  await scrollToEnd(page);
+
+  await page.getByRole("button", { name: "Опитайте отново" }).click();
+
+  await expect(cards(page)).toHaveCount(30);
+  expect(app.database.calls.at(-1)!.body).toMatchObject({
+    on_weekdays: [6],
+    page_offset: 25,
+  });
 });

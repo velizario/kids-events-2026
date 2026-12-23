@@ -1,3 +1,6 @@
+import type { ComponentProps } from "react";
+import { Link } from "react-router";
+
 import {
   AGES,
   AREA_NAMES,
@@ -27,7 +30,16 @@ type Option = { value: string | number; name: string };
  * The panel for choosing filters, closed at first, and the chosen ones written
  * out below it. It is a plain form, so it works without scripts too.
  */
-export function EventFilterPanel({ filters }: { filters: EventFilters }) {
+export function EventFilterPanel({
+  filters,
+  onApply,
+  onClear,
+}: {
+  filters: EventFilters;
+  onApply: ComponentProps<"form">["onSubmit"];
+  onClear: () => void;
+}) {
+  const allEvents = listHref(NO_FILTERS);
   const isFiltered = filterQuery(filters) !== "";
   const areaName = filters.area && AREA_NAMES[filters.area];
 
@@ -44,7 +56,8 @@ export function EventFilterPanel({ filters }: { filters: EventFilters }) {
         {/* A browser that fills in earlier choices would contradict the list. */}
         <form
           method="get"
-          action="/"
+          action={allEvents}
+          onSubmit={onApply}
           autoComplete="off"
           className="grid gap-5 px-4 pt-2 pb-4"
         >
@@ -113,12 +126,13 @@ export function EventFilterPanel({ filters }: { filters: EventFilters }) {
       {isFiltered && (
         <div className="mt-3">
           <p>{formatChosenFilters(filters, areaName)}</p>
-          <a
-            href={listHref(NO_FILTERS)}
+          <Link
+            to={allEvents}
+            onClick={onClear}
             className="inline-block py-2 underline"
           >
             {texts.clearFilters}
-          </a>
+          </Link>
         </div>
       )}
     </>

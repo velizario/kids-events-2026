@@ -38,7 +38,8 @@ export function saveList(address: string, list: SavedList): void {
   }
 }
 
-function forgetList(address: string): void {
+/** After this, the address gives a new list from the server. */
+export function forgetList(address: string): void {
   try {
     sessionStorage.removeItem(KEY + address);
   } catch {
