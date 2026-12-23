@@ -17,7 +17,7 @@ Scenarios are in `specs/`; "decision N" is in `design.md`.
 
 - [x] 3.1 Add `node-html-parser` 9.0.22 as a development dependency, `collector/` to the type check, and saved pages with made-up content in `tests/sources/` (decision 8): two months, an empty month, and shows with and without an age, for a family, with credits in the text. Verify: `npm run typecheck`, and a check that each file is `windows-1251` and has no real names. Commit: `NOKEY: Add saved pages of the theatre`
 - [x] 3.2 Read a programme page (decision 3). Failing tests first, in `tests/puppet-theatre.test.ts`, for "Bulgarian text", "Month without a programme", "Other stage", "Show for adults", "Changed page" (heading, hall, date text, weekday, link) and an hour with one digit. Verify: `npm test -- tests/puppet-theatre.test.ts`. Commit: `NOKEY: Read the theatre's programme`
-- [ ] 3.3 Read a show's page. Failing tests first for "Stated age", "Family show without an age", an age above 12, "Usual show", "Credits inside the text" and a text that is too long. Verify: `npm test -- tests/puppet-theatre.test.ts`. Commit: `NOKEY: Read a show's page`
+- [x] 3.3 Read a show's page. Failing tests first for "Stated age", "Family show without an age", an age above 12, "Usual show", "Credits inside the text" and a text that is too long. Verify: `npm test -- tests/puppet-theatre.test.ts`. Commit: `NOKEY: Read a show's page`
 
 ## 4. The collection job
 

@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 
-import { programmeUrl, readProgramme } from "../collector/puppet-theatre";
+import {
+  type ProgrammeEntry,
+  programmeUrl,
+  readProgramme,
+  readShow,
+  type Show,
+  toEvents,
+} from "../collector/puppet-theatre";
 
 const DECEMBER = { year: 2026, month: 12 };
 const JANUARY = { year: 2027, month: 1 };
@@ -313,5 +320,271 @@ describe("a changed programme page is refused", () => {
     expect(message).toContain("unexpected date");
     expect(message).not.toContain("\n");
     expect(message.length).toBeLessThan(250);
+  });
+});
+
+const fox = savedPage("show-101-with-age");
+const cloud = savedPage("show-102-age-without-plus");
+const journey = savedPage("show-103-family");
+const cricket = savedPage("show-104-credits-in-text");
+const lighthouse = savedPage("show-107-too-old");
+
+const FOX_BADGE = '<div class="recommended-age">4+</div>';
+const JOURNEY_TEXT =
+  "Цялото семейство се качва на един балон и открива, че най-хубавото пътешествие е заедно.";
+
+/** What the site would show for a text, given as HTML. */
+function descriptionOf(html: string): string | null {
+  return readShow(changed(journey, JOURNEY_TEXT, html)).description;
+}
+
+describe("a show's page", () => {
+  test("gives the title, the youngest age and only the text about the story", () => {
+    expect(readShow(fox)).toEqual({
+      title: "Лисичката и луната",
+      ageMin: 4,
+      description:
+        "Една любопитна лисичка тръгва да търси луната...\n" +
+        "\"Лисичката и луната\" е история за смелостта и за приятелите, които срещаме по пътя.\n" +
+        "Представление за деца над 4 години",
+    });
+  });
+
+  test("can have an age without a plus, and a title in capitals", () => {
+    expect(readShow(cloud)).toEqual({
+      title: "ОБЛАЧЕТО БУМ",
+      ageMin: 3,
+      description:
+        "“Облачето Бум” е спектакъл за едно облаче, което се страхува от собствения си гръм.",
+    });
+  });
+
+  test("for a family can have no age", () => {
+    expect(readShow(journey)).toEqual({
+      title: "Голямото пътешествие",
+      ageMin: null,
+      description: JOURNEY_TEXT,
+    });
+  });
+
+  test("can be for the youngest", () => {
+    const html = changed(fox, FOX_BADGE, FOX_BADGE.replace("4+", "0"));
+    expect(readShow(html).ageMin).toBe(0);
+  });
+
+  test.each([["4-8"], ["над 4"], ["4 месеца"], ["400"], [""]])(
+    "keeps the age badge %j as unreadable, not as a missing one",
+    (badge) => {
+      const html = changed(fox, FOX_BADGE, FOX_BADGE.replace("4+", badge));
+      expect(readShow(html)).toMatchObject({
+        ageMin: null,
+        unreadableAge: badge,
+      });
+    },
+  );
+
+  test.each([
+    ["no title", '<h1 class="play-title-detail">', "<h1>", "0 titles instead of 1"],
+    ["an empty title", "Лисичката и луната </h1>", "&nbsp;</h1>", "the title is empty"],
+  ])("with %s is refused", (_, from, to, message) => {
+    expect(() => readShow(changed(fox, from, to))).toThrow(
+      new Error(`show page: ${message}`),
+    );
+  });
+});
+
+describe("a show's description", () => {
+  test("keeps lines, without formatting, empty lines and repeated spaces", () => {
+    const html =
+      "<p>Първи&nbsp; <b>ред</b>\n със &laquo;знак&raquo;</p><p> </p><br><br>" +
+      "<ul><li>второ</li><li>трето</li></ul>край<style>p { color: red }</style>";
+    expect(descriptionOf(html)).toBe(
+      "Първи ред със «знак»\nвторо\nтрето\nкрай",
+    );
+  });
+
+  test.each([[""], ["&nbsp;<br /> "]])("is missing when it is %j", (html) => {
+    expect(descriptionOf(html)).toBeNull();
+  });
+
+  test("is missing when the page has no such block", () => {
+    const html = changed(journey, 'class="play-subject"', 'class="other"');
+    expect(readShow(html).description).toBeNull();
+  });
+
+  test("is missing when it is longer than 1,500 characters", () => {
+    expect(descriptionOf("а".repeat(1500))).toHaveLength(1500);
+    expect(descriptionOf("а".repeat(1501))).toBeNull();
+  });
+
+  test("is missing when the text lists the people behind the show", () => {
+    expect(readShow(cricket).description).toBeNull();
+  });
+
+  test.each([
+    ["Режисьор Измислено Име"],
+    ["РЕЖИСУРА ИЗМИСЛЕНО ИМЕ"],
+    ["режисьорка Измислено Име"],
+    ["Сценография Измислено Име"],
+    ["Сценограф Измислено Име"],
+    ["Драматизация Измислено Име"],
+    ["Адаптация Измислено Име"],
+    ["Костюми Измислено Име"],
+    ["Кукли Измислено Име"],
+    ["Музика Измислено Име"],
+    ["Музикално оформление Измислено Име"],
+    ["Композитор Измислено Име"],
+    ["Либрето Измислено Име"],
+    ["Превод Измислено Име"],
+    ["Преводач Измислено Име"],
+    ["Хореография Измислено Име"],
+    ["Хореограф Измислено Име"],
+    ["Художник Измислено Име"],
+    ["Художничка Измислено Име"],
+    ["Художествено осветление Измислено Име"],
+    ["Диригент Измислено Име"],
+    ["Фотограф Измислено Име"],
+    ["Участват Измислено Име"],
+    ["Участва Измислено Име"],
+    ["С участието на Измислено Име"],
+    ["В ролите Измислено Име"],
+    ["Изпълняват Измислено Име"],
+    ["Изпълнители Измислено Име"],
+    ["Автор Измислено Име"],
+    ["Сценарий Измислено Име"],
+    ["Постановка Измислено Име"],
+    ["Актьори Измислено Име"],
+    ["Играят Измислено Име"],
+    ["• Режисьор Измислено Име"],
+    ["<strong>Режисьор</strong> Измислено Име"],
+    ["<table><tr><td>Режисьор</td><td>Измислено Име</td></tr></table>"],
+  ])("is missing when a line starts with a credit: %s", (credit) => {
+    expect(descriptionOf(`Една история.<br />${credit}`)).toBeNull();
+  });
+
+  test.each([
+    ["режисьор: Измислено Име"],
+    ["Режисьор : Измислено Име"],
+    ["<b>режисьор</b>: Измислено Име"],
+    ["музика - Измислено Име"],
+    ["музика – Измислено Име"],
+    ["музика — Измислено Име"],
+    ["сценография и костюми: Измислено Име"],
+    ["художник-постановчик Измислено Име"],
+    ["музика<br />- Измислено Име"],
+  ])("is missing when a credit follows other text: %s", (credit) => {
+    expect(descriptionOf(`Една история, ${credit}`)).toBeNull();
+  });
+
+  test.each([
+    ["Куклен спектакъл за смела лисичка."],
+    ["Музикална приказка с много песни."],
+    ["Весела история с кукли и музика за най-малките."],
+    ["Децата помагат на художника да намери боите си."],
+    ["Прекуклила се гъсеница: история за промяната."],
+  ])("stays when it only talks about the story: %s", (text) => {
+    expect(descriptionOf(text)).toBe(text);
+  });
+});
+
+describe("events", () => {
+  const entry: ProgrammeEntry = {
+    showId: "101",
+    title: "В програмата",
+    url: "https://sofiapuppet.com/x___101",
+    hall: "gurko",
+    startsAt: "2027-01-10T11:00",
+  };
+  const show: Show = {
+    title: "Лисичката и луната",
+    ageMin: 4,
+    description: "История.",
+  };
+
+  test("hold what the theatre states and nothing else", () => {
+    expect(toEvents([entry], new Map([["101", show]]))).toEqual({
+      events: [
+        {
+          key: "101/gurko",
+          title: "Лисичката и луната",
+          category: "theatre",
+          area: null,
+          age_min: 4,
+          description: "История.",
+          venue: "Салон „Ген. Гурко“",
+          address: "ул. „Ген. Гурко“ 14",
+          organiser: "Столичен куклен театър",
+          organiser_url: "https://sofiapuppet.com/x___101",
+          performances: ["2027-01-10T11:00"],
+        },
+      ],
+      skipped: [],
+    });
+  });
+
+  test("are one for each hall, with sorted performances without repeats", () => {
+    const { events } = toEvents(
+      [
+        { ...entry, startsAt: "2027-01-30T11:00" },
+        { ...entry, hall: "sakazov" },
+        entry,
+        { ...entry, startsAt: "2027-01-30T11:00" },
+      ],
+      new Map([["101", show]]),
+    );
+    expect(events).toMatchObject([
+      {
+        key: "101/gurko",
+        performances: ["2027-01-10T11:00", "2027-01-30T11:00"],
+      },
+      {
+        key: "101/sakazov",
+        venue: "Салон „Янко Сакъзов“",
+        address: "бул. „Янко Сакъзов“ 19",
+        performances: ["2027-01-10T11:00"],
+      },
+    ]);
+  });
+
+  test("include a family show whose age isn't stated", () => {
+    const { events } = toEvents([entry], new Map([["101", readShow(journey)]]));
+    expect(events).toMatchObject([{ age_min: null }]);
+  });
+
+  test("are workshops when the title says so", () => {
+    const titles = ["Зимна творческа работилница", "РАБОТИЛНИЦА за кукли"];
+    for (const title of titles) {
+      const { events } = toEvents([entry], new Map([["101", { ...show, title }]]));
+      expect(events).toMatchObject([{ title, category: "workshop" }]);
+    }
+  });
+
+  test("leave out shows for older children, named once", () => {
+    const shows = new Map([["101", readShow(lighthouse)]]);
+    expect(toEvents([entry, { ...entry, hall: "sakazov" }], shows)).toEqual({
+      events: [],
+      skipped: [{ title: "Тайната на стария фар", reason: "from age 13" }],
+    });
+  });
+
+  test("include shows from age 12", () => {
+    const { events } = toEvents([entry], new Map([["101", { ...show, ageMin: 12 }]]));
+    expect(events).toMatchObject([{ age_min: 12 }]);
+  });
+
+  test("leave out a show whose age badge can't be read", () => {
+    const unclear = { ...show, ageMin: null, unreadableAge: "4-8" };
+    expect(toEvents([entry], new Map([["101", unclear]]))).toEqual({
+      events: [],
+      skipped: [
+        { title: "Лисичката и луната", reason: 'unreadable age "4-8"' },
+      ],
+    });
+  });
+
+  test("need the page of every show", () => {
+    expect(() => toEvents([entry], new Map())).toThrow(
+      new Error("show 101: its page wasn't read"),
+    );
   });
 });

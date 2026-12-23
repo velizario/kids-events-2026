@@ -2,7 +2,7 @@
 // records out. A page in an unexpected form is an error, because reading on
 // could show parents something wrong.
 
-import { type HTMLElement, NodeType, parse } from "node-html-parser";
+import { type HTMLElement, type Node, NodeType, parse } from "node-html-parser";
 
 /** `month` is 1 to 12. */
 export type Month = { year: number; month: number };
@@ -20,6 +20,32 @@ export type ProgrammeEntry = {
 
 /** Something that is on the page but not for our site. */
 export type Skipped = { title: string; reason: string; startsAt?: string };
+
+/**
+ * `unreadableAge` is what the age badge says when that isn't a plain age. Such
+ * a show isn't one whose age the theatre doesn't state.
+ */
+export type Show = {
+  title: string;
+  ageMin: number | null;
+  unreadableAge?: string;
+  description: string | null;
+};
+
+/** One show in one hall, as `store_collection` in the database takes it. */
+export type CollectedEvent = {
+  key: string;
+  title: string;
+  category: "theatre" | "workshop";
+  area: null;
+  age_min: number | null;
+  description: string | null;
+  venue: string;
+  address: string;
+  organiser: string;
+  organiser_url: string;
+  performances: string[];
+};
 
 const SITE = "https://sofiapuppet.com";
 const HOSTS = ["sofiapuppet.com", "www.sofiapuppet.com"];
@@ -59,6 +85,72 @@ const BLOCKS = new Map<string, Hall | "elsewhere">([
 
 const MARKS_FOR_CHILDREN = ["детска", "семейна"];
 const MARK_FOR_ADULTS = "за възрастни";
+
+const ORGANISER = "Столичен куклен театър";
+
+/** Without the town, which the site adds itself. */
+const PLACES: Record<Hall, { venue: string; address: string }> = {
+  gurko: {
+    venue: "Салон „Ген. Гурко“",
+    address: "ул. „Ген. Гурко“ 14",
+  },
+  sakazov: {
+    venue: "Салон „Янко Сакъзов“",
+    address: "бул. „Янко Сакъзов“ 19",
+  },
+};
+
+const OLDEST_AGE = 12;
+const LONGEST_DESCRIPTION = 1500;
+
+/** Elements that start and end a line. */
+const BLOCK_TAG =
+  /^(?:address|article|blockquote|d[dlt]|div|h[1-6]|hr|li|ol|p|pre|section|t[dhr]|table|ul)$/i;
+
+// Words that name someone behind the show. Losing a harmless description is
+// better than publishing people's names, but "Куклен спектакъл" and "Музикална
+// приказка" are usual first words, so those two have only the forms in credits.
+const CREDIT = [
+  "режис\\p{L}*",
+  "сценогра\\p{L}*",
+  "сценари\\p{L}*",
+  "драматиза\\p{L}*",
+  "драматург\\p{L}*",
+  "адаптаци\\p{L}*",
+  "постанов\\p{L}*",
+  "автор\\p{L}*",
+  "костюм\\p{L}*",
+  "кукли(?:те)?",
+  "музика(?:та)?",
+  "музикал\\p{L}+ оформ\\p{L}*",
+  "композитор\\p{L}*",
+  "либрет\\p{L}*",
+  "превод\\p{L}*",
+  "хореогра\\p{L}*",
+  "художни\\p{L}*",
+  "художествено осветление",
+  "осветление",
+  "диригент\\p{L}*",
+  "фотогра\\p{L}*",
+  "актьор\\p{L}*",
+  "играят",
+  "участва\\p{L}*",
+  "участни\\p{L}*",
+  "с участието",
+  "в ролите",
+  "изпълнява\\p{L}*",
+  "изпълнител\\p{L}*",
+].join("|");
+
+// `\b` knows only Latin letters.
+const STARTS_WITH_CREDIT = new RegExp(
+  `^[^\\p{L}]*(?:${CREDIT})(?!\\p{L})`,
+  "imu",
+);
+const CREDIT_AND_NAME = new RegExp(
+  `(?<!\\p{L})(?:${CREDIT})\\s*[:\\-‐‑‒–—―−]`,
+  "iu",
+);
 
 export function programmeUrl({ year, month }: Month): string {
   return `${SITE}/programa.php?year=${year}&month=${twoDigits(month)}`;
@@ -122,6 +214,73 @@ export function readProgramme(
   }
 
   return { entries, skipped };
+}
+
+export function readShow(html: string): Show {
+  // False leaves out what is inside these.
+  const page = parse(html, {
+    blockTextElements: { script: false, style: false },
+  });
+
+  const title = textOf(
+    only(page, "h1.play-title-detail", "titles", "show page"),
+  );
+  if (title === "") throw new Error("show page: the title is empty");
+
+  return {
+    title,
+    ...readAge(page),
+    description: readDescription(page),
+  };
+}
+
+/** One event for each show and hall. */
+export function toEvents(
+  entries: ProgrammeEntry[],
+  shows: Map<string, Show>,
+): { events: CollectedEvent[]; skipped: Skipped[] } {
+  const events = new Map<string, CollectedEvent>();
+  const skipped = new Map<string, Skipped>();
+
+  for (const { showId, hall, url, startsAt } of entries) {
+    const show = shows.get(showId);
+    if (!show) throw new Error(`show ${showId}: its page wasn't read`);
+
+    const reason = reasonToSkipShow(show);
+    if (reason) {
+      skipped.set(showId, { title: show.title, reason });
+      continue;
+    }
+
+    const key = `${showId}/${hall}`;
+    const event = events.get(key);
+    if (event) {
+      event.performances.push(startsAt);
+      continue;
+    }
+    events.set(key, {
+      key,
+      title: show.title,
+      category: show.title.toLowerCase().includes("работилница")
+        ? "workshop"
+        : "theatre",
+      area: null,
+      age_min: show.ageMin,
+      description: show.description,
+      ...PLACES[hall],
+      organiser: ORGANISER,
+      organiser_url: url,
+      performances: [startsAt],
+    });
+  }
+
+  return {
+    events: [...events.values()].map((event) => ({
+      ...event,
+      performances: [...new Set(event.performances)].sort(),
+    })),
+    skipped: [...skipped.values()],
+  };
 }
 
 /**
@@ -205,7 +364,7 @@ function readDate(written: string, { year, month }: Month): string | null {
 function readLink(href: string): { showId: string; url: string } | null {
   if (!URL.canParse(href, SITE)) return null;
   const { protocol, host, pathname, search, hash } = new URL(href, SITE);
-  const showId = /___(\d+)$/.exec(pathname + search + hash)?.[1];
+  const showId = /___(\d+)$/.exec(pathname)?.[1];
   const isShow =
     ["http:", "https:"].includes(protocol) &&
     HOSTS.includes(host) &&
@@ -224,6 +383,54 @@ function reasonToSkip(
   if (!MARKS_FOR_CHILDREN.includes(mark)) return `unknown mark ${quoted(mark)}`;
   if (title === "") return `no title, show ${showId}`;
   return null;
+}
+
+function reasonToSkipShow({ ageMin, unreadableAge }: Show): string | null {
+  if (unreadableAge !== undefined) {
+    return `unreadable age ${quoted(unreadableAge)}`;
+  }
+  if (ageMin !== null && ageMin > OLDEST_AGE) return `from age ${ageMin}`;
+  return null;
+}
+
+function readAge(page: HTMLElement): Pick<Show, "ageMin" | "unreadableAge"> {
+  const badges = page.querySelectorAll(".recommended-age");
+  if (badges.length === 0) return { ageMin: null };
+  const written = collapsed(badges.map(({ text }) => text).join(" "));
+  const age = /^(\d{1,2})\+?$/.exec(written)?.[1];
+  return age
+    ? { ageMin: Number(age) }
+    : { ageMin: null, unreadableAge: written };
+}
+
+/** The theatre's text about the show. Null when we can't or mustn't show it. */
+function readDescription(page: HTMLElement): string | null {
+  const text = page
+    .querySelectorAll(".play-subject")
+    .map(withLineBreaks)
+    .join("\n")
+    .split("\n")
+    .map(collapsed)
+    .filter((line) => line !== "")
+    .join("\n");
+
+  const isUsable =
+    text !== "" &&
+    text.length <= LONGEST_DESCRIPTION &&
+    !STARTS_WITH_CREDIT.test(text) &&
+    !CREDIT_AND_NAME.test(text);
+  return isUsable ? text : null;
+}
+
+/** The text with a line break only where a browser would show one. */
+function withLineBreaks(node: Node): string {
+  if (node.nodeType === NodeType.TEXT_NODE) {
+    return node.text.replace(/\s+/g, " ");
+  }
+  const { rawTagName } = node as HTMLElement;
+  if (/^br$/i.test(rawTagName)) return "\n";
+  const text = node.childNodes.map(withLineBreaks).join("");
+  return BLOCK_TAG.test(rawTagName) ? `\n${text}\n` : text;
 }
 
 /** The one element that matches. None or several are an error. */
