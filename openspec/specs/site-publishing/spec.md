@@ -40,17 +40,6 @@ When a visitor follows a link from the site to another site, the browser SHALL b
 - **WHEN** a visitor follows an event's link to its organiser or to directions
 - **THEN** the other site is not told where the visitor came from
 
-### Requirement: Trial version says that its events are made up
-Every page, including error pages, SHALL show at the top, in Bulgarian, that this is a trial version and that its events are made up. The notice SHALL be there without scripts and SHALL be readable by screen readers.
-
-#### Scenario: Shared event
-- **WHEN** someone opens the address of an event that was shared with them
-- **THEN** the page says that this is a trial version with made-up events
-
-#### Scenario: Narrow phone
-- **WHEN** a page is shown on a screen 320 pixels wide
-- **THEN** the whole notice can be read and nothing scrolls sideways
-
 ### Requirement: Browsers keep the site's files
 Script and style files whose name changes with their content SHALL be allowed to stay in the visitor's browser for a year without asking again. Pages, event data and calendar files SHALL NOT get this permission.
 
@@ -82,7 +71,7 @@ A deployment SHALL start when `main` changes or when someone with write access t
 - **THEN** the running one finishes, and only then the newer one changes anything online
 
 ### Requirement: Deployment updates the database before the site
-A deployment SHALL first apply the database changes that are still missing, then load the sample events, and then publish the site. When a step fails, the later ones SHALL NOT run, so the previous version of the site stays online. The failure SHALL be visible to the owner, and the log SHALL NOT contain secrets.
+A deployment SHALL first apply the database changes that are still missing, and then publish the site. When a step fails, the later ones SHALL NOT run, so the previous version of the site stays online. The failure SHALL be visible to the owner, and the log SHALL NOT contain secrets.
 
 #### Scenario: Nothing new for the database
 - **WHEN** a deployment runs and the online database already has every change
@@ -90,30 +79,21 @@ A deployment SHALL first apply the database changes that are still missing, then
 
 #### Scenario: Database change fails
 - **WHEN** a database change can't be applied
-- **THEN** the sample events aren't loaded, the previous version of the site stays online and the deployment is marked as failed
+- **THEN** the previous version of the site stays online and the deployment is marked as failed
 
 #### Scenario: Missing setting
 - **WHEN** a value that the deployment needs isn't set
 - **THEN** the deployment fails before anything online changes, and names the missing setting without showing any value
 
-### Requirement: Deployment renews the sample events
-Each deployment SHALL load the made-up events with dates counted from that day. It SHALL replace the earlier samples and leave every other event as it is. A sample event SHALL keep its address.
-
-#### Scenario: Second deployment
-- **GIVEN** the samples were loaded two weeks ago
-- **WHEN** a deployment runs
-- **THEN** each sample event is there once, its dates are in the coming six weeks, and its address is the same as before
-
-#### Scenario: Other events
-- **GIVEN** the online database holds an event that is not a sample
-- **WHEN** a deployment runs
-- **THEN** that event stays unchanged
-
 ### Requirement: Deployment checks the site that is online
-After publishing, the deployment SHALL check the online site: that it reaches its database, shows events, isn't listed by search engines, doesn't pass on its address and lets browsers keep its files. When something is wrong, the deployment SHALL be marked as failed and say what is wrong.
+After publishing, the deployment SHALL check the online site: that it reaches its database, shows events or says that there are none, isn't listed by search engines, doesn't pass on its address and lets browsers keep its files. When something is wrong, the deployment SHALL be marked as failed and say what is wrong.
 
 #### Scenario: Working site
 - **WHEN** the site is published and everything is as it should be
+- **THEN** the deployment is marked as successful
+
+#### Scenario: No upcoming events
+- **WHEN** the published site has no upcoming events and its list says so
 - **THEN** the deployment is marked as successful
 
 #### Scenario: Site can't reach its database
@@ -123,3 +103,19 @@ After publishing, the deployment SHALL check the online site: that it reaches it
 #### Scenario: Protection is missing
 - **WHEN** an answer of the published site doesn't tell search engines not to list it
 - **THEN** the deployment is marked as failed and names the kind of answer
+
+### Requirement: Made-up events are only for development
+The online site SHALL NOT hold made-up events, and a deployment SHALL NOT load any. They SHALL stay available for local development.
+
+#### Scenario: First deployment without samples
+- **GIVEN** the online database holds the made-up events
+- **WHEN** this version is deployed
+- **THEN** they are gone, and every other event is unchanged
+
+#### Scenario: Address of a made-up event
+- **WHEN** someone opens the old address of a made-up event
+- **THEN** they get the page for an event that doesn't exist
+
+#### Scenario: Local development
+- **WHEN** a developer rebuilds the local database
+- **THEN** it holds the made-up events
