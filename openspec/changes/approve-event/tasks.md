@@ -10,7 +10,7 @@ Scenario names refer to `specs/event-approval/spec.md` (EA), and `event-submissi
 
 ### Task 1.2: Keep emails until they are sent
 
-- [ ] 1.2 Keep emails until they are sent (decisions 4 and 7). Failing tests first, in a new `tests/db/event-emails.test.ts`: EA "Sent twice" (one row), "Two runs at once", "Sender's email already deleted", the pauses between tries, at most 10 a call, a sent email isn't taken again, a `review` email of a decided or past event is dropped, one result email for a decision, `waiting_too_long()` just before and after 6 hours, and "Someone else asks". Events that wait when the migration runs get an email. Then add the migration, apply it, update the types and `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Store emails until they are accepted`
+- [x] 1.2 Keep emails until they are sent (decisions 4 and 7). Failing tests first, in a new `tests/db/event-emails.test.ts`: EA "Sent twice" (one row), "Two runs at once", "Sender's email already deleted", the pauses between tries, at most 10 a call, a sent email isn't taken again, a `review` email of a decided or past event is dropped, one result email for a decision, `waiting_too_long()` just before and after 6 hours, and "Someone else asks". Events that wait when the migration runs get an email. Then add the migration, apply it, update the types and `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Store emails until they are accepted`
 
 ## 2. Sending emails
 

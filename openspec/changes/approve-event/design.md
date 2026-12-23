@@ -94,3 +94,10 @@ In development, a Vite plugin (`scripts/local-inbox.ts`, `apply: "serve"`) takes
 **Existing data:** waiting events get a `review` email row. Nothing else changes.
 
 **Rollback:** the previous site works with the new database. Removing the four settings and deploying stops emails; to stop deciding, delete the row in `site_keys`.
+
+## Decisions made while building
+
+| Decision | Why | What it costs if wrong |
+|---|---|---|
+| Triggers on `event_submissions` add the emails, instead of `submit_event()` and `decide_submission()` themselves. | `submit_event()` stays as it is, and a decision made by the administrator in Supabase sends the result too. | One migration. |
+| `waiting_too_long()` also returns whether an email was ever sent, over what is still stored. | The daily check has to know whether undecided events should count. | One migration. |
