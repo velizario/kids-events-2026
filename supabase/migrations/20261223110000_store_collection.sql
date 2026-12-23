@@ -195,3 +195,12 @@ begin
   );
 end
 $$;
+
+-- It writes with its owner's rights, so only the collection job may call it.
+-- Supabase's default rights include visitors, so each role is named.
+revoke all on function
+  public.store_collection(text, date, date, jsonb, boolean)
+  from public, anon, authenticated, service_role;
+grant execute on function
+  public.store_collection(text, date, date, jsonb, boolean)
+  to service_role;

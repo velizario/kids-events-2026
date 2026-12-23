@@ -11,7 +11,7 @@ Scenarios are in `specs/`; "decision N" is in `design.md`.
 - [x] 2.1 Events can hold their source (decision 5). Failing tests first, in `tests/db/event-rules.test.ts`, for "Collected event", "Event typed in by hand" and "Incomplete origin", and for a repeated source and identity. Create the migration with the three columns; run `npm run db:types`. Verify: `npm run verify:db`, `npm run typecheck`. Commit: `NOKEY: Let events hold their source`
 - [x] 2.2 `store_collection()` adds and updates in one step (decision 5). Failing tests first, in a new `tests/db/store-collection.test.ts`, for "Second collection", "Changed title", "Show in two halls", "Hidden event", "One invalid event", and dates on both sides of a change to summer time. Verify: `npm run verify:db`. Commit: `NOKEY: Store a collection in one step`
 - [x] 2.3 It removes what the source removed, within limits. Failing tests first for "Moved performance", "Last performance removed", "Other events", past performances, months outside the period, "Programme suddenly almost empty" and "Accepted by hand". Verify: `npm run verify:db`. Commit: `NOKEY: Follow what the source removes`
-- [ ] 2.4 Only the job may call it. Failing tests first, in `tests/db/event-access.test.ts`, for "Visitor or signed-in user", "Collection job" and "Job goes beyond its task". Verify: `npm run verify:db`. Commit: `NOKEY: Let only the job store collections`
+- [x] 2.4 Only the job may call it. Failing tests first, in `tests/db/event-access.test.ts`, for "Visitor or signed-in user", "Collection job" and "Job goes beyond its task". Verify: `npm run verify:db`. Commit: `NOKEY: Let only the job store collections`
 
 ## 3. Reading the theatre's pages
 

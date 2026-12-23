@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
+  jobClient,
   runSql,
   selectSql,
   temporaryUser,
@@ -21,7 +22,11 @@ const allEvents = [published, unpublished, bare, deleted, refused];
 
 const list = (ids: string[]) => ids.map((value) => `'${value}'`).join(", ");
 
-const removeTestEvents = `delete from public.events where id in (${list(allEvents)})`;
+// The source of what these tests collect.
+const source = "test-access";
+
+const removeTestEvents = `delete from public.events
+  where id in (${list(allEvents)}) or source = '${source}'`;
 
 // Made up, as all test data is.
 const details = {
@@ -44,6 +49,29 @@ async function storedRows() {
   `);
   return rows;
 }
+
+const storeCollection = (client: SupabaseClient) =>
+  client.rpc("store_collection", {
+    collected_source: source,
+    from_day: "2090-01-01",
+    until_day: "2090-02-01",
+    collected_events: [
+      {
+        key: "1/hall",
+        title: "Test collected",
+        category: "theatre",
+        ...details,
+        performances: ["2090-01-07T11:00", "2090-01-08T11:00"],
+      },
+    ],
+  });
+
+const collected = () =>
+  selectSql(`
+    select e.title, count(p.id)::int as performances from public.events e
+    left join public.event_performances p on p.event_id = e.id
+    where e.source = '${source}' group by e.id
+  `);
 
 const user = temporaryUser();
 let signedIn: SupabaseClient;
@@ -257,6 +285,65 @@ describe.each([
 
     for (const [attempt, { error }] of Object.entries(attempts)) {
       // 42501: Postgres refuses for lack of rights.
+      expect(error?.code, attempt).toBe("42501");
+    }
+    expect(await storedRows()).toEqual(before);
+  });
+
+  test("can't store a collection", async () => {
+    const { error } = await storeCollection(client());
+
+    expect(error?.code).toBe("42501");
+    expect(await collected()).toEqual([]);
+  });
+});
+
+describe("the collection job", () => {
+  let job: SupabaseClient;
+
+  beforeAll(async () => {
+    job = await jobClient();
+  });
+
+  test("stores a collection", async () => {
+    const { error } = await storeCollection(job);
+
+    expect(error).toBeNull();
+    expect(await collected()).toEqual([
+      { title: "Test collected", performances: 2 },
+    ]);
+  });
+
+  test("can't read or change events or performances directly", async () => {
+    const before = await storedRows();
+    const events = () => job.from("events");
+    const performances = () => job.from("event_performances");
+
+    const attempts = {
+      readEvents: await events().select("id"),
+      addEvent: await events().insert({
+        id: refused,
+        title: "Test refused",
+        category: "other",
+      }),
+      changeEvent: await events()
+        .update({ title: "Test changed" })
+        .eq("id", published),
+      deleteEvent: await events().delete().eq("id", published),
+      readPerformances: await performances().select("id"),
+      addPerformance: await performances().insert({
+        event_id: published,
+        starts_at: "2090-02-01T10:00:00Z",
+      }),
+      changePerformance: await performances()
+        .update({ starts_at: "2090-02-02T10:00:00Z" })
+        .eq("event_id", published),
+      deletePerformance: await performances()
+        .delete()
+        .eq("event_id", published),
+    };
+
+    for (const [attempt, { error }] of Object.entries(attempts)) {
       expect(error?.code, attempt).toBe("42501");
     }
     expect(await storedRows()).toEqual(before);
