@@ -64,6 +64,7 @@ One theatre alone won't give parents enough events. This change lets a business,
 - **Existing tests that must change.** Approving this proposal approves these edits, and no others:
   - One more press of Tab, because the new link comes before the filters: `tests/browser/event-filters.spec.ts` ("filters can be chosen with a keyboard"), `tests/browser/event-list.spec.ts` ("the keyboard focus is shown around the whole card") and `tests/browser/event-list-return.spec.ts` ("fits, and hides neither the focus nor the loading bar").
   - `tests/routes.test.ts`: the three new addresses in its list.
+  - `tests/home.test.ts`: the new link in the five expected lists of all links on the page. Approved by the owner on 2026-12-23, while building.
 - **Documents:** `docs/architecture.md`, `docs/deployment.md`, `AGENTS.md` (its open point about a schema library, see `design.md`), and `docs/product/roadmap.md` (the notice comes with this slice).
 - **Other repos:** none.
 

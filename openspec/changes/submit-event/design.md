@@ -39,7 +39,7 @@ Row-level security is on without any policy, and all rights are taken from `anon
 - It returns `stored`, `repeated` or `too_many`. Anything invalid raises `22023`.
 - It takes a lock first, so that parallel calls can't pass the limit. Then it looks for the fingerprint, and only then counts the last hour. So a repeat is recognised even when the limit is reached.
 - It refuses unknown keys, so nobody can send `is_published` or `source`.
-- It checks everything itself before writing: required details, lengths, the 24 districts, ages, prices, 1 to 10 different finite starts within a year, ends, and the email. **Its messages name the field, never the value,** so that neither PostgreSQL's log nor ours gets personal data.
+- It checks everything itself before writing: required details, lengths, the 24 districts, ages, prices, 1 to 10 different finite starts within a year, ends, and the email. **Its messages name the field, never the value,** so that neither PostgreSQL's log nor ours gets personal data. One known exception, accepted by the owner on 2026-12-23: a text with U+0000 or half a character (a lone surrogate) fails while the request is turned into `jsonb`, before the function runs, and PostgreSQL logs the text beside it. The form refuses both, so only someone who goes past the form can cause it, and only with their own text.
 - Performances arrive as moments in UTC, exactly as the preview showed them.
 
 The publishable key isn't in the browser, but it isn't a secret either. So the limit and the rules live here, not only in the form.
@@ -99,13 +99,13 @@ Draft for the owner's legal check:
 >
 > **Кой отговаря за данните ви.** Велизар Стоянов. Пишете ни на velizar.stoyanov@gmail.com.
 >
-> **Когато изпратите събитие.** Пазим имейла ви и часа на изпращане. Използваме ги само за да проверим събитието и да се свържем с вас за него. Не ги публикуваме. Без имейл не можем да приемем събитието.
+> **Когато изпратите събитие.** Пазим имейла ви, часа на изпращане и код, изчислен от изпратеното. Използваме имейла само за да проверим събитието и да се свържем с вас за него. Часът и кодът ни помагат да спираме спама и повторенията. Не ги публикуваме. Без имейл не можем да приемем събитието.
 >
 > **Какво става публично.** Ако одобрим събитието, всички виждат данните за него, включително името на организатора. Не пишете лични данни на деца или на хора, които не са съгласни.
 >
 > **На какво основание.** Имаме законен интерес да проверяваме събитията, преди да ги публикуваме (чл. 6, пар. 1, буква „е“ от Регламент (ЕС) 2016/679).
 >
-> **Докога.** Изтриваме имейла ви 30 дни след последната дата на събитието. Ако събитието не е публикувано дотогава, изтриваме и него.
+> **Докога.** Изтриваме имейла ви, часа и кода 30 дни след последната дата на събитието. Ако събитието не е публикувано дотогава, изтриваме и него.
 >
 > **Когато разглеждате сайта.** Cloudflare обработва технически данни, като IP адреса ви, за да ви покаже сайта и да го пази. Не използваме бисквитки за проследяване и не искаме данни за деца.
 >
@@ -119,6 +119,7 @@ Draft for the owner's legal check:
 |---|---|---|---|
 | Sender's email | questions about the event, later the result | the owner, in Supabase | 30 days after the last date |
 | Time of sending | the hourly limit | the owner | the same |
+| Fingerprint of everything sent (SHA-256, includes the email) | recognising repeats | the owner | the same |
 | Organiser's public name, and anything personal in the texts | parents need to know who runs the event | the owner; everyone after approval | an approved event stays, others go with the email |
 
 ## Risks / Trade-offs
