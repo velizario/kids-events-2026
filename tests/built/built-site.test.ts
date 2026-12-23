@@ -4,6 +4,7 @@ import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
 import { checkSite } from "../../scripts/check-site";
+import { safePort } from "../safe-port";
 import { type EventRow, startStandInDatabase } from "../stand-in-database";
 
 // Builds the app and serves the build, which is the only way to see what the
@@ -56,7 +57,7 @@ beforeAll(async () => {
   );
 
   server = await preview({
-    preview: { host: "127.0.0.1", port: 0 },
+    preview: { host: "127.0.0.1", port: await safePort() },
     logLevel: "error",
   });
   siteUrl = server.resolvedUrls!.local[0];

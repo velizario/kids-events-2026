@@ -3,6 +3,8 @@ import type { AddressInfo } from "node:net";
 import { createLogger, createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 
+import { safePort } from "./safe-port";
+
 // Runs the real app against a small stand-in for the database on this machine.
 // Each test decides how the stand-in answers.
 let answer: RequestListener;
@@ -29,7 +31,7 @@ beforeAll(async () => {
   };
 
   server = await createServer({
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: await safePort() },
     customLogger: logger,
   });
   await server.listen();

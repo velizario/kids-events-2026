@@ -1,6 +1,7 @@
 import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
+import { safePort } from "./safe-port";
 import { type EventRow, startStandInDatabase } from "./stand-in-database";
 
 // Runs the real app in Cloudflare's local runtime, against a stand-in database
@@ -16,7 +17,7 @@ beforeAll(async () => {
   process.env.SUPABASE_PUBLISHABLE_KEY = "test-key";
 
   server = await createServer({
-    server: { host: "127.0.0.1", port: 0 },
+    server: { host: "127.0.0.1", port: await safePort() },
     logLevel: "error",
   });
   await server.listen();
