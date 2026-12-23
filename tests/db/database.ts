@@ -64,6 +64,26 @@ export async function runSql(...statements: string[]) {
   await supabaseQuery(`do $sql$ begin ${statements.join("; ")}; end $sql$`);
 }
 
+/** Runs a block's statements, undoes them and returns what `outcome` gave. */
+export async function runAndUndo(
+  declarations: string,
+  statements: string[],
+  outcome: string,
+) {
+  try {
+    await runSql(`declare ${declarations} begin ${statements.join("; ")};
+      raise exception 'OUTCOME:%:OUTCOME', ${outcome}; end`);
+  } catch (error) {
+    // The CLI may print the message with escaped quotes.
+    const found = /OUTCOME:(\{.*?\}):OUTCOME/.exec(
+      String(error).replaceAll("\\", ""),
+    );
+    if (!found) throw error;
+    return JSON.parse(found[1]) as unknown;
+  }
+  throw new Error("The block should have failed and undone everything.");
+}
+
 /** Reads rows as administrator, with a single `select`. */
 export async function selectSql(statement: string) {
   return JSON.parse(await supabaseQuery(statement)) as Record<

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { runSql, selectSql } from "./database";
+import { runAndUndo, selectSql } from "./database";
 
 // The deletion works on the whole database. So each test adds its events, runs
 // it and then fails on purpose, in one transaction: the outcome leaves in the
@@ -32,26 +32,6 @@ type Example = {
 };
 
 type Stored = { event: object; dates: object[]; email: string | null };
-
-/** Runs a block's statements, undoes them and returns what `outcome` gave. */
-async function runAndUndo(
-  declarations: string,
-  statements: string[],
-  outcome: string,
-) {
-  try {
-    await runSql(`declare ${declarations} begin ${statements.join("; ")};
-      raise exception 'OUTCOME:%:OUTCOME', ${outcome}; end`);
-  } catch (error) {
-    // The CLI may print the message with escaped quotes.
-    const found = /OUTCOME:(\{.*?\}):OUTCOME/.exec(
-      String(error).replaceAll("\\", ""),
-    );
-    if (!found) throw error;
-    return JSON.parse(found[1]) as unknown;
-  }
-  throw new Error("The block should have failed and undone everything.");
-}
 
 /** What is stored of each example before and after the action. */
 async function storedAround<Name extends string>(

@@ -137,11 +137,11 @@ Planned: Resend for email.
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval, deleted with the event. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()` and `delete_old_submissions()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()` and `set_site_key()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
-Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write freely. The collection job writes through `store_collection()`, and a visitor can send an event for approval through `submit_event()`.
+Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write freely. The collection job writes through `store_collection()`, a visitor can send an event for approval through `submit_event()`, and whoever has the site's key can decide on a sent event through `decide_submission()`.
 
 A collected event also has its `source`, its identity there (`source_key`) and the time of the last check (`checked_at`): all three or none. For the puppet theatre the identity is the show's number and the hall, for example `8103/gurko`, because an event has one place. A show in two halls is two events.
 
@@ -157,7 +157,17 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - It checks everything itself, because anyone with the public key can call it without the form. Anything invalid or unknown raises `22023` and stores nothing.
 - Its messages name the field and never hold what was sent, because they end up in logs.
 - Texts are stored without the space around them, and with lines ended by LF.
-- `event_submissions` holds the sender's email, the time of sending and a fingerprint of everything sent. Nobody can read or change it through the public interface; the administrator sees it in Supabase. `events.created_at` of a sent event is always 1 January 1970, because visitors can read that column.
+- `event_submissions` holds the sender's email, the time of sending, a fingerprint of everything sent and, once decided, the decision. Through the public interface it can only be read and changed with the site's key, by the functions below; the administrator sees it in Supabase. `events.created_at` of a sent event is always 1 January 1970, because visitors can read that column.
+
+`submission_for_review(site_key, wanted_id)` and `decide_submission(site_key, wanted_id, verdict, reason)` read a sent event and decide on it. The site will use them for approval by email (planned).
+
+- Only visitors' role may call them, and only the right key opens them. A missing or wrong key raises `42501`, and so does any key while none is stored. The database has only the key's SHA-256, which the administrator stores or replaces with `set_site_key(key_hash)`.
+- They reach only events with a row in `event_submissions`, never collected ones or those typed in by hand.
+- `submission_for_review()` returns what `event_details()` gives, but with all performances, and the sender's email, the decision, the reason and whether the event is over. It returns null if there is no such event.
+- `decide_submission()` returns `decided`, `already_approved`, `already_refused`, `over` or `not_found`. `approved` publishes the event at once. `refused` keeps it unpublished, with an optional reason of at most 500 characters.
+- The first decision stands, also when two come at once. An event that the administrator published by hand counts as approved. An event without a date left can only be refused.
+- Invalid input raises `22023` with a message that never repeats it. The table has no rules of its own, because Postgres would write the email and the reason into its log.
+- `decide_submission_as_admin(wanted_id, verdict, reason)` does the same without a key, for the administrator only.
 
 `delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
 

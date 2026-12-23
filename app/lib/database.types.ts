@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"event_submissions": {
                   Row: {
-                    "contact_email": string,"event_id": string,"fingerprint": string,"submitted_at": string
+                    "contact_email": string,"decided_at": string | null,"decision": string | null,"event_id": string,"fingerprint": string,"refusal_reason": string | null,"submitted_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact_email": string,"event_id": string,"fingerprint": string,"submitted_at"?: string
+                    "contact_email": string,"decided_at"?: string | null,"decision"?: string | null,"event_id": string,"fingerprint": string,"refusal_reason"?: string | null,"submitted_at"?: string
                   }
                   Update: {
-                    "contact_email"?: string,"event_id"?: string,"fingerprint"?: string,"submitted_at"?: string
+                    "contact_email"?: string,"decided_at"?: string | null,"decision"?: string | null,"event_id"?: string,"fingerprint"?: string,"refusal_reason"?: string | null,"submitted_at"?: string
                   }
                   Relationships: [
                     {
@@ -59,13 +59,36 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"site_keys": {
+                  Row: {
+                    "is_only": boolean,"key_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "is_only"?: boolean,"key_hash": string
+                  }
+                  Update: {
+                    "is_only"?: boolean,"key_hash"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "delete_old_submissions":
+            "check_site_key":
+{ Args: { "site_key": string }; Returns: undefined
+                           },
+"decide_submission":
+{ Args: { "reason": string,"site_key": string,"verdict": string,"wanted_id": string }; Returns: string
+                           },
+"decide_submission_as_admin":
+{ Args: { "reason": string,"verdict": string,"wanted_id": string }; Returns: string
+                           },
+"delete_old_submissions":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "event_details":
@@ -73,11 +96,20 @@ isOneToOne: true
               "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
             }[]
                            },
+"event_is_over":
+{ Args: { "wanted_id": string }; Returns: boolean
+                           },
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"set_site_key":
+{ Args: { "key_hash": string }; Returns: undefined
+                           },
 "store_collection":
 { Args: { "accept_fewer"?: boolean,"collected_events": Json,"collected_source": string,"from_day": string,"until_day": string }; Returns: Json
+                           },
+"submission_for_review":
+{ Args: { "site_key": string,"wanted_id": string }; Returns: Json
                            },
 "submit_event":
 { Args: { "submission": Json }; Returns: string
