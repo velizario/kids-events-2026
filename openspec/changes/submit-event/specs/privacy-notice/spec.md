@@ -18,7 +18,7 @@ The notice SHALL name who is responsible and how to reach them, which data the f
 
 #### Scenario: Sender reads the notice
 - **WHEN** someone wants to know what happens to their email
-- **THEN** the notice says that it isn't published, is used only for questions about the event, and is deleted 30 days after the event's last date, together with any emails exchanged about it
+- **THEN** the notice says that it isn't published, is used only to check the event, to contact them about it and to recognise a repeat, and is deleted 30 days after the event's last date, together with any emails exchanged about it
 
 #### Scenario: Responsible person
 - **WHEN** a visitor looks for whom to contact

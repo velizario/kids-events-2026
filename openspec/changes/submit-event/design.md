@@ -117,7 +117,7 @@ Draft for the owner's legal check:
 
 | Data | Why | Who sees it | Until |
 |---|---|---|---|
-| Sender's email | questions about the event, later the result | the owner, in Supabase | 30 days after the last date |
+| Sender's email | checking the event, questions about it, recognising repeats, later the result | the owner, in Supabase | 30 days after the last date |
 | Time of sending | the hourly limit | the owner | the same |
 | Fingerprint of everything sent (SHA-256, includes the email) | recognising repeats | the owner | the same |
 | Emails between the owner and a sender | questions about the event | the owner, in Gmail | the same, deleted by hand as `docs/deployment.md` says |
