@@ -115,11 +115,11 @@ Planned: Resend for email.
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. The functions `health_check()`, `upcoming_event_cards()`, `event_details()` and `store_collection()` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval, deleted with the event. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()` and `submit_event()` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
-Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write, and the collection job through `store_collection()`.
+Visitors and signed-in users can only read, and only published events and their performances: rights and row-level rules both enforce it. A new event is unpublished. Only the database administrator can write freely. The collection job writes through `store_collection()`, and a visitor can send an event for approval through `submit_event()`.
 
 A collected event also has its `source`, its identity there (`source_key`) and the time of the last check (`checked_at`): all three or none. For the puppet theatre the identity is the show's number and the hall, for example `8103/gurko`, because an event has one place. A show in two halls is two events.
 
@@ -128,6 +128,14 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - It adds and updates events by source and identity, so their addresses stay. A new event is published; one that the administrator hid stays hidden.
 - Coming performances in the period that aren't in the input are removed. Past ones and other events are never touched.
 - An event without any performance left stays, because its address must keep working.
+
+`submit_event(submission)` stores an event that a visitor sends, unpublished, with its performances and a row in `event_submissions`. Only visitors may call it: not signed-in users, and not the role of the secret keys. No page uses it yet.
+
+- It returns `stored`, `repeated` when exactly the same was sent before, or `too_many` when 20 events were sent within the last hour, by all senders together. Calls wait for each other, so that several at once can't pass the limit.
+- It checks everything itself, because anyone with the public key can call it without the form. Anything invalid or unknown raises `22023` and stores nothing.
+- Its messages name the field and never hold what was sent, because they end up in logs.
+- Texts are stored without the space around them, and with lines ended by LF.
+- `event_submissions` holds the sender's email, the time of sending and a fingerprint of everything sent. Nobody can read or change it through the public interface; the administrator sees it in Supabase.
 
 `upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
