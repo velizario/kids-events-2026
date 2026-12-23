@@ -23,17 +23,27 @@ export async function sendSubmission(
   request: Request,
   submission: Submission,
 ): Promise<Outcome> {
-  // The time limit also covers reading the answer.
-  const { data, error, status } = await createSupabaseClient()
-    .rpc("submit_event", { submission })
-    .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
-  const outcome = error ? undefined : OUTCOMES.get(data);
-  if (outcome) return outcome;
+  try {
+    // The time limit also covers reading the answer.
+    const { data, error, status } = await createSupabaseClient()
+      .rpc("submit_event", { submission })
+      .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
+    const outcome = error ? undefined : OUTCOMES.get(data);
+    if (outcome) return outcome;
 
-  logFailure(request, {
-    event: "submission_failed",
-    ...safeCauseOf(error, status),
-  });
+    logFailure(request, {
+      event: "submission_failed",
+      ...safeCauseOf(error, status),
+    });
+  } catch {
+    // Not the exception's text: nobody knows what it holds.
+    logFailure(request, {
+      event: "submission_failed",
+      code: undefined,
+      reason:
+        "the database can't be called, maybe a setting is missing or wrong",
+    });
+  }
   return "failed";
 }
 

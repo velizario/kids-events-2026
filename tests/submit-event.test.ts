@@ -46,6 +46,20 @@ afterAll(() => app?.stop());
 const inDays = (days: number) =>
   sofiaDay(new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString());
 
+/** What a clock in Sofia shows at a moment, as `2027-01-10 11:00`. */
+const sofiaClock = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Sofia",
+  dateStyle: "short",
+  timeStyle: "short",
+});
+
+/** The moment in UTC at which it is this day and time in Sofia. */
+const sofiaMoment = (day: string, time: string) =>
+  ["+02:00", "+03:00"]
+    .map((offset) => new Date(`${day}T${time}:00${offset}`))
+    .find((moment) => sofiaClock.format(moment) === `${day} ${time}`)!
+    .toISOString();
+
 /** What the form sends, field by field; a name can come more than once. */
 type Sent = Record<string, string | string[]>;
 
@@ -698,10 +712,13 @@ describe("sending", () => {
             organiser_url: "https://example.test/maski?a=1&b=2",
             contact_email: "sender@example.test",
             performances: [
-              { starts_at: expect.any(String), ends_at: null },
               {
-                starts_at: expect.any(String),
-                ends_at: expect.any(String),
+                starts_at: sofiaMoment(EVERYTHING.day[0], "10:30"),
+                ends_at: null,
+              },
+              {
+                starts_at: sofiaMoment(EVERYTHING.day[2], "11:00"),
+                ends_at: sofiaMoment(EVERYTHING.day[2], "12:15"),
               },
             ],
           },
@@ -796,9 +813,12 @@ describe("when the event can't be stored", () => {
     return found();
   }
 
-  /** Nothing that was typed may be in any line of the log. */
+  /**
+   * Nothing that was typed may be in any line of the log. Afterwards only the
+   * entry of the failure is taken out, so that other errors are still noticed.
+   */
   function expectNothingTypedInLog(typed: Sent) {
-    const log = app.logged.splice(0).join("\n");
+    const log = app.logged.join("\n");
     for (const name of [
       "title",
       "description",
@@ -807,9 +827,16 @@ describe("when the event can't be stored", () => {
       "organiser",
       "contactEmail",
     ]) {
-      expect(log).not.toContain(typed[name]);
+      // The log is JSON, which writes a line break in another way.
+      for (const line of String(typed[name]).split("\r\n")) {
+        expect(log).not.toContain(line);
+      }
     }
     expect(log).not.toContain("example.test");
+    const entry = app.logged.findIndex((line) =>
+      line.includes("submission_failed"),
+    );
+    app.logged.splice(entry, 1);
   }
 
   test("too many events within an hour", async () => {
@@ -899,21 +926,20 @@ describe("when the event can't be stored", () => {
   ])(
     "any other error %s is logged without its texts",
     async (_what, code, logged) => {
-      const email = "sender@example.test";
-      answerWith(
-        400,
-        JSON.stringify({
-          code,
-          message: `Failing row contains (${email})`,
-          details: email,
-          hint: email,
-        }),
-      );
+      app.database.answerWith((_request, response) => {
+        const { submission } = app.database.calls.at(-1)!.body;
+        const row = `Failing row contains (${Object.values(submission as object).join(", ")})`;
+        response.statusCode = 400;
+        response.setHeader("Content-Type", "application/json");
+        response.end(
+          JSON.stringify({ code, message: row, details: row, hint: row }),
+        );
+      });
 
-      expect((await send()).status).toBe(503);
+      expect((await send(EVERYTHING)).status).toBe(503);
 
       expect((await failures())[0]).toContain(logged);
-      expectNothingTypedInLog(VALID);
+      expectNothingTypedInLog(EVERYTHING);
       asked();
     },
   );

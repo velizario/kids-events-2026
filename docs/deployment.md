@@ -2,7 +2,7 @@
 
 A guide for the owner. You need no experience with Cloudflare, Supabase or GitHub secrets. The setup takes about half an hour, once. After that, every change merged to `main` goes online by itself.
 
-The menu names were checked on 2026-12-22, those for collecting events and for the daily deletion on 2026-12-23. If a name has changed, look for the nearest one, or open the linked page.
+The menu names were checked on 2026-12-22, those for collecting events on 2026-12-23. Only those for the daily deletion (**Cron**) weren't: they come from Supabase's documentation. If a name has changed, look for the nearest one, or open the linked page.
 
 **Keep these values private.** You will collect seven values and a database password. The seven values go **only into GitHub's secrets**. Never put any of them into a chat, an email or a file in the repository, and don't give them to an AI assistant.
 
@@ -213,6 +213,8 @@ Anyone can send an event with the form on the site. It becomes public only when 
 
 You do this in Supabase, by pasting a ready text and running it. Open your project, then **SQL Editor**, and start a new query. Use only the texts from this guide: this page can change and delete everything in the database.
 
+The texts for publishing, hiding and deleting work only while the sender's email is stored: until 30 days after the event's last date. If you want to hide or delete a published event after that, ask for a change.
+
 The results show the senders' emails. Use them only for questions about the event, and don't copy them into a chat, a file or an AI assistant.
 
 ### Find sent events
@@ -259,7 +261,7 @@ The results show the senders' emails. Use them only for questions about the even
 2. Select **Run**. The result shows the title of the event that is now public. If it shows no row, nothing has changed: check the ID.
 3. Open your address with `/events/` and the ID after it, and look at the page.
 
-To hide the event again, run the same text with `false` instead of `true`.
+To hide the event again, run the same text with `false` instead of `true`. A hidden event counts as not published, so the [daily deletion](#see-that-old-emails-are-deleted) removes it for good 30 days after its last date.
 
 ### Delete a sent event
 
@@ -277,7 +279,7 @@ Do this when you don't accept an event, or when the sender asks for it. **Deleti
 2. Select **Run**. If Supabase warns you that the query deletes something, check the ID once more, then confirm.
 3. The result shows the title of the deleted event. If it shows no row, nothing was deleted: check the ID.
 
-This text can delete only events whose sender's email we still have. Collected events are safe from it.
+This text can delete only events whose sender's email is still stored. Collected events are safe from it.
 
 ### See that old emails are deleted
 

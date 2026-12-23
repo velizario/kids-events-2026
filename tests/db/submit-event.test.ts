@@ -810,9 +810,16 @@ describe("refusing", () => {
       ...at(start.toISOString(), end.toISOString()),
     });
 
-    // Not the table's own refusal, which writes the record into the log. For a
-    // few days a year this Sunday is more than a year ahead: another message.
+    // Not the table's own refusal, which writes the record into the log.
     expect(error?.code).toBe("22023");
+    // For a few days a year this Sunday is more than a year ahead.
+    const inAYear = new Date();
+    inAYear.setUTCFullYear(inAYear.getUTCFullYear() + 1);
+    expect(error?.message).toBe(
+      start < inAYear
+        ? "Performance 1: ends_at must be within 24 hours of starts_at"
+        : "Performance 1: starts_at must be at most a year ahead",
+    );
   });
 
   test("nothing of all this was stored", async () => {
