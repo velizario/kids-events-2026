@@ -257,6 +257,12 @@ describe("the empty form", () => {
     );
   });
 
+  test("says at the email field what it is used for, as the notice does", () => {
+    expect(described(page, control(page, "contactEmail"))).toEqual([
+      "Няма да го публикуваме. Използваме го само за това събитие.",
+    ]);
+  });
+
   test("links to the privacy notice right after the email field", () => {
     const link = page.querySelector("form a[href='/privacy']")!;
 
