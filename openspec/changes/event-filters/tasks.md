@@ -16,7 +16,7 @@ Scenario names refer to `specs/event-search/spec.md` (ES) and `specs/event-list/
 
 ## 3. Final check
 
-- [ ] 3.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the sample events, use each filter alone and all together, at phone size, and look at the open panel and at both parts of the list. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 3.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the sample events, use each filter alone and all together, at phone size, and look at the open panel and at both parts of the list. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 
