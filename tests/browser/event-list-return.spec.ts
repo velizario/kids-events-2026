@@ -686,7 +686,7 @@ for (const width of [320, 390]) {
       );
 
       const text = (await notice(page).boundingBox())!;
-      // Past the filter panel.
+      // Past the link to the form and the filter panel.
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       for (let number = 1; number <= 8; number++) {

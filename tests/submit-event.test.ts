@@ -847,6 +847,9 @@ describe("when the event can't be stored", () => {
       }
     }
     expect(log).not.toContain("example.test");
+    const [day] = [typed.day].flat();
+    const [start] = [typed.start].flat();
+    expect(log).not.toContain(sofiaMoment(day, start));
     const entry = app.logged.findIndex((line) =>
       line.includes("submission_failed"),
     );
@@ -942,7 +945,7 @@ describe("when the event can't be stored", () => {
     async (_what, code, logged) => {
       app.database.answerWith((_request, response) => {
         const { submission } = app.database.calls.at(-1)!.body;
-        const row = `Failing row contains (${Object.values(submission as object).join(", ")})`;
+        const row = `Failing row contains (${JSON.stringify(submission)})`;
         response.statusCode = 400;
         response.setHeader("Content-Type", "application/json");
         response.end(

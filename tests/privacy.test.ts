@@ -67,21 +67,33 @@ test("anyone can read the notice, with the date of its last change", () => {
 test("a sender learns what happens to their email", () => {
   const sending = under("Когато изпратите събитие");
   expect(sending).toContain(
-    "Пазим имейла ви, часа на изпращане и код, изчислен от изпратеното.",
+    "Пазим имейла ви, часа на изпращане и код, изчислен от всичко изпратено, включително имейла.",
   );
   expect(sending).toContain(
-    "Използваме имейла само за да проверим събитието и да се свържем с вас",
+    "Използваме имейла само за да проверим събитието, да се свържем с вас за него и да разпознаем, ако е изпратено два пъти.",
   );
   expect(sending).toContain(
     "Часът и кодът ни помагат да спираме спама и повторенията.",
   );
-  expect(sending).toContain("Не ги публикуваме.");
+  expect(sending).toContain(
+    "Не публикуваме нито имейла, нито часа, нито кода.",
+  );
+  expect(sending).toContain("Без имейл не можем да приемем събитието.");
   expect(under("Какво става публично")).toContain(
     "включително името на организатора",
   );
-  expect(under("На какво основание")).toContain("законен интерес");
-  expect(under("Докога")).toContain(
+  const basis = under("На какво основание");
+  expect(basis).toContain("законен интерес да проверяваме събитията");
+  expect(basis).toContain("и да пазим сайта от спам (чл. 6, пар. 1, буква „е“");
+  const until = under("Докога");
+  expect(until).toContain(
     "Изтриваме имейла ви, часа и кода 30 дни след последната дата на събитието.",
+  );
+  expect(until).toContain(
+    "Ако събитието не е публикувано дотогава, изтриваме и него.",
+  );
+  expect(until).toContain(
+    "Ако си пишем с вас, писмата са в Gmail на Google. Изтриваме и тях в същия срок.",
   );
   const processors = under("Кой обработва данните вместо нас");
   expect(processors).toContain("Supabase пази базата данни във Франкфурт");
@@ -112,5 +124,8 @@ test("a parent who only browses learns about technical data and cookies", () => 
   expect(browsing).toContain("Cloudflare обработва технически данни");
   expect(browsing).toContain("IP адреса ви");
   expect(browsing).toContain("Не използваме бисквитки за проследяване");
-  expect(browsing).toContain("не искаме данни за деца");
+  expect(browsing).toContain("Не събираме данни за деца.");
+  expect(browsing).toContain(
+    "Ако изберете възраст във филтрите, я използваме само за да покажем подходящи събития и не я пазим.",
+  );
 });
