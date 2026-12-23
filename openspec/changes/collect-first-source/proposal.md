@@ -57,7 +57,7 @@ Other theatres, ticket sites, sold-out marks (this source has none), photos, fil
 
 ## Manual checks before merge
 
-- [ ] The owner gives the date of the theatre's written permission for `docs/sources/sofia-puppet-theatre.md`. No names or addresses of people.
+- [x] The owner gave the date of the theatre's written permission: 2026-12-23. It goes into `docs/sources/sofia-puppet-theatre.md`, without names or addresses of people.
 - [ ] The owner creates the Supabase secret key for the job and saves it in GitHub as `SUPABASE_COLLECTOR_KEY`.
 
 ## Manual checks after merge

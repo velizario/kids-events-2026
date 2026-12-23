@@ -101,7 +101,7 @@ None is stored. The theatre's pages name authors and performers; the credits blo
 
 ## Migration Plan
 
-1. The owner creates the key and the secret, and gives the date of the permission.
+1. The owner creates the key and the secret.
 2. Merge. The deployment applies the migration and publishes the site; the list is empty.
 3. The owner starts the first collection by hand and compares it with the theatre's site.
 
