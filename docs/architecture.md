@@ -157,7 +157,7 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - It checks everything itself, because anyone with the public key can call it without the form. Anything invalid or unknown raises `22023` and stores nothing.
 - Its messages name the field and never hold what was sent, because they end up in logs.
 - Texts are stored without the space around them, and with lines ended by LF.
-- `event_submissions` holds the sender's email, the time of sending and a fingerprint of everything sent. Nobody can read or change it through the public interface; the administrator sees it in Supabase.
+- `event_submissions` holds the sender's email, the time of sending and a fingerprint of everything sent. Nobody can read or change it through the public interface; the administrator sees it in Supabase. `events.created_at` of a sent event is always 1 January 1970, because visitors can read that column.
 
 `delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
 

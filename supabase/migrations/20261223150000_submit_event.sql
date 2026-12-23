@@ -256,11 +256,13 @@ begin
     return 'too_many';
   end if;
 
+  -- Visitors can read `created_at` of a published event, and it stays when the
+  -- sender's details are deleted. So it doesn't say when the event was sent.
   insert into public.events (
-    is_published, title, category, description, venue, address, area,
+    created_at, is_published, title, category, description, venue, address, area,
     age_min, age_max, price_min, price_max, organiser, organiser_url
   ) values (
-    false, details.title, details.category, details.description, details.venue,
+    'epoch', false, details.title, details.category, details.description, details.venue,
     details.address, details.area, details.age_min, details.age_max,
     details.price_min, details.price_max, details.organiser,
     details.organiser_url

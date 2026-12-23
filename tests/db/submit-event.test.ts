@@ -144,6 +144,30 @@ describe("storing", () => {
     ]);
   });
 
+  test("a visitor can't tell from a published event when it was sent", async () => {
+    const before = Date.now();
+    expect((await submit(required)).data).toBe("stored");
+    await runSql(`update public.events set is_published = true
+      where title = '${required.title}'`);
+
+    const { data, error } = await visitor
+      .from("events")
+      .select("*, event_performances(*)")
+      .eq("title", required.title)
+      .single();
+
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ title: required.title, is_published: true });
+    // Whatever column it is in: no moment within an hour of the sending.
+    const nearSending = Object.entries(data).filter(
+      ([, value]) =>
+        typeof value === "string" &&
+        /^\d{4}-\d\d-\d\dT/.test(value) &&
+        Math.abs(Date.parse(value) - before) < 60 * 60 * 1000,
+    );
+    expect(nearSending).toEqual([]);
+  });
+
   test("everything, with several dates and their ends", async () => {
     const performances = [
       { starts_at: inDays(30), ends_at: inDays(30, "10:30") },

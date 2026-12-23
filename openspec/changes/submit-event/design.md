@@ -156,5 +156,7 @@ Draft for the owner's legal check:
 | Of an hour that comes twice in October, the first is meant. An end is at most 24 hours after its start. | The form can't tell the two apart; the table has the second rule already. | An event in that one hour may show the wrong moment. |
 | Text of only invisible characters is refused on the form, but a direct call can store some of it. | Approval catches it, and the tables allow it too. | An odd event for the owner to delete. |
 | In the preview, links that leave the site open in a new tab, and the organiser's link isn't pinned. | Following it could lose an event that isn't sent yet. The event's real page is unchanged. | A small difference from the real page. |
+| A sent event's `created_at` is 1 January 1970, not the time of sending. | Visitors can read that column once the event is published, and it outlives the deletion after 30 days. Nothing reads it. | The time an event was sent is only in `event_submissions`, for as long as that is kept. |
+| Reloading the preview gives an empty form, and a preview opened with the browser's Forward button adds one more step to its history. | Keeping the form through a reload would mean storing it on the device. | A sender who reloads the preview has to type the event again. |
 | The link to the notice opens in a new tab. | Nothing typed is lost. | None. |
 | The hint at the email field says "Няма да го публикуваме. Използваме го само за това събитие." | The old hint promised less use than the notice the owner approved. | One sentence. |
