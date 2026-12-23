@@ -27,14 +27,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"title": string,"venue": string | null
+                    "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"checked_at": string | null,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"source": string | null,"source_key": string | null,"title": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category": string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"title": string,"venue"?: string | null
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category": string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title": string,"venue"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"title"?: string,"venue"?: string | null
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category"?: string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     
