@@ -1,6 +1,7 @@
 import { data, redirect, useNavigation } from "react-router";
 
 import { signInFocus, SignInView } from "../components/sign-in";
+import { parseAdminPath } from "../domain/admin";
 import { parseCode, parseEmail, type SignInStep } from "../domain/sign-in";
 import { requireAccounts } from "../lib/accounts-setting.server";
 import { readFormFields } from "../lib/form-fields.server";
@@ -18,9 +19,15 @@ export { ErrorPage as ErrorBoundary } from "./error-page";
 
 export const middleware: Route.MiddlewareFunction[] = [withOrganiser];
 
-export function loader({ context }: Route.LoaderArgs) {
+/** The admin can come from a link to a page of theirs. */
+function whereTo(request: Request): string {
+  const next = new URL(request.url).searchParams.get("next");
+  return parseAdminPath(next) ?? "/my-events";
+}
+
+export function loader({ request, context }: Route.LoaderArgs) {
   requireAccounts();
-  if (context.get(organiserSession).organiser) throw redirect("/my-events");
+  if (context.get(organiserSession).organiser) throw redirect(whereTo(request));
   return null;
 }
 
@@ -50,7 +57,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       return answer(503, { ...step, code, notice: "codeNotChecked" });
     default:
       context.get(organiserSession).start(outcome);
-      return redirect("/my-events", 303);
+      return redirect(whereTo(request), 303);
   }
 }
 

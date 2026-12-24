@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -345,7 +346,8 @@ const SECRET_TEXTS = [
 ];
 const DATABASE_CHANGES = "db push";
 const SITE_KEY_CHANGE = "db query";
-const REMOVE_KEY = "delete from public.site_keys";
+const REMOVE_KEY =
+  "with removed as (delete from public.site_keys) select public.set_site_admin(null)";
 const PUBLISHING = "deploy --config";
 
 const BUILT_FILE = "build/server/wrangler.json";
@@ -625,7 +627,7 @@ test("with all of them, the site gets them and the database the key's hash", asy
     "query",
     "--yes",
     REMOTE,
-    `select public.set_site_key('${KEY_HASH}')`,
+    `select public.set_site_key('${KEY_HASH}'), public.set_site_admin(null)`,
   ]);
   expect(log).toContain("The site will send emails");
   for (const secret of SECRET_TEXTS) expect(log).not.toContain(secret);
@@ -651,6 +653,32 @@ test("organisers can sign in only if the setting says so, and the log says it", 
       expect(env).not.toHaveProperty("ORGANISER_ACCOUNTS");
     }
   }
+});
+
+test("the database knows the admin only if there are accounts and emails", async () => {
+  const ADMIN_EMAIL = "Owner@example.test";
+  const hash = createHash("sha256").update("owner@example.test").digest("hex");
+  const change = async (env: Record<string, string>) => {
+    const { exitCode, commands, log } = await play({
+      env: { ...EMAIL_SETTINGS, ADMIN_EMAIL, ...env },
+    });
+    expect(exitCode).toBe(0);
+    expect(log).not.toMatch(new RegExp(`${hash}|owner@`, "i"));
+    return commands[1].args.at(-1);
+  };
+
+  expect(await change({ ORGANISER_ACCOUNTS: "on" })).toBe(
+    `select public.set_site_key('${KEY_HASH}'), public.set_site_admin('${hash}')`,
+  );
+  expect(await change({ ORGANISER_ACCOUNTS: "off" })).toContain(
+    "set_site_admin(null)",
+  );
+  const withoutEmails = Object.fromEntries(
+    Object.keys(EMAIL_SETTINGS).map((name) => [name, ""]),
+  );
+  expect(
+    await change({ ORGANISER_ACCOUNTS: "on", ...withoutEmails }),
+  ).toBe(REMOVE_KEY);
 });
 
 test.each(["yes", "ON", "on\n", "true"])(
@@ -684,7 +712,7 @@ test("a replaced key gives the database another hash", async () => {
   });
 
   expect(commands[1].args.at(-1)).toBe(
-    "select public.set_site_key('b485e334691db3531cffcc2fd309535dfb9ad93616b63ab2992888f60b77b7c2')",
+    "select public.set_site_key('b485e334691db3531cffcc2fd309535dfb9ad93616b63ab2992888f60b77b7c2'), public.set_site_admin(null)",
   );
 });
 

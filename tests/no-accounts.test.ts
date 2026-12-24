@@ -19,10 +19,18 @@ test("Not set up: the pages for accounts don't exist", async () => {
     "/my-events",
     "/delete-account",
     "/delete-account/done",
+    "/admin",
+    "/admin/events/5eed0000-0000-4000-8000-000000000001",
   ]) {
     expect((await browser.open(path)).status, path).toBe(404);
   }
-  for (const path of ["/sign-in", "/sign-out", "/delete-account"]) {
+  for (const path of [
+    "/sign-in",
+    "/sign-out",
+    "/delete-account",
+    "/admin",
+    "/admin/events/5eed0000-0000-4000-8000-000000000001",
+  ]) {
     const sent = await browser.send(path, { email: "ana@example.test" });
     expect(sent.status, path).toBe(404);
   }

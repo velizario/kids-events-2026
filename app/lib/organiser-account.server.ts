@@ -9,6 +9,8 @@ import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
  */
 const SIGNED_OUT = ["42501", "PGRST301", "PGRST302", "PGRST303"];
 
+export const isSignedOut = (code: string) => SIGNED_OUT.includes(code);
+
 /** What the function really returns; the generated types know no nulls. */
 type MyEventRow = {
   event_id: string;
@@ -33,7 +35,7 @@ export async function loadMyEvents(
       .setHeader("Authorization", `Bearer ${organiser.accessToken}`)
       .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
     if (!error) return (data as unknown as MyEventRow[]).map(toMyEvent);
-    if (SIGNED_OUT.includes(error.code)) return "signedOut";
+    if (isSignedOut(error.code)) return "signedOut";
     code = codeForLog(error.code);
   } catch {
     // Not the exception's text: nobody knows what it holds.
@@ -58,7 +60,7 @@ export async function deleteAccount(
       .setHeader("Authorization", `Bearer ${organiser.accessToken}`)
       .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
     if (!error) return "deleted";
-    if (SIGNED_OUT.includes(error.code)) return "signedOut";
+    if (isSignedOut(error.code)) return "signedOut";
     code = codeForLog(error.code);
   } catch {
     // As above.

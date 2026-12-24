@@ -8,6 +8,7 @@ import {
   eventStates,
   formatSignedInAs,
 } from "../texts/accounts-bg";
+import { adminTexts } from "../texts/admin-bg";
 import {
   formatDay,
   formatRefusalReason,
@@ -20,6 +21,7 @@ export function MyEventsView({
   email,
   events,
   asOf,
+  showsAdmin,
   headingRef,
   waiting,
 }: {
@@ -27,6 +29,8 @@ export function MyEventsView({
   events: MyEvent[];
   /** The moment the page was made for, as ISO 8601. */
   asOf: string;
+  /** The admin, who also has pages of their own. */
+  showsAdmin: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   waiting: boolean;
 }) {
@@ -43,6 +47,11 @@ export function MyEventsView({
       <p className="mt-2">
         {events.length > 0 ? accountTexts.myEventsIntro : accountTexts.noEvents}
       </p>
+      {showsAdmin && (
+        <a href="/admin" className="mt-2 inline-block py-2 underline">
+          {adminTexts.title}
+        </a>
+      )}
       <a
         href="/submit-event"
         className="mt-4 block rounded-2xl bg-action px-4 py-3 text-center font-bold text-white"

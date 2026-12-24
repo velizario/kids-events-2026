@@ -273,15 +273,23 @@ async function withFolder<T>(
   }
 }
 
-/** The SHA-256 of the site's key: all that the database gets of it. */
-const hashOf = (siteKey: string) =>
-  createHash("sha256").update(siteKey).digest("hex");
+/** The SHA-256 of a text: all that the database gets of it. */
+const hashOf = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
 
-/** SQL after which only this deployment's key works, or none. */
-function keyChange({ email }: Settings): string {
-  return email
-    ? `select public.set_site_key('${hashOf(email.SITE_KEY)}')`
-    : "delete from public.site_keys";
+/** The database compares the address in small letters. */
+const adminHash = (address: string) => hashOf(address.toLowerCase());
+
+/**
+ * SQL, as one statement, after which only this deployment's key works, or none,
+ * and only its admin opens the admin's pages. Without accounts nobody does.
+ */
+function keyChange({ email, hasAccounts }: Settings): string {
+  if (!email) {
+    return "with removed as (delete from public.site_keys) select public.set_site_admin(null)";
+  }
+  const admin = hasAccounts ? `'${adminHash(email.ADMIN_EMAIL)}'` : "null";
+  return `select public.set_site_key('${hashOf(email.SITE_KEY)}'), public.set_site_admin(${admin})`;
 }
 
 function withoutSecrets(
@@ -290,7 +298,11 @@ function withoutSecrets(
 ): string {
   const account = settings.host.slice(settings.name.length + 1);
   const forEmails = email
-    ? [...Object.values(email), hashOf(email.SITE_KEY)]
+    ? [
+        ...Object.values(email),
+        hashOf(email.SITE_KEY),
+        adminHash(email.ADMIN_EMAIL),
+      ]
     : [];
   return (
     [...Object.values(settings), account, ...forEmails]

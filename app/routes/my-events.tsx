@@ -2,6 +2,7 @@ import { data, redirect, useNavigation } from "react-router";
 
 import { MyEventsView } from "../components/my-events";
 import { requireAccounts } from "../lib/accounts-setting.server";
+import { isAdmin } from "../lib/admin.server";
 import { loadMyEvents } from "../lib/organiser-account.server";
 import {
   requireOrganiser,
@@ -19,13 +20,21 @@ export const middleware: Route.MiddlewareFunction[] = [withOrganiser];
 export async function loader({ request, context }: Route.LoaderArgs) {
   requireAccounts();
   const { organiser, session } = requireOrganiser(context);
-  const events = await loadMyEvents(request, organiser);
+  const [events, showsAdmin] = await Promise.all([
+    loadMyEvents(request, organiser),
+    isAdmin(organiser),
+  ]);
   if (events === "signedOut") {
     session.end();
     throw redirect("/sign-in");
   }
   if (events === "failed") throw data(null, { status: 503 });
-  return { asOf: new Date().toISOString(), email: organiser.email, events };
+  return {
+    asOf: new Date().toISOString(),
+    email: organiser.email,
+    events,
+    showsAdmin,
+  };
 }
 
 export default function MyEvents({ loaderData }: Route.ComponentProps) {

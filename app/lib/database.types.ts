@@ -5,16 +5,30 @@ export type Database = {
   
   "public": {
           Tables: {
-            "collection_sources": {
+            "blocked_senders": {
                   Row: {
-                    "enabled_at": string,"is_enabled": boolean,"last_success_at": string | null,"name": string
+                    "blocked_at": string,"email": string,"reason": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "enabled_at"?: string,"is_enabled"?: boolean,"last_success_at"?: string | null,"name": string
+                    "blocked_at"?: string,"email": string,"reason": string
                   }
                   Update: {
-                    "enabled_at"?: string,"is_enabled"?: boolean,"last_success_at"?: string | null,"name"?: string
+                    "blocked_at"?: string,"email"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"collection_sources": {
+                  Row: {
+                    "enabled_at": string,"has_permission": boolean,"is_enabled": boolean,"last_success_at": string | null,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled_at"?: string,"has_permission"?: boolean,"is_enabled"?: boolean,"last_success_at"?: string | null,"name": string
+                  }
+                  Update: {
+                    "enabled_at"?: string,"has_permission"?: boolean,"is_enabled"?: boolean,"last_success_at"?: string | null,"name"?: string
                   }
                   Relationships: [
                     
@@ -93,6 +107,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"site_admins": {
+                  Row: {
+                    "email_hash": string,"is_only": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "email_hash": string,"is_only"?: boolean
+                  }
+                  Update: {
+                    "email_hash"?: string,"is_only"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"site_keys": {
                   Row: {
                     "is_only": boolean,"key_hash": string
@@ -133,7 +161,33 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "check_site_key":
+            "admin_block_sender":
+{ Args: { "hide_events": boolean,"reason": string,"wanted_id": string }; Returns: string
+                           },
+"admin_event":
+{ Args: { "wanted_id": string }; Returns: Json
+                           },
+"admin_find_events":
+{ Args: { "wanted": string }; Returns: {
+              "event_id": string,"starts_at": string,"state": string,"title": string
+            }[]
+                           },
+"admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_show_event":
+{ Args: { "is_shown": boolean,"wanted_id": string }; Returns: string
+                           },
+"admin_switch_source":
+{ Args: { "is_on": boolean,"source": string }; Returns: string
+                           },
+"admin_unblock_sender":
+{ Args: { "blocked_email": string }; Returns: string
+                           },
+"check_admin":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"check_site_key":
 { Args: { "site_key": string }; Returns: undefined
                            },
 "decide_submission":
@@ -146,6 +200,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_old_accounts":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"delete_old_blocks":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_old_submissions":
@@ -162,8 +219,20 @@ isOneToOne: false
 "event_is_waiting":
 { Args: { "wanted_id": string }; Returns: boolean
                            },
+"event_state":
+{ Args: { "wanted_id": string }; Returns: string
+                           },
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"hide_event":
+{ Args: { "wanted_id": string }; Returns: undefined
+                           },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_admin_email":
+{ Args: { "email": string }; Returns: boolean
                            },
 "match_key":
 { Args: { "written": string }; Returns: string
@@ -186,6 +255,9 @@ isOneToOne: false
                            },
 "record_email_result":
 { Args: { "email_id": string,"problem": string,"site_key": string,"was_sent": boolean }; Returns: undefined
+                           },
+"set_site_admin":
+{ Args: { "email_hash": string }; Returns: undefined
                            },
 "set_site_key":
 { Args: { "key_hash": string }; Returns: undefined

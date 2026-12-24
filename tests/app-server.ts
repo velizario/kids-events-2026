@@ -65,6 +65,7 @@ export async function startApp({
       database.emails.length = 0;
       database.alerts.length = 0;
       database.accounts.reset();
+      database.admin.reset();
       database.answerWithRows([]);
       database.answerWithEvents([]);
     },

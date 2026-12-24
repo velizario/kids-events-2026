@@ -13,6 +13,9 @@ begin
   -- The SHA-256 of the made-up SITE_KEY in .env.example.
   perform public.set_site_key('3c11e048fc2e3aa28f55e98e7770419b35313a2bf8fe5c6f9fea8f6973feaec5');
 
+  -- The SHA-256 of ADMIN_EMAIL in .env.example.
+  perform public.set_site_admin('a5f52d14c3fc8186621560096e5d59e6244a40efd78c497223a37d64a98103e3');
+
   select
     array_agg(today + n order by n)
       filter (where extract(isodow from today + n) < 6),
@@ -162,15 +165,16 @@ begin
   ),
   collected as (
     insert into public.collection_sources (
-      name, is_enabled, enabled_at, last_success_at
+      name, is_enabled, has_permission, enabled_at, last_success_at
     )
-      select source, true, moment, moment
+      select source, true, true, moment, moment
       from checks
       cross join lateral (
         select now() - make_interval(days => days_ago) as moment
       ) as c
       on conflict (name) do update set
         is_enabled = true,
+        has_permission = true,
         enabled_at = excluded.enabled_at,
         last_success_at = excluded.last_success_at
   ),
