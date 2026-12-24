@@ -6,7 +6,7 @@ Scenario names refer to `specs/organiser-accounts/spec.md` (OA), `event-submissi
 
 ### Task 1.1: Let organisers read and delete what is theirs
 
-- [ ] 1.1 Let organisers read and delete what is theirs (decisions 1, 2, 4, 6, 7, 8). Local settings first: codes of 8 digits for 15 minutes, confirmed addresses as online, the local mailbox, the Bulgarian templates in `supabase/templates/`; the helper for test users adapts, and one test signs in with the code from the mailbox. Failing tests in `tests/db/organiser-accounts.test.ts`: OA "States", "Capitals", "Another organiser", "Visitor", "Foreign address with a password", "Deleting", "Someone else", "Long unused", "Never confirmed"; ES "Organiser with an account". Then the migration and types. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Let organisers read and delete what is theirs`
+- [x] 1.1 Let organisers read and delete what is theirs (decisions 1, 2, 4, 6, 7, 8). Local settings first: codes of 8 digits for 15 minutes, confirmed addresses as online, the local mailbox, the Bulgarian templates in `supabase/templates/`; the helper for test users adapts, and one test signs in with the code from the mailbox. Failing tests in `tests/db/organiser-accounts.test.ts`: OA "States", "Capitals", "Another organiser", "Visitor", "Foreign address with a password", "Deleting", "Someone else", "Long unused", "Never confirmed"; ES "Organiser with an account". Then the migration and types. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Let organisers read and delete what is theirs`
 
 ## 2. Site
 

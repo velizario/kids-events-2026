@@ -24,13 +24,22 @@ export function temporaryUser() {
   const email = `db-test-${randomUUID()}@example.test`;
   return {
     async signIn() {
-      const client = visitorClient();
-      const { data, error } = await client.auth.signUp({
+      const password = randomUUID();
+      const job = await jobClient();
+      const made = await job.auth.admin.createUser({
         email,
-        password: randomUUID(),
+        password,
+        email_confirm: true,
+      });
+      const client = visitorClient();
+      const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password,
       });
       if (error || data.session?.user.role !== "authenticated") {
-        throw new Error(`Couldn't sign in a test user: ${error?.message}`);
+        throw new Error(
+          `Couldn't sign in a test user: ${made.error?.message ?? error?.message}`,
+        );
       }
       return client;
     },
@@ -38,6 +47,26 @@ export function temporaryUser() {
       await runSql(`delete from auth.users where email = '${email}'`);
     },
   };
+}
+
+/** Signs in as an organiser does: with a code, here without its email. */
+export async function signInWithCode(email: string) {
+  const job = await jobClient();
+  const { data, error } = await job.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+  });
+  if (error) throw new Error(`Couldn't get a code: ${error.message}`);
+  const client = visitorClient();
+  const verified = await client.auth.verifyOtp({
+    email,
+    token: data.properties.email_otp,
+    type: "email",
+  });
+  if (verified.error) {
+    throw new Error(`Couldn't sign in: ${verified.error.message}`);
+  }
+  return client;
 }
 
 const cli = fileURLToPath(
