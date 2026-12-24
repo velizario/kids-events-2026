@@ -109,3 +109,5 @@ In development, a Vite plugin (`scripts/local-inbox.ts`, `apply: "serve"`) takes
 | Without email settings, the deployment publishes the word `off` for each of them. | Wrangler keeps secrets that aren't named, and whether Cloudflare accepts empty ones is unproven. | One line. |
 | `tests/deploy.test.ts` now expects three steps with secrets, not two. | The new workflow `Daily checks` needs the collection key. `proposal.md` didn't name this assertion. | None. |
 | After a changed `SITE_KEY` and a failed publishing, the old site can't send or decide until a deployment works. | The key's hash is stored before the site changes. | A short pause in approvals; events are still received. |
+| The page also tells when an approved event isn't public any more. | The administrator can hide an event by hand, and the page linked to a page that doesn't open. | One more field in a database function. |
+| Emails in the admin's Gmail are deleted by hand, following a monthly routine in `docs/deployment.md`. | The site has no access to the mailbox. | If the owner skips it, the privacy notice's 31 days aren't kept. |

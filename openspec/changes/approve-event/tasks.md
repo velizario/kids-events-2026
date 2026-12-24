@@ -40,17 +40,17 @@ Scenario names refer to `specs/event-approval/spec.md` (EA), and `event-submissi
 
 ### Task 4.1: Publish the email settings
 
-- [ ] 4.1 Publish the email settings (decision 6). Failing tests first, in `tests/deploy.test.ts`: SP "No email settings", "Some are missing", "All are there" and "Site's key was changed"; invalid values are refused without repeating them; the key's hash is stored after the migrations and before publishing, and a failure there stops the deployment; the log shows no value. Then change `scripts/` and `.github/workflows/deploy.yml`. In `docs/deployment.md`: setting up Resend and the four values, deciding by email, deciding in Supabase, replacing the key. Verify: `npm test -- tests/deploy.test.ts` passes. Commit: `NOKEY: Deploy the email settings`
+- [x] 4.1 Publish the email settings (decision 6). Failing tests first, in `tests/deploy.test.ts`: SP "No email settings", "Some are missing", "All are there" and "Site's key was changed"; invalid values are refused without repeating them; the key's hash is stored after the migrations and before publishing, and a failure there stops the deployment; the log shows no value. Then change `scripts/` and `.github/workflows/deploy.yml`. In `docs/deployment.md`: setting up Resend and the four values, deciding by email, deciding in Supabase, replacing the key. Verify: `npm test -- tests/deploy.test.ts` passes. Commit: `NOKEY: Deploy the email settings`
 
 ### Task 4.2: Check daily for stuck emails
 
-- [ ] 4.2 Check daily for stuck emails (decision 7). Failing tests first, in a new `tests/daily-checks.test.ts`: EA "Stuck email", "All sent", undecided events on a site that never sent an email, a database that can't be reached fails the check, and no key in the output. Then add `scripts/daily-checks.ts` and `.github/workflows/daily-checks.yml`. Update `docs/architecture.md` and `docs/deployment.md`. Verify: `npm test -- tests/daily-checks.test.ts` passes. Commit: `NOKEY: Tell the owner when emails are stuck`
+- [x] 4.2 Check daily for stuck emails (decision 7). Failing tests first, in a new `tests/daily-checks.test.ts`: EA "Stuck email", "All sent", undecided events on a site that never sent an email, a database that can't be reached fails the check, and no key in the output. Then add `scripts/daily-checks.ts` and `.github/workflows/daily-checks.yml`. Update `docs/architecture.md` and `docs/deployment.md`. Verify: `npm test -- tests/daily-checks.test.ts` passes. Commit: `NOKEY: Tell the owner when emails are stuck`
 
 ## 5. Final check
 
 ### Task 5.1: Check the whole change
 
-- [ ] 5.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database, at phone size: send an event, open the email in the local inbox, publish it, see it in the list and see the sender's email; then refuse another one with a reason. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 5.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database, at phone size: send an event, open the email in the local inbox, publish it, see it in the list and see the sender's email; then refuse another one with a reason. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 
