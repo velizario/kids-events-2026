@@ -258,6 +258,23 @@ test("a day heading has the year only when it isn't this year", async () => {
   );
 }, 30_000);
 
+test("Two days: an event has the same drawing on each of its cards", async () => {
+  const numbers = [1, 2, 3, 4, 5, 6];
+  database.answerWithRows([
+    ...numbers.map((number) => row(number, "2027-01-08")),
+    ...numbers.map((number) => row(number, "2027-01-09")),
+  ]);
+
+  const { html } = await open("/");
+
+  const drawings = parse(html)
+    .querySelectorAll("article img")
+    .map((drawing) => drawing.getAttribute("src"));
+  expect(drawings).toHaveLength(12);
+  expect(drawings.slice(6)).toEqual(drawings.slice(0, 6));
+  expect(new Set(drawings).size).toBe(3);
+});
+
 test("a weekend day differs from other days only in style", async () => {
   database.answerWithRows([row(1, "2027-01-08"), row(1, "2027-01-09")]);
 

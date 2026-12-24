@@ -25,7 +25,8 @@
     "allowImportingTsExtensions": true,
     "strict": true,
     "types": [
-      "node"
+      "node",
+      "vite/client"
     ],
     "lib": [
       "ES2022"

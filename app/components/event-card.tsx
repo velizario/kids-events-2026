@@ -18,7 +18,11 @@ export function EventCardView({
 }) {
   return (
     <article className="relative overflow-hidden rounded-2xl border border-line bg-white outline-action has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2">
-      <EventPicture category={card.category} size="h-28 text-6xl" />
+      <EventPicture
+        category={card.category}
+        eventId={card.eventId}
+        size="h-28"
+      />
       <div className="px-4 py-3 wrap-anywhere">
         <h3 className="text-lg font-bold">
           {/* It lies over the whole card, which also shows its focus. */}

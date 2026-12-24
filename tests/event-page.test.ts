@@ -219,6 +219,24 @@ test("a complete event shows everything a parent needs", async () => {
   expect(html).toContain('<time dateTime="2099-01-09T08:30:00Z">10:30</time>');
 }, 30_000);
 
+test("From the card to the page: the event keeps its drawing", async () => {
+  const drawingsOf = (html: string) =>
+    [...html.matchAll(/<img [^>]*src="([^"]*\.svg)"/g)].map(([, src]) => src);
+  // Together they have all the drawings of the category.
+  const ids = [1, 2, 3, 4, 5, 6].map((number) => ID.replace(/1$/, `${number}`));
+  database.answerWithRows(
+    ids.map((event_id) => ({ ...complete, event_id, day: "2099-01-09" })),
+  );
+  const onCards = drawingsOf((await open("/")).html);
+  expect(new Set(onCards).size).toBe(3);
+
+  for (const [index, event_id] of ids.entries()) {
+    database.answerWithEvents([{ ...complete, event_id }]);
+    const { html } = await open(`/events/${event_id}`);
+    expect(drawingsOf(html), event_id).toEqual([onCards[index]]);
+  }
+}, 30_000);
+
 test("line breaks in the description are kept", async () => {
   const { html } = await openEvent();
 

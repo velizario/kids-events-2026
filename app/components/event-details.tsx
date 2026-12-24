@@ -22,6 +22,7 @@ export function EventDetailsView({
   report,
   onOpenOrganiser,
   isPreview = false,
+  drawingOf,
 }: {
   /** A preview has no ID yet. */
   event: EventPreview & Partial<Pick<EventDetails, "eventId">>;
@@ -37,6 +38,8 @@ export function EventDetailsView({
   onOpenOrganiser?: () => void;
   /** Shown before it is sent: its links don't replace the page. */
   isPreview?: boolean;
+  /** The ID of the public event, for its drawing, if `event` leaves it out. */
+  drawingOf?: string;
 }) {
   return (
     <article className="wrap-anywhere">
@@ -46,7 +49,11 @@ export function EventDetailsView({
           <p className="mt-1">{texts.cancelledDetails}</p>
         </div>
       )}
-      <EventPicture category={event.category} size="h-40 text-7xl" />
+      <EventPicture
+        category={event.category}
+        eventId={event.eventId ?? drawingOf}
+        size="h-40"
+      />
       <div className="px-4 py-4">
         <h1
           ref={titleRef}

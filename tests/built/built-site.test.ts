@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { request } from "node:http";
 import { parse } from "node-html-parser";
 import { preview, type PreviewServer } from "vite";
@@ -150,6 +150,33 @@ test("the font of the headings is asked for early, and only once", async () => {
   // Another address, or no `crossorigin`, would load the same font twice.
   expect(await addressesInStyles()).toContain(early[0].getAttribute("href"));
   expect(early[0].hasAttribute("crossorigin")).toBe(true);
+});
+
+test("the drawings are files of the site that can be kept for a year", async () => {
+  const drawings: string[] = [];
+  for (const path of ["/", `/events/${EVENT_ID}`]) {
+    const { body } = await get(path);
+    expect(body).not.toContain("data:image");
+    const pictures = parse(body).querySelectorAll("main img");
+    expect(pictures).toHaveLength(1);
+    drawings.push(pictures[0].getAttribute("src")!);
+  }
+  expect(drawings[0]).toMatch(/^\/assets\/theatre-[^/]+\.svg$/);
+  expect(drawings[1]).toBe(drawings[0]);
+
+  const { status, headers } = await get(drawings[0]);
+  expect(status).toBe(200);
+  expect(headers.get("content-type")).toContain("image/svg+xml");
+  expect(headers.get("cache-control")).toBe(
+    "public, max-age=31536000, immutable",
+  );
+
+  const files = readdirSync("build/client/assets");
+  expect(files.filter((file) => file.endsWith(".svg"))).toHaveLength(21);
+  for (const file of files.filter((name) => /\.(?:js|css)$/.test(name))) {
+    const code = readFileSync(`build/client/assets/${file}`, "utf8");
+    expect(code, file).not.toContain("data:image/svg");
+  }
 });
 
 test.each(["/", `/events/${EVENT_ID}`])(

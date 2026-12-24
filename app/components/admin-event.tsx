@@ -46,6 +46,7 @@ export function AdminEventView({
             event={{ ...found.event, eventId: undefined }}
             asOf={asOf}
             isPreview
+            drawingOf={found.event.eventId}
           />
           <div className="px-4">
             <Steps found={found} waiting={waiting} />

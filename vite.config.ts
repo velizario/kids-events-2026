@@ -23,6 +23,11 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     reactRouter(),
   ],
+  build: {
+    // Every answer with a list would repeat drawings that are written into it.
+    assetsInlineLimit: (file) =>
+      file.replaceAll("\\", "/").includes("/app/drawings/") ? false : undefined,
+  },
   resolve: {
     tsconfigPaths: true,
   },

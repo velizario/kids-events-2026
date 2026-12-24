@@ -123,6 +123,7 @@ export function clientAction({
 }
 
 export default function ChangeEvent({
+  params,
   loaderData,
   actionData,
 }: Route.ComponentProps) {
@@ -136,6 +137,7 @@ export default function ChangeEvent({
       {step?.name === "preview" ? (
         <SubmissionPreview
           {...step}
+          eventId={params.eventId}
           historyState={historyState}
           waiting={waiting}
           onChangeDetails={returnToForm}

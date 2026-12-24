@@ -363,7 +363,7 @@ async function openList(
 }
 
 for (const [part, find] of [
-  ["picture", (card: Locator) => card.getByText("🎭")],
+  ["picture", (card: Locator) => card.locator("img")],
   ["title", (card: Locator) => card.getByRole("heading")],
   ["details", (card: Locator) => card.getByRole("paragraph")],
 ] as const) {
@@ -394,6 +394,38 @@ test("cards of one event on two days open the same page", async ({
     await expect(pageTitle(page)).toHaveText(friday.title);
     await expect(page).toHaveURL(`/events/${friday.event_id}`);
   }
+});
+
+test("Drawing can't be loaded: the card keeps its size and its details", async ({
+  app,
+  page,
+}) => {
+  const rows = cardRows(3);
+  app.database.answerWithRows(rows);
+  const first = cards(page).first();
+  /** Whether the drawing has arrived, once that is known. */
+  const arrived = () =>
+    first
+      .locator("img")
+      .evaluate((img: { complete: boolean; naturalWidth: number }) =>
+        img.complete ? img.naturalWidth > 0 : null,
+      );
+
+  await page.goto("/");
+  await expect.poll(arrived).toBe(true);
+  const size = await first.boundingBox();
+
+  await page.route("**/*.svg", (route) => route.abort());
+  await page.reload();
+  await expect.poll(arrived).toBe(false);
+
+  expect(await first.boundingBox()).toEqual(size);
+  await expect(first.getByRole("heading")).toHaveText(rows[0].title);
+  await expect(first.getByRole("heading")).toBeVisible();
+  await expect(first.getByRole("paragraph")).toHaveText(
+    "11:00 · 3–7 г. · Център · 8 €",
+  );
+  await expect(first.getByRole("paragraph")).toBeVisible();
 });
 
 test("a screen reader goes on from the title of the opened event", async ({
