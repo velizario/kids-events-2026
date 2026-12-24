@@ -7,6 +7,7 @@ import {
   formatLastCheck,
   formatOrganiser,
   formatPrice,
+  formatUncheckedWarning,
   texts,
 } from "../texts/bg";
 import { EventDates } from "./event-dates";
@@ -46,6 +47,11 @@ export function EventDetailsView({
           {formatAges(event.ageMin, event.ageMax)}
         </p>
 
+        {event.uncheckedSince && event.performances.length > 0 && (
+          <p className="mt-4 rounded-2xl border-2 border-action bg-white p-4 font-bold">
+            {formatUncheckedWarning(event.uncheckedSince, asOf)}
+          </p>
+        )}
         <div className="mt-4 divide-y divide-line rounded-2xl border border-line bg-white px-4">
           <section className="py-3">
             <h2 className="sr-only">{texts.datesHeading}</h2>

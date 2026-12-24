@@ -6,7 +6,10 @@ import { jobClient, runSql, visitorClient } from "./database";
 // The whole path of a collection, from the saved pages to what a visitor gets.
 // Its own source, so that events of the real one stay as they are.
 const SOURCE = "test-collect";
-const removeTestEvents = `delete from public.events where source = '${SOURCE}'`;
+const removeTestEvents = [
+  `delete from public.events where source = '${SOURCE}'`,
+  `delete from public.collection_sources where name = '${SOURCE}'`,
+];
 
 // The calendar repeats after 56 years. So the pages keep their weekdays, and
 // their performances are upcoming for the database whenever the test runs.
@@ -17,8 +20,8 @@ const moveYears = (text: string, by: number) =>
 /** After the first performance on the pages, and before all the others. */
 const NOW = new Date("2082-12-10T03:17:00Z");
 
-beforeAll(() => runSql(removeTestEvents));
-afterAll(() => runSql(removeTestEvents));
+beforeAll(() => runSql(...removeTestEvents));
+afterAll(() => runSql(...removeTestEvents));
 
 async function collectSavedPages() {
   const store = storeIn(await jobClient());
@@ -35,6 +38,10 @@ async function collectSavedPages() {
     now: () => NOW,
     print: (line) => log.push(JSON.parse(line)),
   });
+  // The database notes its own time, and the list leaves out what was checked
+  // years before the moment it is asked for.
+  await runSql(`update public.events set checked_at = '${NOW.toISOString()}'
+    where source = '${SOURCE}'`);
   return { exitCode, stored: log.at(-1)?.stored };
 }
 

@@ -75,7 +75,9 @@ begin
       (21, 'Клуб на младите звездобройци', 'other', 'Люлин',
         8, 12, 7, 10, '{19:00}', 60, '{20}', '{4}', true),
       (22, 'Непубликувана репетиция на куклите', 'theatre', 'Оборище',
-        4, 8, 8, 8, '{12:00}', 60, '{1}', '{1}', false)
+        4, 8, 8, 8, '{12:00}', 60, '{1}', '{1}', false),
+      (23, 'Лисицата, която забрави часа', 'theatre', 'Оборище',
+        4, 9, 9, 9, '{11:00}', 50, '{5}', '{3}', true)
   ),
   -- Where and by whom, all invented. A sample left out here has none of it.
   details (
@@ -140,21 +142,39 @@ begin
         'Куклен театър „Шареният таралеж“', 'ул. „Примерна“ 1',
         'Трупа „Бодливите приятели“', 'https://example.org/repetitsia')
   ),
+  -- As if collected from made-up sources: one works, one is quiet, so its event
+  -- is marked, and one was quiet for so long that its event left the list.
+  checks (number, source, days_ago) as (
+    values
+      (1, 'sample-source', 0),
+      (2, 'sample-quiet-source', 4),
+      (23, 'sample-lost-source', 11)
+  ),
+  collected as (
+    insert into public.collection_sources (name, last_success_at)
+      select source, now() - make_interval(days => days_ago) from checks
+      on conflict (name) do update set last_success_at = excluded.last_success_at
+  ),
   identified as (
     select
       ('5eed0000-0000-4000-8000-' || lpad(number::text, 12, '0'))::uuid as id,
       *
     from samples
     left join details using (number)
+    left join checks using (number)
   ),
   added as (
     insert into public.events (
       id, title, category, area, age_min, age_max, price_min, price_max,
-      description, venue, address, organiser, organiser_url, is_published
+      description, venue, address, organiser, organiser_url, is_published,
+      source, source_key, checked_at
     )
     select
       id, title, category, area, age_min, age_max, price_min, price_max,
-      description, venue, address, organiser, organiser_url, is_published
+      description, venue, address, organiser, organiser_url, is_published,
+      source,
+      case when source is not null then number::text end,
+      now() - make_interval(days => days_ago)
     from identified
   )
   insert into public.event_performances (event_id, starts_at, ends_at)

@@ -9,18 +9,20 @@ let lastSource = 0;
 const newSource = () => `test-store-${++lastSource}`;
 
 // Also removes leftovers of an interrupted run.
-const removeTestEvents = `delete from public.events
-  where source like 'test-store-%'`;
+const removeTestEvents = [
+  "delete from public.events where source like 'test-store-%'",
+  "delete from public.collection_sources where name like 'test-store-%'",
+];
 
 let job: SupabaseClient;
 
 beforeAll(async () => {
-  await runSql(removeTestEvents);
+  await runSql(...removeTestEvents);
   job = await jobClient();
 });
 
 afterAll(async () => {
-  await runSql(removeTestEvents);
+  await runSql(...removeTestEvents);
 });
 
 const show = {
@@ -453,6 +455,9 @@ describe("removing what the source removed", () => {
     const [{ id }, { id: otherId }] = await storedEvents(source);
     const visitor = visitorClient();
     const idsInList = async () => {
+      // The list leaves out what was checked years before the asked moment.
+      await runSql(`update public.events set checked_at = '2099-01-10 00:00Z'
+        where source = '${source}'`);
       const cards = await visitor.rpc("upcoming_event_cards", {
         as_of: "2099-01-10T00:00:00Z",
         page_size: 100,

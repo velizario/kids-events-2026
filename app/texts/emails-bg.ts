@@ -1,6 +1,6 @@
 import { type Email, oneLine, toEmail } from "../domain/email";
 import type { EventPerformance } from "../domain/event-card";
-import { groupPerformancesByDay } from "../domain/event-details";
+import { groupPerformancesByDay, sofiaDay } from "../domain/event-details";
 import type { EventPreview } from "../domain/submission-preview";
 import {
   categoryNames,
@@ -48,6 +48,44 @@ export function refusedEmail(title: string, reason: string | null): Email {
     `Благодарим ви, че ни изпратихте „${oneLine(title)}“. За съжаление не можем да го публикуваме.`,
     ...(reason === null ? [] : [`Причина: ${reason}`]),
     ...ending,
+  ]);
+}
+
+/** `hidden`: its events have left the list. */
+export type SourceAlertKind = "quiet" | "hidden";
+
+/** Sources as the admin knows them; the others go by their name in the database. */
+const sourceNames: Record<string, string> = {
+  "sofia-puppet-theatre": "Столичен куклен театър",
+};
+
+/**
+ * Tells the admin that a source was last collected at `lastSuccess`, and that
+ * its events are getting old or have left the list.
+ */
+export function aboutSource(
+  kind: SourceAlertKind,
+  source: string,
+  lastSuccess: string,
+): Email {
+  const name = sourceNames[source] ?? source;
+  const since = `${formatDay(sofiaDay(lastSuccess), null)}, ${formatTime(lastSuccess)}`;
+  const [subject, effect] =
+    kind === "hidden"
+      ? [
+          `Събитията от ${name} вече не са в списъка`,
+          "Минаха повече от 10 дни, затова събитията от този източник вече не се показват в списъка. Страниците им остават, с предупреждение. Щом събирането проработи, те се връщат сами.",
+        ]
+      : [
+          `Събитията от ${name} не се обновяват`,
+          "След 3 дни без проверка събитията от този източник получават предупреждение, а след 10 дни излизат от списъка.",
+        ];
+  return toEmail(subject, [
+    `Последното успешно събиране от ${name} беше: ${since}.`,
+    effect,
+    "Какво да направите: отворете хранилището в GitHub, после Actions > Collect events, и вижте последното изпълнение. Ако е с грешка, прочетете я. Ако няма скорошно изпълнение, пуснете го с Run workflow.",
+    "Стъпките са описани в „A source is quiet“ в docs/deployment.md.",
+    texts.siteName,
   ]);
 }
 

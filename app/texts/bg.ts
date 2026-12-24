@@ -401,6 +401,18 @@ export function formatLastCheck(day: string, now: string): string {
   return `Последна проверка: ${formatDate(day, now)}`;
 }
 
+/** For a card. A year isn't needed: it was at most some days ago. */
+export function formatUnchecked(day: string): string {
+  return `Не е проверявано от ${formatDate(day, day)}`;
+}
+
+/** For the event's own page. `day` and `now` as for `formatDay`. */
+export function formatUncheckedWarning(day: string, now: string): string {
+  // With a year, the date already ends with a full stop.
+  const date = formatDate(day, now).replace(/\.?$/, ".");
+  return `Не сме проверявали това събитие от ${date} Може да е променено или отменено. Попитайте организатора, преди да тръгнете.`;
+}
+
 export function formatAdded(count: number): string {
   return count === 1
     ? "Добавено е 1 събитие."

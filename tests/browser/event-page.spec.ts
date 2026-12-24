@@ -262,6 +262,7 @@ for (const width of [320, 390]) {
         venue: long,
         address: long,
         organiser: long,
+        unchecked_since: "2026-12-19T03:17:00Z",
       });
       const contentWidth = () =>
         page.evaluate("document.documentElement.scrollWidth");

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import type { EventCard } from "../domain/event-card";
 import { FROM_LIST, opensHere } from "../lib/opened-from-list";
-import { formatAges, formatPrice, texts } from "../texts/bg";
+import { formatAges, formatPrice, formatUnchecked, texts } from "../texts/bg";
 import { EventPicture } from "./event-picture";
 import { EventTimes } from "./event-times";
 
@@ -47,6 +47,9 @@ export function EventCardView({
             {formatPrice(card.priceMin, card.priceMax)}
           </span>
         </p>
+        {card.uncheckedSince && (
+          <p className="mt-1 font-bold">{formatUnchecked(card.uncheckedSince)}</p>
+        )}
       </div>
     </article>
   );

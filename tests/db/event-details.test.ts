@@ -21,6 +21,7 @@ type Details = {
   performances: Performance[];
   last_performance: Performance | null;
   checked_at: string | null;
+  unchecked_since: string | null;
 };
 
 // Fixed IDs, so that leftovers of an interrupted run are removed too.
@@ -150,6 +151,7 @@ describe.each([
         performances: [performance],
         last_performance: performance,
         checked_at: null,
+        unchecked_since: null,
       },
     ]);
   });

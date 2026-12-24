@@ -5,6 +5,7 @@ import {
   type EventCategory,
   type EventPerformance,
 } from "../domain/event-card";
+import { sofiaDay } from "../domain/event-details";
 import {
   AREA_NAMES,
   type EventFilters,
@@ -31,6 +32,8 @@ export type FactsRow = Pick<GeneratedRow, "event_id" | "title"> & {
   price_min: number | null;
   price_max: number | null;
   performances: PerformanceRow[];
+  /** The last check at the source, if that is too long ago. */
+  unchecked_since: string | null;
 };
 
 type CardRow = FactsRow & Pick<GeneratedRow, "day" | "is_match">;
@@ -126,6 +129,9 @@ export function toFacts(row: FactsRow): Omit<EventCard, "day" | "unsure"> {
     priceMin: row.price_min,
     priceMax: row.price_max,
     performances: row.performances.map(toPerformance),
+    ...(row.unchecked_since && {
+      uncheckedSince: sofiaDay(row.unchecked_since),
+    }),
   };
 }
 

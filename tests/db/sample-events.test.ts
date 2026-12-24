@@ -20,6 +20,7 @@ type Facts = {
     organiser: string | null;
     organiser_url: string | null;
     is_published: boolean;
+    checked_days_ago: number | null;
   }[];
   performances: {
     event_id: string;
@@ -29,7 +30,12 @@ type Facts = {
     sofia_time: string;
   }[];
   // As a visitor gets them.
-  cards: { event_id: string; day: string; performances: unknown[] }[];
+  cards: {
+    event_id: string;
+    day: string;
+    performances: unknown[];
+    unchecked_since: string | null;
+  }[];
   counts_after_one_run: [events: number, performances: number];
   ids_after_one_run: string[];
   others_before: string;
@@ -105,7 +111,8 @@ async function runSeedAndUndo(): Promise<Facts> {
     reset role;
 
     facts := jsonb_build_object(
-      'events', (select coalesce(jsonb_agg(to_jsonb(e)), '[]')
+      'events', (select coalesce(jsonb_agg(to_jsonb(e) || jsonb_build_object(
+          'checked_days_ago', extract(day from now() - e.checked_at))), '[]')
         from public.events e where e.${sample}),
       'performances', (select coalesce(jsonb_agg(jsonb_build_object(
           'event_id', p.event_id,
@@ -178,6 +185,23 @@ describe("sample events", () => {
     const id = hidden[0]!.id;
     expect(facts.performances.map((p) => p.event_id)).toContain(id);
     expect(facts.cards.map((card) => card.event_id)).not.toContain(id);
+  });
+
+  test("include a marked event, and one that left the list for its last check", () => {
+    const old = (days: number) =>
+      published().filter(({ checked_days_ago: ago }) => ago === days);
+    const cards = (days: number) =>
+      facts.cards.filter((card) => card.event_id === old(days)[0]?.id);
+
+    expect(old(0)).toHaveLength(1);
+    expect(old(4)).toHaveLength(1);
+    expect(old(11)).toHaveLength(1);
+    expect(cards(0)[0]).toMatchObject({ unchecked_since: null });
+    expect(cards(4)[0]).toMatchObject({
+      unchecked_since: expect.any(String),
+    });
+    expect(cards(11)).toEqual([]);
+    expect(facts.performances.map((p) => p.event_id)).toContain(old(11)[0]!.id);
   });
 
   test("include several performances on a day and several days of an event", () => {

@@ -1,6 +1,6 @@
 import { createRequestHandler } from "react-router";
 
-import { sendDueEmails } from "../app/lib/send-emails.server";
+import { sendAllDueEmails } from "../app/lib/send-emails.server";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
@@ -38,8 +38,8 @@ export default {
     });
   },
 
-  /** Sends the emails that couldn't be sent at once. */
+  /** Sends the emails that couldn't be sent at once, and those to the admin. */
   async scheduled() {
-    await sendDueEmails();
+    await sendAllDueEmails();
   },
 } satisfies ExportedHandler<Env>;

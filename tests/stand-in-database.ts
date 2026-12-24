@@ -20,6 +20,8 @@ export type CardRow = {
   performances: { starts_at: string; ends_at: string | null }[];
   /** Only a test about filters needs to say it. */
   is_match?: boolean;
+  /** Only a test about old checks needs to say it. */
+  unchecked_since?: string | null;
 };
 
 /** A row as the database function `event_details` returns it. */
@@ -53,14 +55,57 @@ type DueEmail = { id: string; event_id: string } & (
     }
 );
 
-type StoredEmail = {
-  due: DueEmail;
+/** What `take_due_alerts` gives, but for the attempt. */
+type DueAlert = {
+  id: string;
+  kind: "quiet" | "hidden";
+  source: string;
+  last_success_at: string;
+};
+
+type Stored<Due> = {
+  due: Due;
   /** Whether the pause before the next try is over. */
   isDue: boolean;
   attempts: number;
   isSent: boolean;
   problem: string | null;
 };
+type StoredEmail = Stored<DueEmail>;
+type StoredAlert = Stored<DueAlert>;
+
+/** Something to send, before the first try. */
+const unsent = <Due>(due: Due): Stored<Due> => ({
+  due,
+  isDue: true,
+  attempts: 0,
+  isSent: false,
+  problem: null,
+});
+
+/** Gives what is due, at most 10. A test ends the pauses between tries. */
+function takeDue<Due>(stored: Stored<Due>[]) {
+  return stored
+    .filter((one) => one.isDue && !one.isSent)
+    .slice(0, 10)
+    .map((one) => {
+      one.isDue = false;
+      one.attempts += 1;
+      return { ...one.due, attempt: one.attempts };
+    });
+}
+
+function recordResult<Due extends { id: string }>(
+  stored: Stored<Due>[],
+  { id, was_sent, problem }: Record<string, unknown>,
+) {
+  const one = stored.find(({ due }) => due.id === id);
+  // A run can go on after the test that started it.
+  if (!one) return null;
+  one.isSent = one.isSent || was_sent === true;
+  one.problem = one.isSent ? null : String(problem);
+  return null;
+}
 
 type Call = { path: string; body: Record<string, unknown> };
 
@@ -76,14 +121,9 @@ export async function startStandInDatabase() {
   const reviews: ReviewRow[] = [];
   const emails: StoredEmail[] = [];
   const addEmail = (due: DueEmail) => {
-    emails.push({
-      due,
-      isDue: true,
-      attempts: 0,
-      isSent: false,
-      problem: null,
-    });
+    emails.push(unsent(due));
   };
+  const alerts: StoredAlert[] = [];
 
   /** What each database function returns for what it was asked. */
   const functions: Partial<
@@ -142,24 +182,13 @@ export async function startStandInDatabase() {
       });
       return "decided";
     },
-    // A test ends the pauses between tries.
-    take_due_emails: () =>
-      emails
-        .filter((email) => email.isDue && !email.isSent)
-        .slice(0, 10)
-        .map((email) => {
-          email.isDue = false;
-          email.attempts += 1;
-          return { ...email.due, attempt: email.attempts };
-        }),
-    record_email_result: ({ email_id, was_sent, problem }) => {
-      const email = emails.find(({ due }) => due.id === email_id);
-      // A run can go on after the test that started it.
-      if (!email) return null;
-      email.isSent = email.isSent || was_sent === true;
-      email.problem = email.isSent ? null : String(problem);
-      return null;
-    },
+    take_due_emails: () => takeDue(emails),
+    record_email_result: ({ email_id, ...result }) =>
+      recordResult(emails, { id: email_id, ...result }),
+    quiet_sources: () => [],
+    take_due_alerts: () => takeDue(alerts),
+    record_alert_result: ({ alert_id, ...result }) =>
+      recordResult(alerts, { id: alert_id, ...result }),
   };
   const answerByFunction: RequestListener = (_request, response) => {
     const { path, body } = calls.at(-1)!;
@@ -201,9 +230,14 @@ export async function startStandInDatabase() {
     /** The emails that are due or sent. Sending an event adds one. */
     emails,
     addEmail,
+    /** The emails about quiet sources that are due or sent. */
+    alerts,
+    addAlert(due: DueAlert) {
+      alerts.push(unsent(due));
+    },
     /** Ends the pause before the next try of every email. */
     endPauses() {
-      for (const email of emails) email.isDue = true;
+      for (const one of [...emails, ...alerts]) one.isDue = true;
     },
     /** Sets the cards of the event list. */
     answerWithRows(rows: CardRow[]) {

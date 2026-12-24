@@ -32,6 +32,11 @@ export type EventCard = {
   priceMax: number | null;
   performances: EventPerformance[];
   /**
+   * The Sofia date of the last check at the source, as YYYY-MM-DD. Set only when
+   * that is so long ago that the event may have changed.
+   */
+  uncheckedSince?: string;
+  /**
    * Set when a parent filtered by a detail that this event doesn't state, so it
    * may not match.
    */

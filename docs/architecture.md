@@ -97,7 +97,7 @@ official sources ──► collection job (GitHub, daily) ┤
 6. Each line of the log is JSON with the run's ID. A failed run is red on GitHub, which emails the owner.
 
 ### Flow 11: send emails about sent events
-1. The database keeps the emails that are due (`event_emails`, see "Data"). `sendDueEmails()` in `app/lib/send-emails.server.ts` sends them. It runs right after an event was received or decided on, in `waitUntil()`, so nobody waits for it, and every 10 minutes from `scheduled` in `workers/app.ts` (`triggers` in `wrangler.jsonc`).
+1. The database keeps the emails that are due (`event_emails`, see "Data"). `app/lib/send-emails.server.ts` sends them: right after an event was received or decided on, in `waitUntil()`, so nobody waits for it, and every 10 minutes from `scheduled` in `workers/app.ts` (`triggers` in `wrangler.jsonc`). Only the scheduled run also sends the admin the emails about quiet sources (`source_alerts`).
 2. `emailSettings()` in `app/lib/email-settings.server.ts` gives all settings or none: `SITE_KEY`, `SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`, and `EMAIL_API_URL`, which is Resend's address unless set. Without them nothing is sent and the emails stay in the database. If only some are set, or one is wrong, each run names them in the log (`email_settings_wrong`); pages don't, because anyone could fill the log.
 3. A run takes at most 10 emails and sends one after another with `fetch`, for at most 10 seconds each. `app/texts/emails-bg.ts` writes them as text and as HTML, in which everything people typed stays text. The email to the admin has a link made by `app/lib/review-link.server.ts`, which opens the page of flow 12. The emails to a sender name the contact address of the privacy notice for replies, never the admin's.
 4. The email's ID is its `Idempotency-Key`, so Resend drops a repeat within 24 hours. It refuses one whose content changed, so the texts don't depend on the current time.
@@ -113,11 +113,12 @@ official sources ──► collection job (GitHub, daily) ┤
 6. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The site never logs the code of the link, and Cloudflare's logs leave out what comes after `?` in the address. They can hold request headers, so every answer of this address, also for scripts, has `Referrer-Policy: strict-origin`: the page's requests name only the site's origin as `Referer`. Not `no-referrer`, because the forms would then send `Origin: null` and be refused. `strict-origin` would name the origin to other sites too, so the page's links to them have `noreferrer`.
 7. All of it works without scripts. With them, a request that gets no answer keeps the page and the reason, with a notice.
 
-### Flow 13: tell the owner when emails are stuck
+### Flow 13: tell the owner what the site can't
 1. `.github/workflows/daily-checks.yml` runs `scripts/daily-checks.ts` every day, or by hand. It is apart from the collection, so stopping that doesn't stop it, and apart from the site, whose own emails may be what fails.
-2. The script runs every check in its list, also after one that fails. So far there is one, which calls `waiting_too_long()` with the collection job's key.
-3. That check fails if an email has waited for more than 6 hours. If the database has no key of the site, it looks only at events that have waited that long for a decision: this is the owner's reminder on a site without email settings, and nobody expects its emails. A deployment stores or deletes the key together with the settings. A database that can't be asked is a failure too.
-4. The log is like that of flow 10. It has numbers and what to do, and never whom an email is for. A failed run is red on GitHub, which emails the owner.
+2. The script runs every check in its list, also after one that fails. It asks the database with the collection job's key.
+3. The check of the emails calls `waiting_too_long()`. It fails if an email has waited for more than 6 hours. If the database has no key of the site, it looks only at events that have waited that long for a decision: this is the owner's reminder on a site without email settings, and nobody expects its emails. A deployment stores or deletes the key together with the settings.
+4. The check of the sources calls `quiet_sources()` and fails if there is any. The site's own emails say the same, but only with email settings, and once.
+5. A database that can't be asked is a failure too. The log is like that of flow 10. It has numbers, sources and what to do, and never whom an email is for. A failed run is red on GitHub, which emails the owner.
 
 ## Components
 
@@ -170,7 +171,7 @@ official sources ──► collection job (GitHub, daily) ┤
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()` and `waiting_too_long()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: when each source was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `quiet_sources()`, `take_due_alerts()` and `record_alert_result()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -178,11 +179,14 @@ Visitors and signed-in users can only read, and only published events and their 
 
 A collected event also has its `source`, its identity there (`source_key`) and the time of the last check (`checked_at`): all three or none. For the puppet theatre the identity is the show's number and the hall, for example `8103/gurko`, because an event has one place. A show in two halls is two events.
 
+A collected event that wasn't checked for more than 3 days is marked: `upcoming_event_cards()` and `event_details()` return the last check as `unchecked_since`, by the function of that name. After more than 10 days `upcoming_event_cards()` leaves it out, while its page stays. Both are decided while reading, so they need no job. Events without a source are never marked.
+
 `store_collection(collected_source, from_day, until_day, collected_events, accept_fewer)` stores what a source has from one Sofia day until before another. Only the role of Supabase's secret keys may call it, and that role has no other right to the events.
 
 - It adds and updates events by source and identity, so their addresses stay. A new event is published; one that the administrator hid stays hidden.
 - Coming performances in the period that aren't in the input are removed. Past ones and other events are never touched.
 - An event without any performance left stays, because its address must keep working.
+- At its end it notes in `collection_sources` that the source was collected, also when nothing changed. A failure undoes everything, so it doesn't count.
 
 `submit_event(submission)` stores an event that a visitor sends, unpublished, with its performances and a row in `event_submissions`. Only visitors may call it: not signed-in users, and not the role of the secret keys. The site uses it through `sendSubmission()`.
 
@@ -210,6 +214,8 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - `record_email_result(site_key, email_id, was_sent, problem)` ends the tries, or keeps a short code for the problem. Anything that isn't such a code is stored as `unknown`. A sent email stays sent.
 - Both need the site's key, like the functions above.
 - `waiting_too_long()` says how many emails and how many undecided events have waited for more than 6 hours, and whether the site's key is stored. Only the role of Supabase's secret keys may call it.
+
+A source is quiet when its last successful collection was more than 36 hours ago. `quiet_sources()` lists such sources, for the role of Supabase's secret keys only. `take_due_alerts(site_key)` plans and gives the site the emails about them: `quiet`, and `hidden` when 10 days have passed and the events left the list. Each is sent once for the same last collection, and dropped when the source is collected again. The pauses, the key and `record_alert_result()` are as for `event_emails`. No role of the public interface can reach the two tables. To end the reminders for a source that is no longer collected, the administrator deletes its row in `collection_sources`.
 
 `delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
 

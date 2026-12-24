@@ -579,7 +579,10 @@ for (const width of [320, 390]) {
     test("nothing scrolls sideways", async ({ app, page }) => {
       const [first, ...others] = cardRows(60);
       const title = "Непротивоконституционствувателствувайте".repeat(3);
-      app.database.answerWithRows([{ ...first, title }, ...others]);
+      app.database.answerWithRows([
+        { ...first, title, unchecked_since: "2026-12-19T03:17:00Z" },
+        ...others,
+      ]);
       const contentWidth = () =>
         page.evaluate("document.documentElement.scrollWidth");
       const reconnect = await loseConnection(page);

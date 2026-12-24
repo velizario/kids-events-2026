@@ -24,6 +24,7 @@ export type Check = {
 /** A new check is added here. All of them run, whatever the others find. */
 const CHECKS: Check[] = [
   { name: "emails about sent events", find: findStuckEmails },
+  { name: "sources that are quiet", find: findQuietSources },
 ];
 
 /** A gateway may answer with a whole page instead of a message. */
@@ -106,6 +107,39 @@ async function findStuckEmails(
   return [
     `Emails waiting for more than 6 hours: ${row.emails_waiting}. What to do: "Read a red daily check" in docs/deployment.md.`,
   ];
+}
+
+/**
+ * Finds the sources that nobody collected for more than 36 hours. The site also
+ * sends emails about them, but only if it has email settings and works.
+ */
+async function findQuietSources(
+  database: SupabaseClient,
+  timeoutMs: number,
+): Promise<string[]> {
+  const { data, error, status } = await database
+    .rpc("quiet_sources")
+    .abortSignal(AbortSignal.timeout(timeoutMs));
+  if (error) throw new Error(reasonOf(error, status));
+  if (!Array.isArray(data) || !data.every(isQuietSource)) {
+    throw new Error(`HTTP ${status}: no list of quiet sources`);
+  }
+
+  return data.map(({ source, last_success_at }) => {
+    const since = new Date(last_success_at).toISOString().slice(0, 16);
+    return `${source} was last collected at ${since}Z. What to do: "A source is quiet" in docs/deployment.md.`;
+  });
+}
+
+type QuietSource = { source: string; last_success_at: string };
+
+function isQuietSource(row: unknown): row is QuietSource {
+  const given = row as Partial<QuietSource> | null;
+  return (
+    typeof given?.source === "string" &&
+    typeof given.last_success_at === "string" &&
+    !Number.isNaN(Date.parse(given.last_success_at))
+  );
 }
 
 type Waiting = {
