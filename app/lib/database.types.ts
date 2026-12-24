@@ -197,6 +197,9 @@ isOneToOne: false
 "take_due_emails":
 { Args: { "site_key": string }; Returns: Json
                            },
+"title_key":
+{ Args: { "title": string }; Returns: string
+                           },
 "unchecked_since":
 { Args: { "as_of": string,"checked_at": string }; Returns: string
                            },

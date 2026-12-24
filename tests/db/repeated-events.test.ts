@@ -131,9 +131,12 @@ describe("the same event written differently", () => {
 describe("different events are both there", () => {
   test.each<[string, Partial<Given>]>([
     ["Another place", { venue: "Салон", address: "ул. „Гурко“ 14" }],
+    ["the same venue name at another address", { address: "ул. „Гурко“ 14" }],
     ["another number", { venue: "Салон", address: "бул. „Дондуков“ 31" }],
     ["another time", { starts: ["2094-01-10 11:30"] }],
     ["another title", { title: "Лешникотрошачката 2" }],
+    ["a title with one more word", { title: "Лешникотрошачката град София" }],
+    ["a title with a number", { title: "1001 Лешникотрошачката" }],
     ["place not known", { venue: null, address: null }],
     ["an address with nothing but the town", { venue: null, address: "София" }],
     ["the same source", { source: A }],

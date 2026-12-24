@@ -2,7 +2,20 @@
 -- list then shows one of them. That is decided while reading, so the other one
 -- appears by itself when the first is hidden or its source is switched off.
 
--- What two spellings of the same title, venue or address have in common: letters
+-- What two spellings of the same title have in common: letters and digits in
+-- lower case. Null if there are none.
+create function public.title_key(title text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select nullif(
+    regexp_replace(lower(title collate "bg-x-icu"), '[^[:alnum:]]+', '', 'g'), ''
+  )
+$$;
+
+-- The same for a venue or an address: letters
 -- and digits in lower case, without the words that some leave out and without a
 -- postal code of Sofia. Null if nothing is left, which is equal to nothing.
 create function public.match_key(written text)
@@ -22,12 +35,15 @@ as $$
     and word !~ '^1[0-9]{3}$'
 $$;
 
--- The function below runs with the caller's rights and needs it.
-revoke execute on function public.match_key(text) from public, service_role;
-grant execute on function public.match_key(text) to anon, authenticated;
+-- The function below runs with the caller's rights and needs them.
+revoke execute on function public.title_key(text), public.match_key(text)
+  from public, service_role;
+grant execute on function public.title_key(text), public.match_key(text)
+  to anon, authenticated;
 
 -- As before, and a performance is left out if a preferred event of another
--- origin has it too: the same title and start, and the same venue or address.
+-- origin has it too: the same title, start and address. Only if one of them has
+-- no address is the venue compared: many places have a "big hall".
 -- The access rules apply to that one as well, so one that isn't public hides
 -- nothing. The rights stay as they are.
 create or replace function public.upcoming_event_cards(
@@ -151,10 +167,10 @@ as $$
           other.checked_at is null
           or other.checked_at >= as_of - interval '10 days'
         )
-        and public.match_key(other.title) = public.match_key(e.title)
-        and (
+        and public.title_key(other.title) = public.title_key(e.title)
+        and coalesce(
+          public.match_key(other.address) = public.match_key(e.address),
           public.match_key(other.venue) = public.match_key(e.venue)
-          or public.match_key(other.address) = public.match_key(e.address)
         )
     )
     and (

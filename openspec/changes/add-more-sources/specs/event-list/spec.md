@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: The same event is listed once
-When two events from different origins have the same title, start at the same moment and are at the same venue or address, the list SHALL show that performance once. An origin is a source, or the form. Capitals, punctuation and spaces SHALL NOT make a difference. A collected event SHALL be preferred to a sent one, and otherwise the one that came first. When it isn't certain that two events are the same, both SHALL be shown.
+When two events from different origins have the same title, start at the same moment and are at the same address, the list SHALL show that performance once. An origin is a source, or the form. Capitals, punctuation and spaces SHALL NOT make a difference. If an address isn't stated, the same venue counts instead. A collected event SHALL be preferred to a sent one, and otherwise the one that came first. When it isn't certain that two events are the same, both SHALL be shown.
 
 #### Scenario: Two sources
 - **GIVEN** two sources that both have „Лешникотрошачката“ on Sunday at 11:00 at the same address

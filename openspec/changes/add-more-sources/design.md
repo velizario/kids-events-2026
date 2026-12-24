@@ -45,7 +45,7 @@ A `Source` gets `readEvents({ read, months, startedAt, log })`, which returns ev
 - **Titles** stay as the source writes them, also in capitals: changing them would spoil names.
 
 ### 7. The same event is recognised while reading
-In `upcoming_event_cards()` a performance is left out if another visible, fresh event of another origin has the same start, title and place, and is preferred. Title, venue and address are compared by a small function that keeps only letters and digits, in lower case, and drops words such as "ул.", "бул." and "София" and the postal code. The same place means the same venue or the same address. Preferred: collected before sent, then the older record, then the smaller ID. This happens before filters, so a filter can't bring the repeat back.
+In `upcoming_event_cards()` a performance is left out if another visible, fresh event of another origin has the same start, title and place, and is preferred. Title, venue and address are compared by a small function that keeps only letters and digits, in lower case, and drops words such as "ул.", "бул." and "София" and the postal code. For titles only letters and digits count, without dropping words. The same place means the same address; only if one of them has no address, the same venue. Preferred: collected before sent, then the older record, then the smaller ID. This happens before filters, so a filter can't bring the repeat back.
 
 Considered: deciding while storing. A wrong result would then be stored, and a source that is switched off would leave a gap.
 
@@ -79,7 +79,8 @@ Publish the previous version of the site: it works with the changed database. To
 
 - **Permission is checked after the switch.** A source that is off ends green, also without permission, so the daily run isn't red for months. *If wrong:* nobody notices a missing permission until the source is switched on, and then nothing is read.
 - **The two theatres' texts aren't taken at all**, only counted out in their records. *If wrong:* their events have no description until the readers are extended.
-- **An age is taken only from a phrase about children with "над" or "от"**, and only if the page states one such age. *If wrong:* an age shows as not stated.
+- **An age is taken only from "за деца" with "над" or "от"**, never from a sentence about prices or performers, and only if the page states one such age. *If wrong:* an age shows as not stated.
 - **Theatre Sofia's months have no year.** The reader takes the collected month with that name, and a weekday that doesn't match is an error. *If wrong:* the collection fails loudly.
 - **Two spellings of a title count as the same only if letters and digits are the same.** *If wrong:* an event is listed twice.
 - **The readers were also run by hand on real pages that were fetched to learn their structure.** Those pages aren't in the repository. This found that Theatre Sofia's page has its main block twice, which the made-up sample now has too.
+- **Switching a source off while it is being stored has no test with two connections.** The row lock in `store_collection()` handles it. *If wrong:* one collection is stored for a source that is off, and nobody sees it.

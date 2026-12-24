@@ -96,15 +96,22 @@ export function twoDigits(value: number | string): string {
   return String(value).padStart(2, "0");
 }
 
+/** About money or performers, where an age says nothing about the audience. */
+const OTHER_AGES = /цен|билет|вход|плаща|такса|€|евро|лв|участва|играят/i;
+
 /**
- * The youngest age for children that a text states, such as 3 for "за деца над
- * 3 години". Null if it states none, or different ones.
+ * The youngest age for which a text says the show is, such as 3 for "за деца
+ * над 3 години". Null if it says none, or different ones.
  */
 export function youngestAge(text: string): number | null {
-  const stated = collapsed(text).matchAll(
-    /(?<!\p{L})деца(?:та)?\s*\(?\s*(?:на възраст\s+)?(?:над|от)\s+(\d{1,2})\s*(?:г\.|год\.|години|годишна възраст)/giu,
-  );
-  const ages = new Set([...stated].map(([, age]) => Number(age)));
+  const ages = new Set<number>();
+  for (const sentence of text.split(/[.!?\n]/)) {
+    if (OTHER_AGES.test(sentence)) continue;
+    const stated = collapsed(sentence).matchAll(
+      /(?<!\p{L})за (?:малки и големи )?деца(?:та)? ?\(?(?:на възраст )?(?:над|от) (\d{1,2}) ?(?:г|год|години|годишна възраст)(?!\p{L})/giu,
+    );
+    for (const [, age] of stated) ages.add(Number(age));
+  }
   return ages.size === 1 ? [...ages][0] : null;
 }
 
