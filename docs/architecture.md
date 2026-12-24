@@ -9,7 +9,8 @@ Describes what exists today. Planned parts are marked as planned; the choices be
                           ▲
 browser ──► kids-events (Cloudflare Worker) ──► Supabase (Postgres)
                                                     ▲
-official sources ──► collection job (GitHub, daily) ┘
+official sources ──► collection job (GitHub, daily) ┤
+                     daily checks (GitHub) ─────────┘
 ```
 
 ## Main flows
@@ -112,6 +113,12 @@ official sources ──► collection job (GitHub, daily) ┘
 6. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The code of the link isn't in any log, and the page's links to other sites tell them nothing.
 7. All of it works without scripts. With them, a request that gets no answer keeps the page and the reason, with a notice.
 
+### Flow 13: tell the owner when emails are stuck
+1. `.github/workflows/daily-checks.yml` runs `scripts/daily-checks.ts` every day, or by hand. It is apart from the collection, so stopping that doesn't stop it, and apart from the site, whose own emails may be what fails.
+2. The script runs every check in its list, also after one that fails. So far there is one, which calls `waiting_too_long()` with the collection job's key.
+3. That check fails if an email has waited for more than 6 hours. If no stored email was ever sent, it also fails for events that have waited that long for a decision: on a site without email settings this is the owner's reminder. A database that can't be asked is a failure too.
+4. The log is like that of flow 10. It has numbers and what to do, and never whom an email is for. A failed run is red on GitHub, which emails the owner.
+
 ## Components
 
 | Path | Responsibility |
@@ -150,10 +157,12 @@ official sources ──► collection job (GitHub, daily) ┘
 | `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |
 | `collector/collect.ts` | One collection: which months and shows, skipping, storing and the log; only the pipeline runs it |
 | `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records |
+| `collector/database-error.ts` | Puts into words why a call to the database failed, for the jobs on GitHub |
 | `collector/fetch-page.ts` | Gets a source's pages slowly and honestly |
 | `collector/puppet-theatre.ts` | Reads the puppet theatre's pages |
 | `scripts/deploy.ts` | Puts the database changes and the site online, step by step; only the pipeline runs it |
 | `scripts/deployment-settings.ts` | Checks the deployment's settings, and makes the configuration that is published |
+| `scripts/daily-checks.ts` | The daily checks for the owner; only the pipeline runs it |
 | `scripts/local-inbox.ts` | Takes and shows the site's emails at `/__inbox`; only in the development server |
 | `scripts/check-site.ts` | Finds what is wrong with a built or published site |
 
@@ -248,13 +257,13 @@ On every pull request:
 
 Before every deployment, `deploy.yml` runs `npm run verify` and all jobs of `project-checks.yml` again, on the code of `main`.
 
-All workflows have read-only access to the repository. The checks need no secrets. Only `deploy.yml` and `collect.yml` have any.
+All workflows have read-only access to the repository. The checks need no secrets. Only `deploy.yml`, `collect.yml` and `daily-checks.yml` have any.
 
 ## Deployment
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
 - Environments: local, and one trial site online, at a `workers.dev` address with a random part. Anyone who has the address can open it. The first merge with `deploy.yml` creates it
-- Config and secrets: `.env` locally. Online, the site has Cloudflare secrets, which each deployment sets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the email settings of flow 11, which are empty on a site without emails. The deployment's own six settings, its four optional ones for emails (`SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) and the collection job's `SUPABASE_COLLECTOR_KEY` are secrets of the GitHub repository
+- Config and secrets: `.env` locally. Online, the site has Cloudflare secrets, which each deployment sets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the email settings of flow 11, which are empty on a site without emails. The deployment's own six settings, its four optional ones for emails (`SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) and `SUPABASE_COLLECTOR_KEY` of the collection job and the daily checks are secrets of the GitHub repository
 - Setup and everyday tasks: `docs/deployment.md`
 
 `.github/workflows/deploy.yml` starts when `main` changes, or by hand for `main`. There is one run at a time, and a run in progress finishes. After the checks, the job `deploy` builds the site and runs `scripts/deploy.ts`, the only step that gets the secrets. It stops at the first failure:

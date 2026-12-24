@@ -154,7 +154,7 @@ Do this **before** you merge the change that adds the collection. ([API keys](ht
 3. Copy the key and save it in your password manager. It starts with `sb_secret_`.
 4. Put it into GitHub as in [step 6 of the setup](#6-put-the-six-values-into-github), with the name `SUPABASE_COLLECTOR_KEY`.
 
-In our events, this key can only store a collection. It could also manage login accounts, so keep it as safe as a password.
+In our events, this key can only store a collection and count what waits for too long, which the [daily check](#read-a-red-daily-check) does. It could also manage login accounts, so keep it as safe as a password.
 
 ### 2. Start the first collection
 
@@ -268,6 +268,8 @@ Write only the address, without a name and without `<` or `>`.
 
 If no email comes, open the list of emails at Resend. If the email isn't there, the site couldn't hand it over: compare the four values with the table above, then start a deployment again.
 
+From now on, a [daily check](#read-a-red-daily-check) looks whether emails are stuck. In the first stage it also turns red for emails to senders, because Resend doesn't deliver them yet.
+
 ### 5. Send from your own domain
 
 Do this before you tell people about the form. ([Add a domain](https://resend.com/docs/add-a-domain))
@@ -291,7 +293,7 @@ New events still wait in the database: [decide in Supabase](#decide-in-supabase)
 
 ## Events that people send
 
-Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. Otherwise nobody tells you, so look every few days.
+Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. Otherwise the [daily check](#read-a-red-daily-check) reminds you: it is red on every day on which an event has waited for more than 6 hours.
 
 ### Decide by email
 
@@ -376,6 +378,22 @@ If the site sends emails, the sender gets the result of this too.
    | `not_found` | Nobody sent an event with this ID: check the ID. |
 
 4. If you published it, open your address with `/events/` and the ID after it, and look at the page.
+5. If the site sends no emails, tell the sender the result yourself. Then remove the email that waits for them, as described next.
+
+### Remove an email that waits
+
+The database plans an email to the sender for each decision, also when the site can't send any. It waits there, the [daily check](#read-a-red-daily-check) stays red because of it, and it would still go out if you set up emails later. Do this when you have told the sender yourself, or when an email can't be delivered:
+
+1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` with the event's ID:
+
+   ```sql
+   delete from event_emails
+   where event_id = 'PASTE-THE-ID-HERE' and kind <> 'review' and sent_at is null
+   returning kind;
+   ```
+
+2. Select **Run**. If Supabase warns you that the query deletes something, check the ID once more, then confirm. The event and your decision stay.
+3. The result shows what was removed: `approved` or `refused`. No row means that no email to the sender was waiting.
 
 ### Publish an event that was refused by mistake
 
@@ -504,6 +522,50 @@ Secret values appear as `***`.
 | `the site can't reach its database` | The database is paused, the publishable key is wrong, or the Data API is off. |
 | Anything else | A problem in the code. If the site is unusable, [go back to the previous version](#go-back-to-the-previous-version). |
 
+### Read a red daily check
+
+Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, **Daily checks** on GitHub looks whether emails about sent events are stuck. It changes nothing. A red run means that you have something to do, and GitHub emails you, in the same way as for a [failed collection](#3-check-that-you-get-emails). It stays red every day until it is done.
+
+1. On GitHub, open **Actions**, then **Daily checks**, then the run with the red mark, and in it the failed step.
+2. Look for the line with `Failed:`. Its `problems` or `error` gives the reason.
+
+| The line says | What to do |
+|---|---|
+| `Emails waiting for more than 6 hours` | If the site sends emails, see the steps below. If it doesn't, these are the emails that it would have sent: [decide](#decide-in-supabase) on the events that wait, and [remove the emails](#remove-an-email-that-waits) to the senders you have told yourself. |
+| `Sent events waiting for your decision` | The site has sent no email yet, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
+| `Failed: checking the settings.` | It names the secret that is missing or wrong: `SUPABASE_PROJECT_REF` or `SUPABASE_COLLECTOR_KEY`. Correct it: [Replace a secret](#replace-a-secret). |
+| Something else, with `error` | The check couldn't ask the database. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the collection key was deleted. |
+
+If emails are stuck on a site that sends them:
+
+1. See which ones, and why. In Supabase, run this in the **SQL Editor**:
+
+   ```sql
+   select m.event_id, m.kind, m.attempts, m.last_problem, m.next_attempt_at, e.title
+   from event_emails m
+   join events e on e.id = m.event_id
+   where m.sent_at is null
+   order by m.created_at;
+   ```
+
+   `review` is an email to you, `approved` and `refused` are results for a sender.
+2. Look at `last_problem`:
+
+   | Problem | What it usually means |
+   |---|---|
+   | nothing, and `attempts` is 0 | The site doesn't try. Look whether all four secrets are on GitHub, then start a deployment by hand. |
+   | `status_401` | Resend refuses the key: [replace it](#replace-the-sites-key). |
+   | `status_403` | Resend has switched off the key, or may not send to this address, or from yours. In the first stage this is normal for senders. Otherwise look whether your domain is still verified at Resend. |
+   | `status_400` or `status_422` | Resend probably doesn't accept an address. Compare `EMAIL_FROM` and `ADMIN_EMAIL`. If they are right, the sender mistyped theirs: [remove the email](#remove-an-email-that-waits). |
+   | `status_429` | Too many emails for today. The site tries again by itself. |
+   | `no_answer`, or `status_` with 500 or more | Resend has a problem. The site tries again by itself. |
+   | `broken_answer` or `not_written` | A problem in the code. |
+
+3. The site tries again by itself, but after several failures only once a day. So the check can stay red for a day after you have corrected the reason.
+4. Don't let the events wait meanwhile: you can always [decide in Supabase](#decide-in-supabase).
+
+To start the check by hand, open **Actions > Daily checks > Run workflow**, as for a [deployment](#start-a-deployment-by-hand).
+
 ### Start again
 
 When you have corrected the reason, [start a deployment by hand](#start-a-deployment-by-hand). Repeating is safe: it changes nothing twice.
@@ -556,7 +618,7 @@ Going back doesn't undo database changes. If you undo a pull request that contai
 1. Open the list of secrets, as in [step 6 of the setup](#6-put-the-six-values-into-github).
 2. Beside the secret's name, look for the button to edit it. If you don't find one, delete the secret and add it again under the same name.
 3. Paste the new value and save.
-4. Start a deployment by hand. A new value is used only from the next deployment on. For `SUPABASE_COLLECTOR_KEY`, start a collection instead.
+4. Start a deployment by hand. A new value is used only from the next deployment on. For `SUPABASE_COLLECTOR_KEY`, start a collection instead; the daily checks use the new key by themselves.
 
 ### Replace an expired token
 

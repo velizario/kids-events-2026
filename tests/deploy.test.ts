@@ -1035,6 +1035,13 @@ const COLLECT_STEP = [
   "          COLLECT_ACCEPT_FEWER: ${{ inputs.accept_fewer || false }}",
 ];
 
+const DAILY_CHECKS_STEP = [
+  "      - run: node scripts/daily-checks.ts",
+  "        env:",
+  "          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}",
+  "          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}",
+];
+
 test("a deployment starts only on a push to main or by hand", () => {
   const lines = workflow("deploy.yml");
 
@@ -1193,7 +1200,30 @@ test("a collection runs only for main, with two secrets in its last step", () =>
   ]);
 });
 
-test("only two steps get secrets, and only the deployment deploys", () => {
+test("the daily checks start every day or by hand, only for main", () => {
+  const lines = workflow("daily-checks.yml");
+
+  expect(keysAt(lines, 0)).toEqual(["name", "on", "permissions", "jobs"]);
+  // The owner's guide uses this name.
+  expect(lines[0]).toBe("name: Daily checks");
+  expect(under(lines, "on")).toEqual([
+    "  schedule:",
+    '    - cron: "43 7 * * *"',
+    "  workflow_dispatch:",
+  ]);
+  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+  expect(keysAt(under(lines, "jobs"), 2)).toEqual(["check"]);
+  expect(job("daily-checks.yml", "check")).toEqual([
+    ONLY_MAIN,
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 10",
+    "    steps:",
+    ...INSTALL,
+    ...DAILY_CHECKS_STEP,
+  ]);
+});
+
+test("only three steps get secrets, and only the deployment deploys", () => {
   const names = new RegExp(
     [
       ...Object.keys({ ...SETTINGS, ...EMAIL_SETTINGS }),
@@ -1206,8 +1236,12 @@ test("only two steps get secrets, and only the deployment deploys", () => {
   for (const file of files) {
     if (file === "deploy.yml") continue;
     let text = workflow(file).join("\n");
-    if (file === "collect.yml") {
-      text = text.replace(COLLECT_STEP.join("\n"), "");
+    const step = {
+      "collect.yml": COLLECT_STEP,
+      "daily-checks.yml": DAILY_CHECKS_STEP,
+    }[file];
+    if (step) {
+      text = text.replace(step.join("\n"), "");
       expect(text, file).not.toMatch(/secrets/i);
     }
 

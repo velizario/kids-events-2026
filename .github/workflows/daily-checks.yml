@@ -1,0 +1,28 @@
+# Looks every day whether emails about sent events are stuck. GitHub sends an
+# email when a scheduled run fails. Apart from collect.yml, so that stopping the
+# collection doesn't stop this.
+name: Daily checks
+on:
+  schedule:
+    # In UTC. Not on the hour, when GitHub is busy and may drop a run.
+    - cron: "43 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # The only step with secrets.
+      - run: node scripts/daily-checks.ts
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}
