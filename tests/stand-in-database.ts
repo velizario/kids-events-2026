@@ -20,6 +20,8 @@ export type CardRow = {
   performances: { starts_at: string; ends_at: string | null }[];
   /** Only a test about filters needs to say it. */
   is_match?: boolean;
+  /** Only a test about old checks needs to say it. */
+  unchecked_since?: string | null;
 };
 
 /** A row as the database function `event_details` returns it. */

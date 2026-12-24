@@ -209,6 +209,24 @@ test("a page after the last one says so and links to the start", async () => {
   });
 }, 30_000);
 
+test("only a card that wasn't checked for long says so", async () => {
+  database.answerWithRows([
+    row(1, "2027-01-08"),
+    // Half past midnight on 5 January in Sofia.
+    { ...row(2, "2027-01-08"), unchecked_since: "2027-01-04T22:30:00+00:00" },
+    { ...row(3, "2027-01-08"), unchecked_since: null },
+  ]);
+
+  const { html } = await open("/");
+
+  const [first, second, third] = textsOf(html, "article");
+  expect(second).toContain("Не е проверявано от 5 януари");
+  expect(first).not.toContain("проверявано");
+  expect(third).not.toContain("проверявано");
+  // The card's link keeps its name.
+  expect(linksOf(html)).toMatchObject(cardLinks(1, 3));
+});
+
 test("a day heading has the year only when it isn't this year", async () => {
   const thisYear = Number(
     new Date().toLocaleDateString("en", {

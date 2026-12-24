@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { startApp } from "./app-server";
 import type { EventRow } from "./stand-in-database";
@@ -349,6 +349,41 @@ test("an event that wasn't collected says nothing about a check", async () => {
 
   expect(mainText(html)).not.toMatch(/проверка/i);
 }, 30_000);
+
+describe("an event that wasn't checked for long", () => {
+  // Half past midnight on 19 December in Sofia.
+  const old = "2020-12-18T22:30:00.123456+00:00";
+  const unchecked = { checked_at: old, unchecked_since: old };
+  const WARNING =
+    "Не сме проверявали това събитие от 19 декември 2020 г. Може да е променено или отменено. Попитайте организатора, преди да тръгнете.";
+
+  test("warns before the dates, and all else stays", async () => {
+    const { status, html } = await openEvent(unchecked);
+
+    expect(status).toBe(200);
+    expect(textsOf(html, "p")).toContain(WARNING);
+    const text = mainText(html);
+    expect(text.indexOf(WARNING)).toBeGreaterThan(text.indexOf(complete.title));
+    expect(text.indexOf(WARNING)).toBeLessThan(text.indexOf("Петък, 9 януари"));
+    expect(linksOf(html)).toMatchObject({
+      [ORGANISER_LINK]: complete.organiser_url,
+      [CALENDAR_LINK]: CALENDAR_FILE,
+    });
+  }, 30_000);
+
+  test("Checked yesterday: no warning", async () => {
+    const { html } = await openEvent({ checked_at: old, unchecked_since: null });
+
+    expect(mainText(html)).not.toContain("Не сме проверявали");
+  }, 30_000);
+
+  test("Event is over: no warning", async () => {
+    const { html } = await openEvent({ ...unchecked, performances: [] });
+
+    expect(mainText(html)).toContain("Последна проверка: 19 декември 2020 г.");
+    expect(mainText(html)).not.toContain("Не сме проверявали");
+  }, 30_000);
+});
 
 test("a known address has directions to it in Sofia", async () => {
   const { html } = await openEvent({ address: "ул. „Роза & Мак“ 1 #2" });

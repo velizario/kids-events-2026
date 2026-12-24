@@ -16,7 +16,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL), `event-details` (ED) an
 
 ### Task 2.1: Mark events that weren't checked
 
-- [ ] 2.1 Mark events that weren't checked (decision 3). Failing tests first, in the tests of the list and of the event page: EL "Not checked for four days" and "Checked yesterday"; all ED scenarios; the warning comes before the dates; it fits 320 pixels, and the card's link keeps its name. Then change the domain types, loading, components and texts. Verify: the tests concerned, `npm test`, and the browser tests of the list and the page pass. Commit: `NOKEY: Warn about events that weren't checked for long`
+- [x] 2.1 Mark events that weren't checked (decision 3). Failing tests first, in the tests of the list and of the event page: EL "Not checked for four days" and "Checked yesterday"; all ED scenarios; the warning comes before the dates; it fits 320 pixels, and the card's link keeps its name. Then change the domain types, loading, components and texts. Verify: the tests concerned, `npm test`, and the browser tests of the list and the page pass. Commit: `NOKEY: Warn about events that weren't checked for long`
 
 ## 3. For the owner
 

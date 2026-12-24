@@ -5,6 +5,7 @@ import {
   type EventCategory,
   type EventPerformance,
 } from "../domain/event-card";
+import { sofiaDay } from "../domain/event-details";
 import {
   AREA_NAMES,
   type EventFilters,
@@ -128,6 +129,9 @@ export function toFacts(row: FactsRow): Omit<EventCard, "day" | "unsure"> {
     priceMin: row.price_min,
     priceMax: row.price_max,
     performances: row.performances.map(toPerformance),
+    ...(row.unchecked_since && {
+      uncheckedSince: sofiaDay(row.unchecked_since),
+    }),
   };
 }
 
