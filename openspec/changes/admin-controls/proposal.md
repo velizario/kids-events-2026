@@ -42,4 +42,4 @@ When something wrong is public, the admin has to find an ID in Supabase and past
 
 - Database: one migration with two tables, one column, functions and a deletion job. The site before it keeps working.
 - Site: `/admin` and `/admin/events/:eventId`; a link from the decision page and from my events.
-- Deployment: stores the admin's address in the database, only when accounts are on.
+- Deployment: stores the hash of the admin's address in the database, only when accounts are on.

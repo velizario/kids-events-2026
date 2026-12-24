@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { SOURCES } from "../../collector/sources";
@@ -101,14 +101,18 @@ const overview = async () =>
     blocked: { email: string; blocked_at: string }[];
   };
 
+const hashOf = (email: string) =>
+  createHash("sha256").update(email).digest("hex");
+const storeAdmin = (hash: string | null) =>
+  runSql(`perform public.set_site_admin(${quoted(hash)})`);
 const setAdmin = (email: string | null) =>
-  runSql(`perform public.set_site_admin(${quoted(email)})`);
+  storeAdmin(email && hashOf(email));
 
 beforeAll(async () => {
   [{ admin: adminBefore }] = await selectSql(
-    "select (select email from public.site_admins) as admin",
+    "select (select encode(email_hash, 'hex') from public.site_admins) as admin",
   );
-  await setAdmin(ADMIN.toUpperCase());
+  await setAdmin(ADMIN);
   await runSql(
     `insert into public.collection_sources
         (name, is_enabled, has_permission, last_success_at)
@@ -124,7 +128,7 @@ afterAll(async () => {
     `delete from public.blocked_senders where email like '%@admin.example.test'`,
     `delete from auth.users where email like '%-${run}@admin.example.test'`,
   );
-  await setAdmin(adminBefore as string | null);
+  await storeAdmin(adminBefore as string | null);
 });
 
 describe("Asking the database directly", () => {
@@ -180,7 +184,7 @@ describe("Asking the database directly", () => {
         expect((await client.from(table).select()).error?.code).toBe("42501");
       }
       expect(
-        (await client.rpc("set_site_admin", { admin_email: ANA })).error?.code,
+        (await client.rpc("set_site_admin", { email_hash: hashOf(ANA) })).error?.code,
       ).toBe("42501");
       expect(
         (await client.rpc("delete_old_blocks")).error?.code,
@@ -192,6 +196,12 @@ describe("Asking the database directly", () => {
     expect(await call("is_admin")).toBe(true);
     expect(await call("is_admin", {}, ana)).toBe(false);
     expect((await visitor.rpc("is_admin")).error?.code).toBe("42501");
+  });
+
+  test("only a hash can be stored, and an address by mistake isn't repeated", async () => {
+    const failed = await storeAdmin(ANA).catch(String);
+    expect(failed).toContain("64 hexadecimal digits");
+    expect(await call("is_admin")).toBe(true);
   });
 
   test("Another admin address: the earlier one opens nothing", async () => {

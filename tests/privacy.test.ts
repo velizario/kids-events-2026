@@ -165,6 +165,7 @@ test("a parent who only browses learns about technical data and cookies", () => 
 test("Organiser reads the notice: what an account keeps, and until when", async () => {
   const heading = "Ако си направите профил за организатор";
   expect(page.querySelector("main")!.text).not.toContain(heading);
+  expect(page.querySelector("main")!.text).not.toContain("Ако спрем");
 
   await app.stop();
   app = await startApp({ hasAccounts: true });
@@ -180,6 +181,16 @@ test("Organiser reads the notice: what an account keeps, and until when", async 
   expect(account).toContain("Можете сами да изтриете профила си");
   expect(account).toContain("Публикуваните събития остават");
   expect(account).toContain("24 месеца");
+  const blocked = under("Ако спрем събитията от вашия имейл");
+  for (const part of [
+    "имейла ви, деня и причината",
+    "чл. 6, пар. 1, буква „е“",
+    "най-много 12 месеца",
+    "и ако изтриете профила си",
+    "възразите",
+  ]) {
+    expect(blocked).toContain(part);
+  }
   expect(under("Когато разглеждате сайта")).toContain(
     "Не използваме бисквитки за проследяване",
   );

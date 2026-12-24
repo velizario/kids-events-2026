@@ -13,8 +13,8 @@ begin
   -- The SHA-256 of the made-up SITE_KEY in .env.example.
   perform public.set_site_key('3c11e048fc2e3aa28f55e98e7770419b35313a2bf8fe5c6f9fea8f6973feaec5');
 
-  -- ADMIN_EMAIL in .env.example.
-  perform public.set_site_admin('admin@example.test');
+  -- The SHA-256 of ADMIN_EMAIL in .env.example.
+  perform public.set_site_admin('a5f52d14c3fc8186621560096e5d59e6244a40efd78c497223a37d64a98103e3');
 
   select
     array_agg(today + n order by n)

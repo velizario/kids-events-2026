@@ -235,7 +235,7 @@ The job stops when more than half of a source's coming performances would disapp
 
 ### Switch a source on or off
 
-Switch a source off **at once** if it withdraws its permission, or if its events are wrong.
+Switch a source off **at once** if it withdraws its permission, or if its events are wrong. The quickest way is [the admin's page](#the-admins-page). Without it:
 
 1. In Supabase, open **Table Editor** and the table `collection_sources`.
 2. In the row of the source, change `is_enabled` to **FALSE** and save.
@@ -251,7 +251,7 @@ Drafts of the requests are in [`sources/permission-requests-bg.md`](sources/perm
 When a source agrees in writing:
 
 1. Keep its letter.
-2. Ask for a change that writes the day and what is allowed into the source's record, and sets `permittedOn` in `collector/sources.ts`. Forward what the source wrote about its texts and photos, and for Theatre Sofia where the children's shows are played.
+2. Ask for a change that writes the day and what is allowed into the source's record, sets `permittedOn` in `collector/sources.ts`, and has a database change that sets `has_permission` for the source, so that the admin's page can switch it on. Forward what the source wrote about its texts and photos, and for Theatre Sofia where the children's shows are played.
 3. Merge that change, and wait until the deployment is green.
 4. [Switch the source on](#switch-a-source-on-or-off) and start a collection of it by hand.
 5. Compare its events with its own programme. If something is wrong, switch it off again.
@@ -406,6 +406,24 @@ This deletes their events that aren't public, the address with their public even
 
 Accounts that nobody used for 24 months are deleted by themselves every day, at 02:40 UTC, by the job `delete-old-accounts`. You find it where the [other deletion](#see-that-old-emails-are-deleted) is.
 
+## The admin's page
+
+With accounts on, you have a page from which you can hide any event, block a sender and switch a source off, also from your phone.
+
+1. On your site, open **За организатори: моите събития** and sign in with the address in `ADMIN_EMAIL`. Only this address opens the page. For everybody else it doesn't exist.
+2. Select **Управление на сайта**. You see what waits for your decision, a search over all events, the sources and the blocked senders. The email about a new event also has a way there, at the bottom of its page.
+
+| What you want | How |
+|---|---|
+| Hide an event, also a collected one | Find it by a part of its title or its address, open it, select **Скрийте събитието**. It stays hidden when its source is collected again. **Покажете събитието отново** brings it back. |
+| Stop somebody who sends junk | Open one of their events and select **Спрете подателя**. What waits from this address is refused, and everything they send later. They get the reason by email and can reply to you. |
+| Let them send again | **Приемайте отново** on the first page. A block ends by itself after 12 months. |
+| Switch a source off or on | The buttons under **Източници**. A source without a recorded permission has none. |
+
+Each step can be undone, except refusing events that waited. The page can't change an event's details or publish one that was refused: [the texts for Supabase](#work-in-supabase) stay for that.
+
+**Your mailbox opens this page.** Whoever can read your emails can sign in as you. Protect it with two-step verification. If you lose a device where you are signed in, change nothing on the site: in Supabase, open **Authentication**, then **Users**, and delete the user with your address. That ends all your sessions, and you can sign in again at once.
+
 ## Events that people send
 
 Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. The [daily check](#read-a-red-daily-check) then looks only whether emails are stuck, not whether you have decided. If the site sends no emails, the check reminds you: it is red while an event has waited for more than 6 hours.
@@ -418,7 +436,7 @@ Anyone can send an event with the form on the site. It becomes public only when 
 4. Choose one:
    - **Publish:** the event is public at once.
    - **Refuse:** the event stays hidden. You can write a reason, and the sender gets it. Write no personal data in it.
-5. The sender gets the result by email. If they reply, label the conversation: see [Delete your emails about an event](#delete-your-emails-about-an-event). **Your first decision stands**: the page can't change it. In Supabase you can [hide a published event](#hide-a-published-event) or [publish a refused one](#publish-an-event-that-was-refused-by-mistake).
+5. The sender gets the result by email. If they reply, label the conversation: see [Delete your emails about an event](#delete-your-emails-about-an-event). **Your first decision stands**: the page can't change it. You can [hide a published event](#hide-a-published-event) or [publish a refused one](#publish-an-event-that-was-refused-by-mistake).
 
 Don't forward the email: whoever has the link can decide on this event. When its last date has passed, [delete the email](#delete-your-emails-about-an-event).
 
@@ -428,7 +446,7 @@ If the page isn't found, the event was deleted or the site's key was [replaced](
 
 You need this when the site sends no emails, and for everything that the page behind the link can't do. You paste a ready text and run it. Open your project, then **SQL Editor**, and start a new query. Use only the texts from this guide: this page can change and delete everything in the database. Never paste a key or a token there.
 
-The texts for deciding, hiding and deleting work only while the sender's email is stored: until 30 days after the event's last date. If you want to hide or delete a published event after that, ask for a change.
+The texts for deciding, hiding and deleting work only while the sender's email is stored: until 30 days after the event's last date. After that you can still hide an event on [the admin's page](#the-admins-page). To delete a published one, ask for a change.
 
 The results show the senders' emails. Use them only for questions about the event, and don't copy them into a chat, a file or an AI assistant.
 
@@ -545,6 +563,8 @@ How to do it:
 4. Open your address with `/events/` and the ID after it, and look at the page.
 
 ### Hide a published event
+
+The quickest way is [the admin's page](#the-admins-page), which can also hide collected events. Without it:
 
 1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` as above:
 

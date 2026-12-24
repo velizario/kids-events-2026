@@ -13,7 +13,7 @@ Scenario names refer to `specs/admin-controls/spec.md` (AC), `event-submission` 
 
 ## 3. Putting it online
 
-- [ ] 3.1 Prepare the deployment, the notice and the guide (decisions 1, 5; PN). Failing tests in `tests/deploy.test.ts` and `tests/privacy.test.ts`. Then `scripts/deploy.ts`, the notice, `docs/architecture.md`, `docs/deployment.md`, `AGENTS.md`. Verify: `npm run verify` passes. Commit: `NOKEY: Prepare the admin's pages for going online`
+- [x] 3.1 Prepare the deployment, the notice and the guide (decisions 1, 5; PN). Failing tests in `tests/deploy.test.ts` and `tests/privacy.test.ts`. Then `scripts/deploy.ts`, the notice, `docs/architecture.md`, `docs/deployment.md`, `AGENTS.md`. Verify: `npm run verify` passes. Commit: `NOKEY: Prepare the admin's pages for going online`
 
 ## 4. Final check
 

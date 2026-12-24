@@ -11,7 +11,7 @@ The admin decides on sent events through a secret link in an email (`event-appro
 ## Decisions
 
 ### 1. The admin is the one address in `ADMIN_EMAIL`, and the database knows it
-A deployment stores it with `set_site_admin()` beside the site's key, only when accounts are on, and removes it otherwise. `admin_email()` asks `organiser_email()` first (a session that began with a code, see ADR 0004) and then compares. It raises `KE003` for a signed-in person who isn't the admin, so that the site can answer 404 to them and lead others to signing in.
+A deployment stores its SHA-256 with `set_site_admin()` beside the site's key, only when accounts are on, and removes it otherwise. The address itself stays out of the database and out of the deployment's commands. `admin_email()` asks `organiser_email()` first (a session that began with a code, see ADR 0004) and then compares. It raises `KE003` for a signed-in person who isn't the admin, so that the site can answer 404 to them and lead others to signing in.
 
 Considered: a secret link for the admin, as for decisions. It would be one link that opens everything, in an email, for ever. A check in the Worker: it doesn't check the token's signature.
 
@@ -39,7 +39,7 @@ Considered: telling the sender on the form. Anyone could then test which address
 | Data | Why | Who sees it | How long |
 |---|---|---|---|
 | Address of a blocked sender, day, reason | To refuse what comes from there. Legitimate interest: keeping junk out | The admin | 12 months, or until the admin ends the block |
-| Address of the admin | To know the admin | Nobody through the site | While it is in the settings |
+| SHA-256 of the admin's address | To know the admin | Nobody through the site | While it is in the settings |
 
 Deleting an account doesn't end a block, or it would be the way around it.
 

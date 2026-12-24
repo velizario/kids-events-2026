@@ -109,14 +109,14 @@ isOneToOne: true
                   ]
                 },"site_admins": {
                   Row: {
-                    "email": string,"is_only": boolean
+                    "email_hash": string,"is_only": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "email": string,"is_only"?: boolean
+                    "email_hash": string,"is_only"?: boolean
                   }
                   Update: {
-                    "email"?: string,"is_only"?: boolean
+                    "email_hash"?: string,"is_only"?: boolean
                   }
                   Relationships: [
                     
@@ -231,6 +231,9 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_admin_email":
+{ Args: { "email": string }; Returns: boolean
+                           },
 "match_key":
 { Args: { "written": string }; Returns: string
                            },
@@ -254,7 +257,7 @@ isOneToOne: false
 { Args: { "email_id": string,"problem": string,"site_key": string,"was_sent": boolean }; Returns: undefined
                            },
 "set_site_admin":
-{ Args: { "admin_email": string }; Returns: undefined
+{ Args: { "email_hash": string }; Returns: undefined
                            },
 "set_site_key":
 { Args: { "key_hash": string }; Returns: undefined

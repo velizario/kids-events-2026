@@ -1,6 +1,10 @@
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { texts } from "../texts/bg";
-import { accountsSection, privacyNotice } from "../texts/privacy-bg";
+import {
+  accountsSection,
+  blockedSection,
+  privacyNotice,
+} from "../texts/privacy-bg";
 
 export { ErrorPage as ErrorBoundary } from "./error-page";
 
@@ -10,7 +14,7 @@ export default function Privacy() {
   const shown = useHasAccounts()
     ? sections.flatMap((section, index) =>
         // After what happens to events that are sent.
-        index === 1 ? [section, accountsSection] : [section],
+        index === 1 ? [section, accountsSection, blockedSection] : [section],
       )
     : sections;
 

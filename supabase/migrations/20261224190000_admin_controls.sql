@@ -1,9 +1,9 @@
--- The address of the admin, in small letters. The deployment stores it, because
--- the site alone can't prove who asks.
+-- The SHA-256 of the admin's address in small letters. The deployment stores it,
+-- because the site alone can't prove who asks.
 create table public.site_admins (
   -- Allows one row at most.
   is_only boolean primary key default true check (is_only),
-  email text not null check (email = lower(email))
+  email_hash bytea not null
 );
 
 -- Senders whose events are refused. The reason is what they are told.
@@ -26,18 +26,38 @@ alter table public.collection_sources
 update public.collection_sources set has_permission = true
   where name = 'sofia-puppet-theatre';
 
--- Stores the admin's address in place of the one before, or none for null.
-create function public.set_site_admin(admin_email text)
+-- Stores the SHA-256 of the admin's address, as 64 hexadecimal digits, in place
+-- of the one before, or none for null.
+create function public.set_site_admin(email_hash text)
 returns void
 language plpgsql
 set search_path = ''
 as $$
 begin
+  -- The message doesn't repeat the value: it could be the address by mistake.
+  if set_site_admin.email_hash !~* '^[0-9a-f]{64}$' then
+    raise exception 'email_hash must be 64 hexadecimal digits'
+      using errcode = '22023';
+  end if;
   delete from public.site_admins where is_only;
-  if admin_email is not null then
-    insert into public.site_admins (email) values (lower(admin_email));
+  if set_site_admin.email_hash is not null then
+    insert into public.site_admins (email_hash)
+      values (decode(set_site_admin.email_hash, 'hex'));
   end if;
 end
+$$;
+
+-- Whether this address, in small letters, is the admin's.
+create function public.is_admin_email(email text)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (
+    select from public.site_admins as a
+    where a.email_hash = sha256(convert_to(email, 'UTF8'))
+  )
 $$;
 
 -- Whether the signed-in organiser is the admin. Raises 42501 as
@@ -49,10 +69,8 @@ stable
 security definer
 set search_path = ''
 as $$
-declare
-  my_email constant text := public.organiser_email();
 begin
-  return exists (select from public.site_admins as a where a.email = my_email);
+  return public.is_admin_email(public.organiser_email());
 end
 $$;
 
@@ -329,7 +347,7 @@ begin
   if sender is null then
     return 'no_sender';
   end if;
-  if exists (select from public.site_admins as a where a.email = sender) then
+  if public.is_admin_email(sender) then
     return 'own_address';
   end if;
 
@@ -435,6 +453,7 @@ $$;
 
 revoke all on function
   public.set_site_admin(text),
+  public.is_admin_email(text),
   public.is_admin(),
   public.check_admin(),
   public.event_state(uuid),

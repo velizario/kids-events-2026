@@ -129,6 +129,12 @@ official sources ──► collection job (GitHub, daily) ┤
 6. While signed in, the form for sending an event (flow 7) uses the account's address whatever the request says. The event is still sent as a visitor. The address is also in a hidden field, so nothing is lost if the session ends meanwhile.
 7. Supabase counts tries by IP address, and all of them come from the Worker: ADR 0004.
 
+### Flow 15: the admin hides an event, blocks a sender or switches a source
+1. The admin signs in as in flow 14. The database compares the SHA-256 of the proven address with the one that the deployment stored from `ADMIN_EMAIL`, for each question again.
+2. `/admin` shows what `admin_overview()` gives, and with `?q=` what `admin_find_events()` finds. A waiting event leads to its decision page (flow 12). `/admin/events/<id>` shows any event and offers what fits its state.
+3. Each step is a form that calls one database function. The page then says what became of it. A step that the database didn't confirm says so, and can be repeated without harm.
+4. An organiser who isn't the admin gets a 404 (`KE003`). Whoever isn't signed in goes to `/sign-in?next=…` and comes back; `next` can only be one of these two pages.
+
 ## Components
 
 | Path | Responsibility |
@@ -154,6 +160,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/sign-in-service.server.ts` | Asks Supabase Auth for codes, sessions and signing out; server only |
 | `app/lib/organiser-session.server.ts` | Who is signed in during a request, and the cookie; server only |
 | `app/lib/organiser-account.server.ts` | Reads an organiser's events and deletes their account; server only |
+| `app/lib/admin.server.ts` | Asks the database as the admin, and turns everybody else away; server only |
 | `app/lib/use-focus.ts` | Moves the focus after an answer, and to the heading of a page that opens in place |
 | `app/lib/use-review-answer.ts` | Moves the focus after an answer on the page for deciding, and remembers that an event is over |
 | `app/lib/use-submission-steps.ts` | Decides which step of sending an event the open page shows, also after Back, and moves the focus |
@@ -186,7 +193,7 @@ official sources ──► collection job (GitHub, daily) ┤
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: whether each source is on, since when, and when it was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `title_key()`, `match_key()`, `source_is_shown()`, `source_is_enabled()`, `quiet_sources()`, `take_due_alerts()`, `record_alert_result()`, `organiser_email()`, `my_events()`, `delete_my_account()` and `delete_old_accounts()`. The daily jobs `delete-old-submissions` and `delete-old-accounts`, planned with the extension `pg_cron`. Supabase Auth keeps the accounts and sessions of organisers in its own schema `auth` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: whether each source is on, since when, and when it was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `title_key()`, `match_key()`, `source_is_shown()`, `source_is_enabled()`, `quiet_sources()`, `take_due_alerts()`, `record_alert_result()`, `organiser_email()`, `my_events()`, `delete_my_account()`, `delete_old_accounts()` and the functions of the admin's pages. `blocked_senders`: whose events are refused. `site_admins`: the hash of the admin's address. The daily jobs `delete-old-submissions`, `delete-old-accounts` and `delete-old-blocks`, planned with the extension `pg_cron`. Supabase Auth keeps the accounts and sessions of organisers in its own schema `auth` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -232,7 +239,7 @@ A collected event that wasn't checked for more than 3 days is marked: `upcoming_
 
 When events of two origins (a source, or the form) have the same title, start and address (or venue, if an address is missing), `upcoming_event_cards()` leaves out that performance of all but one: collected before sent, then the older record. `title_key()` compares titles without capitals and punctuation; `match_key()` compares places and also drops words like "ул.". It is decided while reading, so nothing is stored, and the other one appears when the first isn't public any more.
 
-Each source has a switch, `is_enabled` in `collection_sources`, which only the administrator can change, in Supabase's Table Editor. While it is off, the access rule for events treats the source's events as unpublished, `store_collection()` refuses it (`KE002`), and nobody is reminded of it. The rule asks `source_is_shown()`, which is true for a source without a row. New sources start switched off.
+Each source has a switch, `is_enabled` in `collection_sources`, which only the admin can change, on `/admin` or in Supabase's Table Editor. While it is off, the access rule for events treats the source's events as unpublished, `store_collection()` refuses it (`KE002`), and nobody is reminded of it. The rule asks `source_is_shown()`, which is true for a source without a row. New sources start switched off.
 
 A source that is on is quiet when its last successful collection, or being switched on if that was later, was more than 36 hours ago. `quiet_sources()` lists such sources, for the role of Supabase's secret keys only. `take_due_alerts(site_key)` plans and gives the site the emails about them: `quiet`, and `hidden` when 10 days have passed and the events left the list. Each is sent once for the same last collection, and dropped when the source is collected again. The pauses, the key and `record_alert_result()` are as for `event_emails`. No role of the public interface can reach the two tables.
 
@@ -250,6 +257,12 @@ A source that is on is quiet when its last successful collection, or being switc
 - `delete_my_account()` deletes the account, the submissions, and the events that aren't published.
 - `delete_old_accounts()` runs every day at 02:40 UTC. It deletes accounts without a visit for 24 months, addresses that weren't confirmed within a day, and what the sign-in service logged more than 30 days ago.
 - The sign-in service names each address in `auth.audit_log_entries`. The trigger `forget_deleted_account` on `auth.users` removes those entries with the account, however it is deleted.
+
+The functions whose names start with `admin_` are for the admin, also with the role `authenticated`. Each calls `check_admin()` first: `42501` as above, and `KE003` for an organiser who isn't the admin. `site_admins` holds the SHA-256 of the one address; `set_site_admin()` stores it, for the deployment only.
+
+- `admin_show_event()` hides an event or shows it again through `is_published`, which collecting never touches. It publishes nothing that waits or was refused.
+- `admin_block_sender()` puts the sender of an event into `blocked_senders` and refuses what waits from there. The trigger `refuse_blocked_sender` refuses what comes later, before it is stored; the sender gets the usual email, the admin none. `delete_old_blocks()` ends a block after 12 months, every day at 02:50 UTC.
+- `admin_switch_source()` switches a source on only if `has_permission` is set in `collection_sources`. It follows `permittedOn` in `collector/sources.ts`.
 
 `upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
