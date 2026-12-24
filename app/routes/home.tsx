@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { data, useLocation } from "react-router";
 
+import { CalendarPage } from "../components/calendar-page";
 import { EventCardView } from "../components/event-card";
 import { EventFilterPanel } from "../components/event-filters";
 import { EventListEnd } from "../components/event-list-end";
@@ -32,7 +33,7 @@ import { useHasAccounts } from "../lib/use-has-accounts";
 import { useFilterChanges } from "../lib/use-filter-changes";
 import { useListRefresh } from "../lib/use-list-refresh";
 import { accountTexts } from "../texts/accounts-bg";
-import { formatDay, texts } from "../texts/bg";
+import { texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
 export { ErrorPageWithHeader as ErrorBoundary } from "./error-page";
@@ -114,10 +115,6 @@ async function answerInTime<T>(answer: Promise<T>): Promise<T> {
   } finally {
     clearTimeout(timeout);
   }
-}
-
-function isWeekend(day: string): boolean {
-  return new Date(day).getUTCDay() % 6 === 0;
 }
 
 function isSameCard(card: OpenedCard, other: OpenedCard | null): boolean {
@@ -237,15 +234,10 @@ function UpcomingEvents({
     groupByDay(partCards).map(({ day, cards: dayCards }) => {
       const headingId = `${part}-${day}`;
       return (
-        <section key={day} aria-labelledby={headingId} className="mt-6">
-          <h2
-            id={headingId}
-            className={`text-lg font-bold ${isWeekend(day) ? "rounded-xl bg-tile-sun px-4 py-1" : "py-1"}`}
-          >
-            {formatDay(day, asOf)}
-          </h2>
+        <section key={day} aria-labelledby={headingId} className="mt-8">
+          <CalendarPage id={headingId} day={day} asOf={asOf} />
           {/* Safari doesn't announce a list without bullets unless it has the role. */}
-          <ul role="list" className="mt-3 space-y-4">
+          <ul role="list" className="mt-6 space-y-4">
             {dayCards.map((card) => (
               <li
                 key={card.eventId}

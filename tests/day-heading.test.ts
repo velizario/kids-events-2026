@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test, vi } from "vitest";
 
-import { formatDay, formatLastCheck } from "../app/texts/bg";
+import { dayParts, formatDay, formatLastCheck } from "../app/texts/bg";
 
 // As in event-card.test.ts: on a machine in Sofia a missing time zone wouldn't
 // show, and a date formatter keeps the zone it was built in on import.
@@ -28,6 +28,26 @@ describe("last check", () => {
     expect(formatLastCheck("2026-12-23", "2027-01-02T10:00:00.000Z")).toBe(
       "Последна проверка: 23 декември 2026 г.",
     );
+  });
+});
+
+describe("parts of a calendar page", () => {
+  test("Day this year: the weekday, the day and the month", () => {
+    expect(dayParts("2026-12-25", inDecember)).toEqual({
+      weekday: "Петък",
+      date: "25",
+      month: "декември",
+      year: null,
+    });
+  });
+
+  test("Day next year: the year too", () => {
+    expect(dayParts("2027-01-06", inDecember)).toEqual({
+      weekday: "Сряда",
+      date: "6",
+      month: "януари",
+      year: "2027 г.",
+    });
   });
 });
 

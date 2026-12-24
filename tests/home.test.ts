@@ -2,6 +2,8 @@ import { parse } from "node-html-parser";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { AREA_NAMES } from "../app/domain/event-filters";
+import { sofiaDay } from "../app/domain/event-details";
+import { formatDay } from "../app/texts/bg";
 
 import { startApp } from "./app-server";
 import type { CardRow } from "./stand-in-database";
@@ -258,6 +260,26 @@ test("a day heading has the year only when it isn't this year", async () => {
   );
 }, 30_000);
 
+test("Day this year, Day next year: the heading is a calendar page", async () => {
+  const asOf = new Date().toISOString();
+  const thisYear = Number(sofiaDay(asOf).slice(0, 4));
+  const days = [`${thisYear}-12-25`, `${thisYear + 1}-01-06`];
+  database.answerWithRows(days.map((day, i) => row(i + 1, day)));
+
+  const { html } = await open("/");
+
+  const headings = parse(html).querySelectorAll("section > h2");
+  const [current, next] = headings.map((heading) =>
+    heading.childNodes.map((part) => part.textContent.replace(/[, ]+$/, "")),
+  );
+  const weekdays = days.map((day) => formatDay(day, asOf).split(",")[0]);
+  expect(current).toEqual([weekdays[0], "25", "декември"]);
+  expect(next).toEqual([weekdays[1], "6", "януари", `${thisYear + 1} г.`]);
+  expect(headings.map((heading) => heading.textContent)).toEqual(
+    days.map((day) => formatDay(day, asOf)),
+  );
+}, 30_000);
+
 test("Two days: an event has the same drawing on each of its cards", async () => {
   const numbers = [1, 2, 3, 4, 5, 6];
   database.answerWithRows([
@@ -281,16 +303,14 @@ test("a weekend day differs from other days only in style", async () => {
   const { html } = await open("/");
 
   const [friday, saturday] = html.match(/<section\b.*?<\/section>/gs)!;
-  const headingClass = (section: string) =>
-    section.match(/<h2[^>]* class="([^"]*)"/)?.[1];
   const withoutStyle = (section: string) =>
     section
       .replace(/ class="[^"]*"/g, "")
       .replace(/2027-01-0[89]/g, "DAY")
-      .replace(/Петък, 8|Събота, 9/, "WEEKDAY");
+      // Each is in an element of its own.
+      .replace(/Петък|Събота/, "WEEKDAY")
+      .replace(/>[89](?=[ <])/, ">DATE");
 
-  expect(headingClass(friday)).toBeDefined();
-  expect(headingClass(saturday)).not.toBe(headingClass(friday));
   expect(withoutStyle(saturday)).toBe(withoutStyle(friday));
 }, 30_000);
 

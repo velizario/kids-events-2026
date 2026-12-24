@@ -1,5 +1,7 @@
 import type { Locator, Page, Request } from "@playwright/test";
 
+import { sofiaDay } from "../../app/domain/event-details";
+import { formatDay } from "../../app/texts/bg";
 import { type App, cardRows, eventRow, expect, test } from "./app-test";
 
 const ALL_SHOWN = "Това са всички събития.";
@@ -633,6 +635,81 @@ for (const width of [320, 390]) {
     });
   });
 }
+
+
+test.describe("calendar page of a day", () => {
+  const asOf = new Date().toISOString();
+  const thisYear = Number(sofiaDay(asOf).slice(0, 4));
+  /** With the longest weekday, the longest month and a year. */
+  const longest = [20, 21, 22, 23, 24, 25, 26]
+    .map((date) => `${thisYear + 1}-09-${date}`)
+    .find((day) => new Date(day).getUTCDay() === 1)!;
+  const days = [`${thisYear}-12-25`, longest];
+  const headings = (page: Page) => page.locator("section > h2");
+
+  test.beforeEach(async ({ app, page }) => {
+    app.database.answerWithRows(
+      cardRows(2).map((card, i) => ({ ...card, day: days[i] })),
+    );
+    await page.goto("/");
+    await expect(headings(page)).toHaveCount(2);
+  });
+
+  test("is read as one heading, also as the name of its day", async ({
+    page,
+  }) => {
+    const devtools = await page.context().newCDPSession(page);
+    // What the browser itself tells a screen reader.
+    const { nodes } = await devtools.send("Accessibility.getFullAXTree");
+    const named = (role: string) =>
+      nodes
+        .filter((node) => node.role?.value === role)
+        .map((node) => node.name?.value);
+    const read = days.map((day) => formatDay(day, asOf));
+
+    expect(read[1]).toMatch(/^Понеделник, \d+ септември \d{4} г\.$/);
+    expect(named("heading")).toEqual(expect.arrayContaining(read));
+    expect(named("region")).toEqual(read);
+  });
+
+  for (const [screen, width, height] of [
+    [320, 104, 138],
+    [390, 104, 138],
+    [1280, 136, 176],
+  ]) {
+    test(`has the same size with the longest texts on a screen of ${screen}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: screen, height: 844 });
+      await page.evaluate("document.fonts.ready");
+
+      // The width of the texts themselves, not of their lines.
+      const [short, long] = await page.evaluate<
+        { width: number; height: number; widestText: number; comma: number }[]
+      >(`[...document.querySelectorAll("section > h2")].map((heading) => ({
+        width: heading.offsetWidth,
+        height: heading.offsetHeight,
+        widestText: Math.max(...[...heading.children].map((part) => {
+          const text = document.createRange();
+          text.selectNodeContents(part);
+          return text.getBoundingClientRect().width;
+        })),
+        comma: heading.querySelector("span > span").getBoundingClientRect().width,
+      }))`);
+
+      expect(short.width).toBe(width);
+      expect(long.width).toBe(width);
+      expect(short.height).toBe(height);
+      expect(long.height).toBe(height);
+      // It is there only for screen readers.
+      expect(long.comma).toBe(0);
+      expect(long.widestText).toBeLessThanOrEqual(width - 8);
+      expect(
+        await page.evaluate("document.documentElement.scrollWidth"),
+      ).toBe(screen);
+    });
+  }
+});
 
 test.describe("without scripts", () => {
   test.use({ javaScriptEnabled: false });
