@@ -43,6 +43,7 @@ export const accountTexts = {
 export const eventStates: Record<EventState, string> = {
   waiting: "Чака одобрение",
   published: "Публикувано",
+  cancelled: "Отменено",
   hidden: "Вече не е публично",
   refused: "Отказано",
   over: "Минало",

@@ -43,15 +43,22 @@ export type EventRow = Omit<CardRow, "day" | "is_match"> & {
 /** What the database function `submission_for_review` returns. */
 export type ReviewRow = EventRow & {
   contact_email: string;
-  decision: "approved" | "refused" | null;
+  decision: "approved" | "refused" | "withdrawn" | null;
   refusal_reason: string | null;
   is_over: boolean;
   is_published: boolean;
+  /** Only a change has it: the public event that it changes. */
+  changes?: (EventRow & { is_published: boolean }) | null;
 };
 
 /** What the database function `take_due_emails` gives, but for the attempt. */
-type DueEmail = { id: string; event_id: string } & (
-  | { kind: "review"; event: EventRow }
+type DueEmail = {
+  id: string;
+  event_id: string;
+  /** Only a test about changes needs to say it. */
+  is_change?: boolean;
+} & (
+  | { kind: "review"; event: EventRow & { changes?: EventRow | null } }
   | {
       kind: "approved" | "refused";
       title: string;
@@ -144,6 +151,8 @@ export async function startStandInDatabase() {
   const reports: StoredReport[] = [];
   /** While set, what a report is answered with. */
   let reportAnswer: string | null = null;
+  /** While set, what a change is answered with. */
+  let changeAnswer: string | null = null;
   /** Each kind of visit that was counted, in this order. */
   const counted: string[] = [];
   /** The function that doesn't work. */
@@ -154,6 +163,9 @@ export async function startStandInDatabase() {
   /** Only for an organiser who is signed in; each gets the address, too. */
   const forOrganisers = [
     "my_events",
+    "my_event",
+    "manage_my_event",
+    "change_my_event",
     "delete_my_account",
     "is_admin",
     ...Object.keys(forAdmin),
@@ -162,6 +174,47 @@ export async function startStandInDatabase() {
     reviews.filter(
       ({ contact_email }) => contact_email.toLowerCase() === organiser,
     );
+  /** Without changes and what was withdrawn. */
+  const ownEvents = (organiser: string) =>
+    sentFrom(organiser).filter(
+      ({ changes, decision }) => !changes && decision !== "withdrawn",
+    );
+  const ownEvent = (organiser: string, id: unknown) =>
+    ownEvents(organiser).find(({ event_id }) => event_id === id);
+  const lastChange = ({ event_id }: ReviewRow) => {
+    const last = [...reviews].reverse().find(
+      ({ changes, decision }) =>
+        changes?.event_id === event_id && decision !== "withdrawn",
+    );
+    return {
+      change_state:
+        !last || last.decision === "approved"
+          ? null
+          : (last.decision ?? "waiting"),
+      change_refusal_reason: last?.refusal_reason ?? null,
+    };
+  };
+  const store = (details: SentDetails, changes: ReviewRow | null) => {
+    const id = randomUUID();
+    const event = sentEvent(id, details);
+    addEmail({
+      id: randomUUID(),
+      kind: "review",
+      event_id: id,
+      event: { ...event, changes },
+      is_change: changes !== null,
+    });
+    reviews.push({
+      ...event,
+      contact_email: details.contact_email,
+      decision: null,
+      refusal_reason: null,
+      is_over: false,
+      is_published: false,
+      changes,
+    });
+    return "stored";
+  };
 
   /** What each database function returns for what it was asked. */
   const functions: Partial<
@@ -186,19 +239,7 @@ export async function startStandInDatabase() {
       const sent = JSON.stringify(submission);
       if (submissions.includes(sent)) return "repeated";
       submissions.push(sent);
-      const id = randomUUID();
-      const details = submission as SentDetails;
-      const event = sentEvent(id, details);
-      addEmail({ id: randomUUID(), kind: "review", event_id: id, event });
-      reviews.push({
-        ...event,
-        contact_email: details.contact_email,
-        decision: null,
-        refusal_reason: null,
-        is_over: false,
-        is_published: false,
-      });
-      return "stored";
+      return store(submission as SentDetails, null);
     },
     submission_for_review: ({ wanted_id }) =>
       reviews.find((review) => review.event_id === wanted_id) ?? null,
@@ -211,11 +252,19 @@ export async function startStandInDatabase() {
 
       review.decision = verdict as "approved" | "refused";
       review.refusal_reason = (reason as string) || null;
-      review.is_published = verdict === "approved";
+      const changed = reviews.find(
+        ({ event_id }) => event_id === review.changes?.event_id,
+      );
+      if (verdict === "approved" && changed) {
+        const { title, performances, last_performance } = review;
+        Object.assign(changed, { title, performances, last_performance });
+      }
+      review.is_published = verdict === "approved" && !changed;
       if (review.is_published) events = [...events, review];
       addEmail({
         id: randomUUID(),
-        event_id: review.event_id,
+        event_id: changed?.event_id ?? review.event_id,
+        is_change: changed !== undefined,
         kind: review.decision,
         title: review.title,
         refusal_reason: review.refusal_reason,
@@ -224,13 +273,59 @@ export async function startStandInDatabase() {
       return "decided";
     },
     my_events: (_asked, organiser) =>
-      sentFrom(organiser).map((review) => ({
+      ownEvents(organiser).map((review) => ({
         event_id: review.event_id,
         title: review.title,
         state: stateOf(review),
         refusal_reason: review.refusal_reason,
         starts_at: review.performances[0].starts_at,
+        ...lastChange(review),
       })),
+    my_event: ({ wanted_id }, organiser) => {
+      const event = ownEvent(organiser, wanted_id);
+      if (!event) return null;
+      const { refusal_reason } = event;
+      return {
+        event,
+        state: stateOf(event),
+        refusal_reason,
+        ...lastChange(event),
+      };
+    },
+    manage_my_event: ({ wanted_id, step }, organiser) => {
+      const event = ownEvent(organiser, wanted_id);
+      if (!event) return "not_found";
+      if (step === "withdraw") {
+        const waiting = reviews.find(
+          (one) =>
+            (one === event || one.changes?.event_id === wanted_id) &&
+            !one.decision &&
+            !one.is_published,
+        );
+        if (!waiting) return "not_possible";
+        waiting.decision = "withdrawn";
+        return "done";
+      }
+      const isCancelled = step === "cancel";
+      if (!["published", "cancelled"].includes(stateOf(event))) {
+        return "not_possible";
+      }
+      event.is_cancelled = isCancelled;
+      return "done";
+    },
+    change_my_event: ({ wanted_id, submission }, organiser) => {
+      const event = ownEvent(organiser, wanted_id);
+      if (!event) return "not_found";
+      if (stateOf(event) !== "published") return "not_possible";
+      if (lastChange(event).change_state === "waiting") return "change_waits";
+      return (
+        changeAnswer ??
+        store(
+          { ...(submission as SentDetails), contact_email: organiser },
+          event,
+        )
+      );
+    },
     // What is published stays, without a sender.
     delete_my_account: (_asked, organiser) => {
       for (const review of sentFrom(organiser)) {
@@ -351,6 +446,9 @@ export async function startStandInDatabase() {
     answerReportsWith(answer: string | null) {
       reportAnswer = answer;
     },
+    answerChangesWith(answer: string | null) {
+      changeAnswer = answer;
+    },
     counted,
     failFunction(name: string | null) {
       failing = name;
@@ -387,10 +485,11 @@ export async function startStandInDatabase() {
 }
 
 /** As `my_events()` tells it. */
-function stateOf({ decision, is_over, is_published }: ReviewRow): string {
+function stateOf(review: ReviewRow): string {
+  const { decision, is_over, is_published, is_cancelled } = review;
   if (decision === "refused") return "refused";
   if (is_over) return "over";
-  if (is_published) return "published";
+  if (is_published) return is_cancelled ? "cancelled" : "published";
   return decision === "approved" ? "hidden" : "waiting";
 }
 

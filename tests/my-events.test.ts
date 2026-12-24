@@ -71,7 +71,7 @@ const signInAs = (email = EMAIL) =>
 
 describe("my events", () => {
   test("States: each event has its own, with the reason or a link", async () => {
-    sent({ title: "Чака" });
+    const waiting = sent({ title: "Чака" });
     const published = sent({
       title: "Публикувано",
       decision: "approved",
@@ -108,7 +108,15 @@ describe("my events", () => {
     ].map(([title, state]) => ({
       title,
       text: expect.stringContaining(state),
-      links: title === "Публикувано" ? [`/events/${published.event_id}`] : [],
+      links:
+        title === "Публикувано"
+          ? [
+              `/events/${published.event_id}`,
+              `/my-events/${published.event_id}`,
+            ]
+          : title === "Чака"
+            ? [`/my-events/${waiting.event_id}`]
+            : [],
     })));
     expect(shown[2].text).toContain(
       formatRefusalReason("За възрастни.\nНе е за деца."),

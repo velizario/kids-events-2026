@@ -1,8 +1,8 @@
-import type { ReactNode, Ref } from "react";
+import type { Ref } from "react";
 import { Form } from "react-router";
 
 import { sofiaDay } from "../domain/event-details";
-import type { MyEvent } from "../domain/my-event";
+import type { EventState, MyEvent } from "../domain/my-event";
 import {
   accountTexts,
   eventStates,
@@ -15,6 +15,8 @@ import {
   formatTime,
   texts,
 } from "../texts/bg";
+import { myEventTexts } from "../texts/my-event-bg";
+import { RefusedChange } from "./refused-change";
 
 /** An organiser's events, each with what became of it. */
 export function MyEventsView({
@@ -101,19 +103,34 @@ function Item({ event, asOf }: { event: MyEvent; asOf: string }) {
         </p>
       )}
       <p className="mt-2">
-        <State isPublic={state === "published"}>{eventStates[state]}</State>
+        <StateLabel state={state} />
       </p>
       {state === "refused" && (
         <p className="mt-2 whitespace-pre-line">
           {formatRefusalReason(refusalReason)}
         </p>
       )}
-      {state === "published" && (
+      {state === "published" && event.changeState === "waiting" && (
+        <p className="mt-2">{myEventTexts.changeWaits}</p>
+      )}
+      {state === "published" && <RefusedChange {...event} />}
+      {(state === "published" || state === "cancelled") && (
         <a
           href={`/events/${eventId}`}
-          className="mt-1 inline-block py-2 underline"
+          className="mt-1 mr-4 inline-block py-2 underline"
         >
           {accountTexts.toEvent}
+          <span className="sr-only">: {title}</span>
+        </a>
+      )}
+      {(state === "published" ||
+        state === "cancelled" ||
+        state === "waiting") && (
+        <a
+          href={`/my-events/${eventId}`}
+          className="mt-1 inline-block py-2 underline"
+        >
+          {state === "waiting" ? myEventTexts.withdraw : myEventTexts.manage}
           <span className="sr-only">: {title}</span>
         </a>
       )}
@@ -121,18 +138,12 @@ function Item({ event, asOf }: { event: MyEvent; asOf: string }) {
   );
 }
 
-function State({
-  isPublic,
-  children,
-}: {
-  isPublic: boolean;
-  children: ReactNode;
-}) {
+export function StateLabel({ state }: { state: EventState }) {
   return (
     <strong
-      className={`inline-block rounded-xl px-3 py-1 ${isPublic ? "bg-tile-sun" : "border border-line"}`}
+      className={`inline-block rounded-xl px-3 py-1 ${state === "published" ? "bg-tile-sun" : "border border-line"}`}
     >
-      {children}
+      {eventStates[state]}
     </strong>
   );
 }
