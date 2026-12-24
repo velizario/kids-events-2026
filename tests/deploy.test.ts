@@ -1308,25 +1308,36 @@ test("the checks that the deployment calls can't be skipped", () => {
     "browser",
     "built-site",
   ]);
-  for (const [name, command] of [
-    ["database", "verify:db"],
-    ["browser", "verify:browser"],
-    ["built-site", "verify:built"],
+  for (const [name, command, more] of [
+    // Each of the two parts runs its half of the files: see below.
+    ["database", "verify:db -- --shard=${{ matrix.part }}/2", ["strategy"]],
+    ["browser", "verify:browser", []],
+    ["built-site", "verify:built", []],
   ] as const) {
     const steps = job("project-checks.yml", name);
     expect(steps).toContain(`      - run: npm run ${command}`);
     // A skipped job counts as passed, so no `if`.
-    expect(keysAt(steps, 4)).toEqual(["runs-on", "timeout-minutes", "steps"]);
+    expect(keysAt(steps, 4)).toEqual([
+      ...more,
+      "runs-on",
+      "timeout-minutes",
+      "steps",
+    ]);
   }
   // Without the reservation, a download can hold the port that the database needs.
+  // As many parts as the tests are split into, or some would never run.
   expect(job("project-checks.yml", "database")).toEqual([
+    "    strategy:",
+    "      fail-fast: false",
+    "      matrix:",
+    "        part: [1, 2]",
     "    runs-on: ubuntu-latest",
     "    timeout-minutes: 15",
     "    steps:",
     ...INSTALL,
     "      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329",
     "      - run: npm run db:start",
-    "      - run: npm run verify:db",
+    "      - run: npm run verify:db -- --shard=${{ matrix.part }}/2",
   ]);
   expect(job("project-checks.yml", "built-site")).toEqual([
     "    runs-on: ubuntu-latest",

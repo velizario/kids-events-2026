@@ -328,7 +328,7 @@ On every pull request:
 |---|---|---|
 | `aidd-checks.yml` | `build-and-test` | `npm run verify` |
 | `aidd-checks.yml` | `openspec-validate` | checks the specs and changes |
-| `project-checks.yml` | `database` | reserves the database's ports and starts a new local Supabase, then `npm run verify:db` |
+| `project-checks.yml` | `database` | reserves the database's ports and starts a new local Supabase, then `npm run verify:db`; two machines each run half of the test files |
 | `project-checks.yml` | `browser` | installs Chromium, then `npm run verify:browser`; keeps Playwright's traces for 7 days if it fails |
 | `project-checks.yml` | `built-site` | `npm run verify:built`: builds the site, serves the build with a stand-in database and runs `checkSite()` on it |
 
