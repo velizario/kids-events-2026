@@ -9,7 +9,7 @@ import { localInbox } from "./scripts/local-inbox";
 // Only settings that are named reach the Worker from .env. These are named here
 // and not as required in wrangler.jsonc, because the site works without them.
 const notSet = Object.fromEntries(
-  [...EMAIL_SETTING_NAMES, "ORGANISER_ACCOUNTS"].map((name) => [name, ""]),
+  [...EMAIL_SETTING_NAMES, "ORGANISER_ACCOUNTS", "SITE_LISTED"].map((name) => [name, ""]),
 );
 
 export default defineConfig(({ command }) => ({

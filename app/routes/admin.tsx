@@ -3,10 +3,12 @@ import { data, useNavigation } from "react-router";
 import { AdminView } from "../components/admin";
 import { NOTICE_ID } from "../components/notice";
 import { type AdminNotice, isUnclear, parseSearch } from "../domain/admin";
+import { isEventId } from "../domain/event-id";
 import {
   askAsAdmin,
   findEvents,
   loadOverview,
+  loadSiteUse,
   stepLimit,
 } from "../lib/admin.server";
 import { readFormFields } from "../lib/form-fields.server";
@@ -23,16 +25,21 @@ export const middleware: Route.MiddlewareFunction[] = [withOrganiser];
 export async function loader({ request, context }: Route.LoaderArgs) {
   const ask = askAsAdmin(request, context, "/admin", "admin_page_not_loaded");
   const wanted = parseSearch(new URL(request.url).searchParams.get("q"));
-  const [overview, found] = await Promise.all([
+  const [overview, siteUse, found] = await Promise.all([
     loadOverview(ask),
+    loadSiteUse(ask),
     wanted === "" ? null : findEvents(ask, wanted),
   ]);
-  const complete = overview !== null && (wanted === "" || found !== null);
+  const complete =
+    overview !== null &&
+    siteUse !== null &&
+    (wanted === "" || found !== null);
   // An error page wouldn't say what became of the step.
   if (!complete && !context.get(stepLimit)) throw data(null, { status: 503 });
   return {
     asOf: new Date().toISOString(),
     overview: complete ? overview : null,
+    siteUse,
     wanted,
     found,
   };
@@ -61,6 +68,14 @@ export async function action({ request, context }: Route.ActionArgs) {
         client.rpc("admin_unblock_sender", { blocked_email: email }),
       );
       return answer ? say("unblocked") : say("notConfirmed", 503);
+    }
+    case "close-report": {
+      const report_id = fields.get("report") ?? "";
+      if (!isEventId(report_id)) break;
+      const answer = await ask((client) =>
+        client.rpc("admin_close_report", { report_id }),
+      );
+      return answer ? say("reportClosed") : say("notConfirmed", 503);
     }
   }
   // Not something that the page sends.

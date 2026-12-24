@@ -57,6 +57,7 @@ test("anyone can read the notice, with the date of its last change", () => {
   expect(page.querySelectorAll("main h2").map(({ text }) => text)).toEqual([
     "Кой отговаря за данните ви",
     "Когато изпратите събитие",
+    "Когато съобщите за грешка",
     "Какво става публично",
     "На какво основание",
     "Докога",
@@ -129,6 +130,27 @@ test("a sender learns who delivers the emails, what is in them and for how long"
   expect(under("Докога")).toContain(
     "Копията при Resend се изтриват до 30 дни след изпращането на всеки имейл, затова може да останат и след този срок.",
   );
+});
+
+test("Visitor reads about a report: what is kept, who gets it and until when", () => {
+  const report = under("Когато съобщите за грешка");
+  for (const part of [
+    "Пазим само какво сте избрали, текста и часа",
+    "Не пазим кой го е изпратил",
+    "чл. 6, пар. 1, буква „е“",
+    "Изтриваме го, когато го обработим, и най-късно след 90 дни",
+    "имейла за него в същия срок",
+  ]) {
+    expect(report).toContain(part);
+  }
+});
+
+test("Parent reads about counting", () => {
+  const browsing = under("Когато разглеждате сайта");
+  expect(browsing).toContain(
+    "Броим колко посещения, отваряния и преминавания към сайтове на организатори има на ден",
+  );
+  expect(browsing).toContain("Не можем да ви разпознаем по тези числа.");
 });
 
 test("the responsible person and how to reach them are named", () => {

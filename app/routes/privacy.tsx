@@ -1,3 +1,5 @@
+import { TextSections } from "../components/text-sections";
+import { PageAddress } from "../lib/page-address";
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { texts } from "../texts/bg";
 import {
@@ -21,24 +23,10 @@ export default function Privacy() {
   return (
     <main className="mx-auto max-w-xl p-6 wrap-anywhere">
       <title>{`${privacyNotice.title} | ${texts.siteName}`}</title>
+      <PageAddress path="/privacy" />
       <h1 className="text-3xl font-bold">{privacyNotice.title}</h1>
       <p className="mt-2 text-muted">{privacyNotice.lastChanged}</p>
-      {shown.map(({ heading, text }) => (
-        <section key={heading} className="mt-6">
-          <h2 className="text-xl font-bold">{heading}</h2>
-          <p className="mt-1">
-            {text.map((part, index) =>
-              typeof part === "string" ? (
-                part
-              ) : (
-                <a key={index} href={part.href} className="underline">
-                  {part.text}
-                </a>
-              ),
-            )}
-          </p>
-        </section>
-      ))}
+      <TextSections sections={shown} />
       <a href="/" className="mt-6 inline-block py-2 underline">
         {texts.backToHome}
       </a>

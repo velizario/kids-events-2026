@@ -210,6 +210,14 @@ export function SubmissionFormView({
             {texts.toPrivacyNotice}
             <span className="sr-only"> ({texts.opensNewTab})</span>
           </a>
+          <a
+            href="/terms"
+            target="_blank"
+            className="block w-fit py-2 underline"
+          >
+            {texts.toTerms}
+            <span className="sr-only"> ({texts.opensNewTab})</span>
+          </a>
         </div>
         <button
           type="submit"

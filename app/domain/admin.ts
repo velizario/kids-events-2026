@@ -1,5 +1,6 @@
 import type { EventDetails } from "./event-details";
 import type { EventState } from "./my-event";
+import type { ReportKind } from "./report";
 
 /** `sourceOff` is a published event whose source is switched off. */
 export type AdminEventState = EventState | "sourceOff";
@@ -33,6 +34,30 @@ export type AdminOverview = {
   blocked: { email: string; blockedAt: string }[];
 };
 
+export type OpenReport = {
+  id: string;
+  eventId: string;
+  title: string;
+  kind: ReportKind;
+  message: string | null;
+  /** As ISO 8601. */
+  reportedAt: string;
+};
+
+/** How often something happened in one period. */
+export type Totals = Record<"visit" | "view" | "click", number>;
+
+export type SiteUse = {
+  reports: OpenReport[];
+  /** The last 7 and the last 30 days, today included. */
+  counts: { week: Totals; month: Totals };
+};
+
+/** The brief measures the site by it. Null without a visit. */
+export function clicksPer100Visits({ visit, click }: Totals): number | null {
+  return visit === 0 ? null : (click / visit) * 100;
+}
+
 /** Any event as the admin sees it, with all its dates. */
 export type AdminEvent = {
   event: EventDetails;
@@ -53,6 +78,7 @@ export type AdminNotice =
   | "sourceOff"
   | "noPermission"
   | "unblocked"
+  | "reportClosed"
   | "hidden"
   | "shown"
   | "shownSourceOff"

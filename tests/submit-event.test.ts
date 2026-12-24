@@ -274,7 +274,12 @@ describe("the empty form", () => {
     const stops = page
       .querySelectorAll("form :is(a, input, button)")
       .map((stop) => stop.getAttribute("name") ?? stop.getAttribute("href"));
-    expect(stops.slice(-3)).toEqual(["contactEmail", "/privacy", "intent"]);
+    expect(stops.slice(-4)).toEqual([
+      "contactEmail",
+      "/privacy",
+      "/terms",
+      "intent",
+    ]);
   });
 
   test("leaves checking to the site, and cuts nothing off", () => {

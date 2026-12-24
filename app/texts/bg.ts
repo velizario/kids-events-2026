@@ -97,6 +97,8 @@ export const texts = {
   emailNotPublic: "Той няма да е публичен.",
   send: "Изпратете събитието",
   changeDetails: "Променете данните",
+  toTerms: "Условия за ползване",
+  toPrivacy: "Лични данни",
   trapLabel: "Оставете това поле празно",
   sentTitle: "Получихме събитието",
   sentDetails:

@@ -23,6 +23,22 @@ export const adminTexts = {
   noReviewLink:
     "Сайтът няма настройки за имейли, затова решавате в Supabase.",
 
+  reportsHeading: "Съобщения за грешки",
+  noReports: "Няма съобщения.",
+  reportsDetails:
+    "Проверете при организатора. Ако данните са грешни, скрийте събитието. Съобщенията се изтриват сами след 90 дни.",
+  closeReport: "Готово, премахнете съобщението",
+
+  numbersHeading: "Колко се използва сайтът",
+  numbersDetails:
+    "Броим само общо за деня, без данни за посетителите. Числата са приблизителни.",
+  lastWeek: "7 дни",
+  lastMonth: "30 дни",
+  visits: "Посещения",
+  views: "Отваряния на списъка и на събития",
+  clicks: "Преминавания към организатор",
+  clicksPerVisits: "Преминавания на 100 посещения",
+
   findHeading: "Намерете събитие",
   findLabel: "Част от заглавието или адрес на страница",
   find: "Търсене",
@@ -79,6 +95,7 @@ export const adminNotices: Record<AdminNotice, string> = {
   noPermission:
     "Източникът остава изключен, защото още няма записано разрешение.",
   unblocked: "Отново приемаме събития от този имейл.",
+  reportClosed: "Съобщението е премахнато.",
   hidden: "Събитието вече не е публично.",
   shown: "Събитието отново е публично.",
   shownSourceOff:
@@ -104,6 +121,10 @@ export function formatLastCollected(moment: string, now: string): string {
 
 export function formatBlockedOn(moment: string, now: string): string {
   return `Спрян на: ${formatSmallDay(moment, now)}.`;
+}
+
+export function formatReportedOn(moment: string, now: string): string {
+  return `Изпратено: ${formatSmallDay(moment, now)}.`;
 }
 
 function formatSmallDay(moment: string, now: string): string {

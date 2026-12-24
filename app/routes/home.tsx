@@ -14,8 +14,10 @@ import {
   parseFilters,
 } from "../domain/event-filters";
 import { groupByDay, isOutdated, loadedSoFar } from "../domain/event-list";
+import { isWholeList } from "../domain/listing";
 import { parsePageNumber } from "../domain/page-number";
 import { loadEventPage } from "../lib/event-page.server";
+import { PageAddress } from "../lib/page-address";
 import {
   listAddress,
   type OpenedCard,
@@ -132,6 +134,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
   const filters = useFilters();
   const hasAccounts = useHasAccounts();
+  const { search } = useLocation();
   const { applyFilters, clearFilters } = useFilterChanges();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
@@ -149,6 +152,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className="mx-auto max-w-xl p-6">
+      {isWholeList(new URLSearchParams(search)) && <PageAddress path="/" />}
       <h1 className="text-3xl font-bold">{texts.siteName}</h1>
       <a href="/submit-event" className="mt-1 inline-block py-2 underline">
         {texts.submitTitle}
@@ -180,6 +184,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         refreshing={refreshing}
         onTryAgain={refresh}
       />
+      <p className="mt-8 flex flex-wrap gap-x-4 text-muted">
+        <a href="/terms" className="py-2 underline">
+          {texts.toTerms}
+        </a>
+        <a href="/privacy" className="py-2 underline">
+          {texts.toPrivacy}
+        </a>
+      </p>
     </main>
   );
 }

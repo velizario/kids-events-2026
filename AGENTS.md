@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from official sources that are switched on: the Sofia Puppet Theatre, and once they agree the Sofia Opera and Theatre Sofia. Anyone can also send an event through a form; it becomes public only when the admin publishes it, through the link in an email or in Supabase, and the sender gets the result by email. Emails are optional: without their settings the site sends none. Organisers can sign in with a code by email and see their events, once a setting switches that on. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, the form with a preview and a confirmation, a page where the admin decides on a sent event, pages for an organiser's account, a page where the admin hides events, blocks senders and switches sources, a privacy notice, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from official sources that are switched on: the Sofia Puppet Theatre, and once they agree the Sofia Opera and Theatre Sofia. Anyone can also send an event through a form; it becomes public only when the admin publishes it, through the link in an email or in Supabase, and the sender gets the result by email. Emails are optional: without their settings the site sends none. Organisers can sign in with a code by email and see their events, once a setting switches that on. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, the form with a preview and a confirmation, a page where the admin decides on a sent event, pages for an organiser's account, a form for reporting a mistake, a page where the admin hides events, blocks senders, switches sources, and sees reports and visit counts, terms, a privacy notice, and a health check. Merging to `main` puts it online, at a secret address that search engines are told not to list until the setting `SITE_LISTED` opens it. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 
@@ -45,6 +45,7 @@ app/routes/            pages and endpoints: thin, no business rules
 app/components/        parts of a page that only display what they are given
 app/lib/               shared code; files ending in .server.ts never reach the browser
 app/domain/            types and rules that need no database, used by server and browser
+app/domain/listing.ts  the pages that search engines may list; a new public page is added here
 app/texts/             interface text in Bulgarian, kept apart from code
 workers/app.ts         entry point on Cloudflare Workers; sets the headers of pages and endpoints
 public/_headers        headers of the built files, which don't pass through the Worker

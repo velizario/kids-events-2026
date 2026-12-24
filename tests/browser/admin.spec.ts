@@ -62,6 +62,14 @@ function prepare(app: App) {
       last_success_at: null,
     },
   );
+  admin.reports.push({
+    id: ID.replace(/1$/, "a"),
+    event_id: ID,
+    title: "Ателие за маски",
+    kind: "time",
+    message: "Започва в 11",
+    reported_at: new Date().toISOString(),
+  });
   admin.blocked.push({
     email: `${"x".repeat(60)}@example.test`,
     blocked_at: new Date().toISOString(),
@@ -94,7 +102,10 @@ for (const javaScriptEnabled of [true, false]) {
         .getByLabel("Част от заглавието или адрес на страница")
         .fill("Ателие");
       await page.keyboard.press("Enter");
-      await page.getByRole("link", { name: "Ателие за маски" }).click();
+      await page
+        .locator("#find")
+        .getByRole("link", { name: "Ателие за маски" })
+        .click();
       await page.waitForLoadState("networkidle");
 
       await button(page, "Скрийте събитието").click();
@@ -119,6 +130,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(
         button(page, /^Приемайте отново.*ana@/),
       ).toHaveCount(0);
+      await button(page, /^Готово, премахнете.*Ателие/).click();
+      await expect(notice(page)).toHaveText("Съобщението е премахнато.");
+      await expect(notice(page)).toBeFocused();
       await button(page, /^Изключете.*Столичен/).click();
       await expect(notice(page)).toContainText("Източникът е изключен");
       await expect(

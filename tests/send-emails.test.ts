@@ -43,6 +43,9 @@ afterAll(async () => {
   await database?.stop();
 });
 
+/** On Windows each of the calls takes 2 seconds to find nobody there. */
+const UNREACHABLE_LIMIT = 20_000;
+
 /** Sends an event as a visitor does. */
 async function sendEvent(title = "Ателие за маски") {
   const inAMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
@@ -363,7 +366,7 @@ describe("with email settings", () => {
     expect(await entries(1)).toEqual([
       { event: "emails_not_taken", runId: RUN_ID, problem: "database_failed" },
     ]);
-  });
+  }, UNREACHABLE_LIMIT);
 
   test.each(["null", "{}"])(
     "an answer of the database that is no list is logged: %s",
@@ -499,7 +502,7 @@ describe("with email settings", () => {
       expect(app.logged.join("\n")).toMatch(
         /\{"event":"alerts_not_taken","runId":"[0-9a-f-]{36}","problem":"database_failed"\}/,
       );
-    });
+    }, UNREACHABLE_LIMIT);
   });
 
   test("the confirmation promises the result by email, also when reloaded", async () => {

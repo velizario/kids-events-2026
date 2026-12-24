@@ -11,19 +11,25 @@ test("the site has only the known addresses, and none starts a collection", () =
     // These two are only for the admin.
     "admin",
     "admin/events/:eventId",
+    "count-click",
     "delete-account",
     "delete-account/done",
     "events/:eventId",
     "events/:eventId/calendar.ics",
+    "events/:eventId/report",
+    "events/:eventId/report/sent",
     "health",
     "my-events",
     "privacy",
     // Opens only with the code from the email to the admin.
     "review-event/:eventId",
+    "robots.txt",
     "sign-in",
     "sign-out",
+    "sitemap.xml",
     "submit-event",
     "submit-event/sent",
+    "terms",
     "upcoming-events",
   ]);
   expect(routes.filter(({ children }) => children)).toEqual([]);

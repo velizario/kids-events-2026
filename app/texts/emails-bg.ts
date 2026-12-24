@@ -1,6 +1,7 @@
 import { type Email, oneLine, toEmail } from "../domain/email";
 import type { EventPerformance } from "../domain/event-card";
 import { groupPerformancesByDay, sofiaDay } from "../domain/event-details";
+import type { ReportKind } from "../domain/report";
 import type { EventPreview } from "../domain/submission-preview";
 import {
   categoryNames,
@@ -13,6 +14,7 @@ import {
   texts,
 } from "./bg";
 import { CONTACT_EMAIL } from "./privacy-bg";
+import { reportTexts } from "./report-bg";
 
 // An email is tried again with the same key, and the email service refuses it
 // if anything in it has changed. So nothing here depends on the current time.
@@ -48,6 +50,36 @@ export function refusedEmail(title: string, reason: string | null): Email {
     `Благодарим ви, че ни изпратихте „${oneLine(title)}“. За съжаление не можем да го публикуваме.`,
     ...(reason === null ? [] : [`Причина: ${reason}`]),
     ...ending,
+  ]);
+}
+
+/**
+ * Tells the admin what a visitor says is wrong. `adminUrl` is null on a site
+ * without the admin's pages.
+ */
+export function reportEmail(
+  { title, problem, message, organiserUrl }: {
+    title: string;
+    problem: ReportKind;
+    message: string | null;
+    organiserUrl: string | null;
+  },
+  { eventUrl, adminUrl }: { eventUrl: string; adminUrl: string | null },
+): Email {
+  return toEmail(`Съобщение за грешка: ${title}`, [
+    `Някой съобщи, че в „${oneLine(title)}“ има грешка. Събитието остава публично, докато не направите нещо.`,
+    `Какво не е вярно: ${reportTexts.kinds[problem]}`,
+    message === null
+      ? "Няма текст."
+      : `Написано от посетителя. Внимавайте, ако там има връзки:\n${message}`,
+    { label: "Вижте събитието", url: eventUrl },
+    ...(organiserUrl === null
+      ? []
+      : [{ label: "Проверете при организатора", url: organiserUrl }]),
+    ...(adminUrl === null
+      ? []
+      : [{ label: "Скрийте събитието, ако е нужно", url: adminUrl }]),
+    texts.siteName,
   ]);
 }
 

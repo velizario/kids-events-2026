@@ -31,7 +31,7 @@ const WRANGLER = join(REPOSITORY, "node_modules/wrangler/bin/wrangler.js");
 const TOOL_SETTING = /^(PREVIEW|CLOUDFLARE|CF|WRANGLER|SUPABASE)_/i;
 const isSetting = (name: string) =>
   TOOL_SETTING.test(name) ||
-  name.toUpperCase() === "ORGANISER_ACCOUNTS" ||
+  ["ORGANISER_ACCOUNTS", "SITE_LISTED"].includes(name.toUpperCase()) ||
   EMAIL_SETTING_NAMES.some((setting) => setting === name.toUpperCase());
 
 /** Runs a command without a shell and collects what it prints. */
@@ -72,7 +72,7 @@ export async function deploy({
 }: {
   env: Environment;
   run: (command: Command) => Promise<CommandResult>;
-  checkSite: (url: string) => Promise<string[]>;
+  checkSite: (url: string, isListed: boolean) => Promise<string[]>;
   print: (text: string) => void;
   root?: string;
 }): Promise<0 | 1> {
@@ -112,6 +112,12 @@ export async function deploy({
     settings.hasAccounts
       ? "Organisers can sign in."
       : "Organisers can't sign in: ORGANISER_ACCOUNTS isn't on.",
+  );
+
+  say(
+    settings.isListed
+      ? "Search engines may list the site."
+      : "Search engines are told not to list the site: SITE_LISTED isn't on.",
   );
 
   const commonEnv = Object.fromEntries(
@@ -197,7 +203,7 @@ export async function deploy({
   say("Now: checking the site online");
   let problems: string[];
   try {
-    problems = await checkSite(`https://${settings.host}`);
+    problems = await checkSite(`https://${settings.host}`, settings.isListed);
   } catch (error) {
     problems = [messageOf(error)];
   }
@@ -233,12 +239,13 @@ async function publish(
           // each is replaced.
           ...(settings.email ?? NO_EMAIL_SECRETS),
           ORGANISER_ACCOUNTS: settings.hasAccounts ? "on" : "off",
+          SITE_LISTED: settings.isListed ? "on" : "off",
         }),
         { mode: 0o600 },
       );
       await writeFile(
         configuration,
-        JSON.stringify(publishedConfiguration(built, settings.name)),
+        JSON.stringify(publishedConfiguration(built, settings)),
       );
       // Instead of the `.env` files in the repository, which could bring back
       // settings. It has to exist: Node.js reads this argument too.
@@ -296,7 +303,10 @@ function withoutSecrets(
   text: string,
   { email, ...settings }: Settings,
 ): string {
-  const account = settings.host.slice(settings.name.length + 1);
+  // Empty for a domain of our own.
+  const account = settings.host.startsWith(`${settings.name}.`)
+    ? settings.host.slice(settings.name.length + 1)
+    : "";
   const forEmails = email
     ? [
         ...Object.values(email),
@@ -306,8 +316,8 @@ function withoutSecrets(
     : [];
   return (
     [...Object.values(settings), account, ...forEmails]
-      // Whether there are accounts is no secret.
-      .filter((value) => typeof value === "string")
+      // Neither what is on or off, nor nothing.
+      .filter((value): value is string => typeof value === "string" && value !== "")
       // The longest first: a shorter one may be a part of it.
       .sort((a, b) => b.length - a.length)
       .reduce((hidden, secret) => hidden.replaceAll(secret, "***"), text)
@@ -325,7 +335,8 @@ if (started && realpathSync(started) === fileURLToPath(import.meta.url)) {
   process.exitCode = await deploy({
     env: process.env,
     run: runCommand,
-    checkSite: (url) => checkSiteUntilFine(url, { waitMs: 10_000 }),
+    checkSite: (url, isListed) =>
+      checkSiteUntilFine(url, { isListed, waitMs: 10_000 }),
     print: console.log,
   });
 }

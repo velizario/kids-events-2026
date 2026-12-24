@@ -76,6 +76,12 @@ function linksOf(html: string): Record<string, string> {
 const titles = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => `Събитие ${from + i}`);
 
+/** The links at the foot of the page. */
+const ALWAYS = {
+  "Условия за ползване": "/terms",
+  "Лични данни": "/privacy",
+};
+
 /** What `linksOf` finds on the cards with these numbers. */
 const cardLinks = (from: number, to: number) =>
   Object.fromEntries(
@@ -105,6 +111,7 @@ test("the first page has 25 cards by day and a link to the rest", async () => {
   expect(sections[1]).toContain("Събитие 21");
 
   expect(linksOf(html)).toEqual({
+    ...ALWAYS,
     ...cardLinks(1, 25),
     "Изпратете събитие": "/submit-event",
     "Още събития": "/?page=2",
@@ -131,6 +138,7 @@ test("the second page has the other cards and a link to the start", async () => 
   expect(textsOf(html, "h3")).toEqual(titles(26, 30));
   expect(html).toContain(ALL_SHOWN);
   expect(linksOf(html)).toEqual({
+    ...ALWAYS,
     ...cardLinks(26, 30),
     "Изпратете събитие": "/submit-event",
     "Към началото на списъка": "/",
@@ -161,6 +169,7 @@ test("exactly one page of cards says that these are all", async () => {
   expect(textsOf(html, "h3")).toHaveLength(25);
   expect(html).toContain(ALL_SHOWN);
   expect(linksOf(html)).toEqual({
+    ...ALWAYS,
     ...cardLinks(1, 25),
     "Изпратете събитие": "/submit-event",
   });
@@ -204,6 +213,7 @@ test("a page after the last one says so and links to the start", async () => {
   expect(html).not.toContain(NONE_UPCOMING);
   expect(html).not.toContain(ALL_SHOWN);
   expect(linksOf(html)).toEqual({
+    ...ALWAYS,
     "Изпратете събитие": "/submit-event",
     "Към началото на списъка": "/",
   });
@@ -302,6 +312,7 @@ test("the last allowed page doesn't link to one that isn't allowed", async () =>
   expect(status).toBe(200);
   expect(textsOf(html, "h3")).toHaveLength(25);
   expect(linksOf(html)).toEqual({
+    ...ALWAYS,
     ...cardLinks(1, 25),
     "Изпратете събитие": "/submit-event",
     "Към началото на списъка": "/",

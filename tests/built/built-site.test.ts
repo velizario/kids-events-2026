@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { request } from "node:http";
 import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
@@ -132,6 +133,49 @@ test.each(["/", `/events/${EVENT_ID}`])(
     expect(headers.get("cache-control")).toBeNull();
   },
 );
+
+/** `fetch` wouldn't let a test name another host. */
+function askAs(host: string, path: string, method = "GET") {
+  const { hostname, port } = new URL(siteUrl);
+  return new Promise<{ status?: number; location?: string; robots: unknown }>(
+    (resolve, reject) => {
+      request(
+        { hostname, port, path, method, headers: { Host: host } },
+        (response) => {
+          response.resume();
+          resolve({
+            status: response.statusCode,
+            location: response.headers.location,
+            robots: response.headers["x-robots-tag"],
+          });
+        },
+      )
+        .on("error", reject)
+        .end();
+    },
+  );
+}
+
+test.each(["GET", "POST"])(
+  "Unencrypted request: a %s only leads to HTTPS",
+  async (method) => {
+    const calls = database.calls.length;
+    expect(await askAs("site.localhost", "/submit-event?x=1", method)).toEqual({
+      status: 308,
+      location: "https://site.localhost/submit-event?x=1",
+      robots: "noindex, nofollow",
+    });
+    expect(database.calls).toHaveLength(calls);
+  },
+);
+
+test("browsers are told to use only HTTPS, by pages and files", async () => {
+  for (const path of ["/", "/favicon.ico", "/no-such-page"]) {
+    expect((await get(path)).headers.get("strict-transport-security")).toBe(
+      "max-age=31536000",
+    );
+  }
+});
 
 test("the file with the rules is built but isn't a page", async () => {
   expect(existsSync("build/client/_headers")).toBe(true);

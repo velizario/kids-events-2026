@@ -7,6 +7,9 @@ type Answer = { status: number; headers: Headers; body: string };
 /** What the browser may do with an answer later. */
 type Keeping = "for a year" | "not at all" | "any";
 
+/** Who may find an answer once the site is listed. */
+type Finding = "public" | "private";
+
 const A_YEAR = /(?:^|[\s,])max-age=31536000(?![0-9])/i;
 const NOT_KEPT = /no-store|no-cache/i;
 const KEPT_AT_ALL = /(?:^|[\s,])(?:(?:s-)?max-?age="?0*[1-9]|immutable)/i;
@@ -14,13 +17,28 @@ const KEPT_AT_ALL = /(?:^|[\s,])(?:(?:s-)?max-?age="?0*[1-9]|immutable)/i;
 const DATABASE_UNREACHABLE =
   "The health check: the site can't reach its database";
 
+function plainAddress(url: string): string | null {
+  return url.startsWith("https://") ? url.replace("https", "http") : null;
+}
+
 /**
  * One pass over the site. An empty list means that all is fine. No request goes
  * on after `until`, a time as in Date.now().
  */
 export async function checkSite(
   url: string,
-  { requestTimeoutMs = 10_000, until = Infinity } = {},
+  {
+    isListed = false,
+    requestTimeoutMs = 10_000,
+    until = Infinity,
+    /** The same site without encryption; null if there is none to check. */
+    plainUrl = plainAddress(url),
+  }: {
+    isListed?: boolean;
+    requestTimeoutMs?: number;
+    until?: number;
+    plainUrl?: string | null;
+  } = {},
 ): Promise<string[]> {
   if (!URL.canParse(url)) return ["The address isn't a valid web address"];
 
@@ -31,7 +49,7 @@ export async function checkSite(
     kind: string,
     path: string,
     keeping: Keeping,
-    expected = 200,
+    { expected = 200, finding = "private" as Finding } = {},
   ): Promise<Answer | null> {
     const timeLeft = until - Date.now();
     if (timeLeft <= 0) {
@@ -55,10 +73,20 @@ export async function checkSite(
     }
 
     const { status, headers } = answer;
-    if (headers.get("x-robots-tag") !== "noindex, nofollow") {
+    const robots = headers.get("x-robots-tag");
+    if (isListed && finding === "public") {
+      // An error has its own message below.
+      if (robots !== null && status === expected) {
+        problems.push(`${kind}: search engines can't list it`);
+      }
+    } else if (robots !== "noindex, nofollow") {
       problems.push(`${kind}: search engines may list it`);
     }
-    if (headers.get("referrer-policy") !== "same-origin") {
+    const referrer = headers.get("referrer-policy");
+    if (
+      referrer !== "same-origin" &&
+      !(isListed && referrer === "strict-origin-when-cross-origin")
+    ) {
       problems.push(`${kind}: other sites may learn the address`);
     }
     // What else a wrong answer has or lacks says nothing about the right one.
@@ -89,11 +117,13 @@ export async function checkSite(
     problems.push(DATABASE_UNREACHABLE);
   }
 
-  const home = await ask("The home page", "/", "not at all");
+  const home = await ask("The home page", "/", "not at all", {
+    finding: "public",
+  });
   if (home) {
     const event = /href="(\/events\/[^"/]+)"/.exec(home.body)?.[1];
     if (event) {
-      await ask("The event page", event, "not at all");
+      await ask("The event page", event, "not at all", { finding: "public" });
     } else if (!home.body.includes(texts.noUpcomingEvents)) {
       problems.push(
         "The home page: shows no events and doesn't say that there are none",
@@ -103,9 +133,39 @@ export async function checkSite(
     await askNamedFile("A style file", home.body, "css");
   }
 
-  await ask("An unknown address", "/no-such-page", "not at all", 404);
+  await ask("An unknown address", "/no-such-page", "not at all", {
+    expected: 404,
+  });
   await ask("The icon", "/favicon.ico", "any");
+  if (plainUrl !== null) await checkWithoutEncryption(plainUrl);
+  if (isListed) {
+    const rules = await ask("The rules for search engines", "/robots.txt", "any");
+    if (rules && !/^Sitemap: https:\/\/\S+$/m.test(rules.body)) {
+      problems.push(
+        "The rules for search engines: don't name the list of events",
+      );
+    }
+    await ask("The list of events for search engines", "/sitemap.xml", "any");
+  }
   return problems;
+
+  async function checkWithoutEncryption(address: string) {
+    let location: string | null;
+    try {
+      const response = await fetch(address, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+      await response.body?.cancel();
+      location = response.headers.get("location");
+    } catch {
+      // What nobody answers can't be read by others either.
+      return;
+    }
+    if (!location?.startsWith("https://")) {
+      problems.push("Without encryption: the site doesn't lead to HTTPS");
+    }
+  }
 
   async function askNamedFile(kind: string, html: string, ending: string) {
     const path = new RegExp(`"(/assets/[^"]+\\.${ending})"`).exec(html)?.[1];
@@ -126,6 +186,7 @@ export async function checkSite(
 export async function checkSiteUntilFine(
   url: string,
   {
+    isListed = false,
     waitMs = 0,
     forMs = 60_000,
     pauseMs = 5_000,
@@ -136,6 +197,7 @@ export async function checkSiteUntilFine(
   const end = Date.now() + forMs;
   for (;;) {
     const problems = await checkSite(url, {
+      isListed,
       requestTimeoutMs,
       until: end + requestTimeoutMs,
     });

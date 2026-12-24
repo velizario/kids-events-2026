@@ -19,6 +19,8 @@ export function EventDetailsView({
   asOf,
   titleRef,
   share,
+  report,
+  onOpenOrganiser,
   isPreview = false,
 }: {
   /** A preview has no ID yet. */
@@ -29,6 +31,10 @@ export function EventDetailsView({
   titleRef?: Ref<HTMLHeadingElement>;
   /** How to pass the event on, below its details. */
   share?: ReactNode;
+  /** How to say that something is wrong, at the end of the details. */
+  report?: ReactNode;
+  /** Somebody follows the link to the organiser. */
+  onOpenOrganiser?: () => void;
   /** Shown before it is sent: its links don't replace the page. */
   isPreview?: boolean;
 }) {
@@ -90,6 +96,7 @@ export function EventDetailsView({
             {formatLastCheck(event.lastCheckedOn, asOf)}
           </p>
         )}
+        {report}
       </div>
       {event.organiserUrl !== null &&
         (isPreview ? (
@@ -99,7 +106,10 @@ export function EventDetailsView({
             </OutsideLink>
           </p>
         ) : (
-          <OrganiserLink address={event.organiserUrl} />
+          <OrganiserLink
+            address={event.organiserUrl}
+            onOpen={onOpenOrganiser}
+          />
         ))}
     </article>
   );
@@ -170,11 +180,18 @@ function Place({
 }
 
 /** Stays at the bottom of the screen, and below the text once it is reached. */
-function OrganiserLink({ address }: { address: string }) {
+function OrganiserLink({
+  address,
+  onOpen,
+}: {
+  address: string;
+  onOpen?: () => void;
+}) {
   return (
     <div className="sticky bottom-0 bg-cream px-4 pt-3 pb-4">
       <a
         href={address}
+        onClick={onOpen}
         className="block rounded-2xl bg-action px-4 py-3 text-center font-bold text-white"
       >
         {texts.toOrganiser}
