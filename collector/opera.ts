@@ -122,11 +122,9 @@ function readCalendar(
   const skipped: Skipped[] = [];
   let itemsRead = 0;
   for (const day of list.querySelectorAll(".section")) {
-    const [number, name, weekday] = [
-      ".day-number",
-      ".week",
-      ".day-words",
-    ].map((part) => textOf(only(day, part, `parts ${part}`, where)));
+    const [number, name, weekday] = [".day-number", ".week", ".day-words"].map(
+      (part) => textOf(only(day, part, `parts ${part}`, where)),
+    );
 
     for (const item of day.querySelectorAll("article.item")) {
       itemsRead += 1;
@@ -155,9 +153,7 @@ function readItem(
   item: HTMLElement,
   where: string,
 ): Omit<Entry, "startsAt"> | Skipped {
-  const title = textOf(
-    only(item, ".item__description__name", "titles", where),
-  );
+  const title = textOf(only(item, ".item__description__name", "titles", where));
   const hall = textOf(only(item, ".item__location__scene", "halls", where));
   const address = addressInSofia(
     textOf(only(item, ".item__location__address", "addresses", where)),

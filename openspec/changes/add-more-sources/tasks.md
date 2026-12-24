@@ -24,7 +24,7 @@ Scenario names refer to `specs/event-collection/spec.md` (EC), `event-list` (EL)
 
 ### Task 2.3: Read Theatre Sofia
 
-- [ ] 2.3 Read Theatre Sofia (decision 6). As 2.2, in `tests/sources/sofia-theatre/`: the EC scenarios of this theatre, the turn of the year, an empty repertoire, unexpected pages. Then the reader and its record. Verify: `npm test` passes. Commit: `NOKEY: Read the children's shows of Theatre Sofia`
+- [x] 2.3 Read Theatre Sofia (decision 6). As 2.2, in `tests/sources/sofia-theatre/`: the EC scenarios of this theatre, the turn of the year, an empty repertoire, unexpected pages. Then the reader and its record. Verify: `npm test` passes. Commit: `NOKEY: Read the children's shows of Theatre Sofia`
 
 ## 3. Running it
 

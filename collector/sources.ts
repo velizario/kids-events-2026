@@ -3,6 +3,7 @@
 import * as opera from "./opera.ts";
 import { HOSTS, readEvents } from "./puppet-theatre.ts";
 import type { Source } from "./source.ts";
+import * as theatreSofia from "./theatre-sofia.ts";
 
 export const SOURCES: Source[] = [
   {
@@ -18,5 +19,12 @@ export const SOURCES: Source[] = [
     permittedOn: null,
     origins: [opera.SITE],
     readEvents: opera.readEvents,
+  },
+  {
+    name: "sofia-theatre",
+    record: "docs/sources/sofia-theatre.md",
+    permittedOn: null,
+    origins: [theatreSofia.SITE],
+    readEvents: theatreSofia.readEvents,
   },
 ];

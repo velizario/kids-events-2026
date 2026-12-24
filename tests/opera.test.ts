@@ -176,15 +176,40 @@ describe("the age", () => {
 describe("a page that looks different is an error", () => {
   test.each<[string, string | RegExp, string, RegExp]>([
     ["no list", "page-calendar__content-wrapper", "renamed", /0 lists/],
-    ["another month", 'data-content="2027-01"', 'data-content="2027-02"', /shows "2027-02"/],
+    [
+      "another month",
+      'data-content="2027-01"',
+      'data-content="2027-02"',
+      /shows "2027-02"/,
+    ],
     ["not the list for children", "sob-button-active", "renamed", /filters/],
     ["a renamed day", 'class="section"', 'class="renamed"', /outside the days/],
-    ["a wrong weekday", ">събота<", ">петък<", /unexpected date "16 януари петък/],
-    ["another month's name", '"week">януари', '"week">юни', /unexpected date "16 юни/],
+    [
+      "a wrong weekday",
+      ">събота<",
+      ">петък<",
+      /unexpected date "16 януари петък/,
+    ],
+    [
+      "another month's name",
+      '"week">януари',
+      '"week">юни',
+      /unexpected date "16 юни/,
+    ],
     ["an unexpected time", "> 11:00<", "> 11.00<", /unexpected date/],
-    ["no title", /<h2 class="item__description__name">.*?<\/h2>/, "", /0 titles/],
+    [
+      "no title",
+      /<h2 class="item__description__name">.*?<\/h2>/,
+      "",
+      /0 titles/,
+    ],
     ["no place", "item__location__scene", "renamed", /0 halls/],
-    ["a link elsewhere", `${SITE}/repertoire/901">`, 'https://example.org/901">', /unexpected link/],
+    [
+      "a link elsewhere",
+      `${SITE}/repertoire/901">`,
+      'https://example.org/901">',
+      /unexpected link/,
+    ],
   ])("%s", async (_, from, to, message) => {
     await expect(inJanuary(from, to)).rejects.toThrow(message);
   });

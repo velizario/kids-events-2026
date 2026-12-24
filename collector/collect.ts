@@ -13,13 +13,7 @@ import { readSettings, type Settings } from "./collection-settings.ts";
 import { reasonOf } from "./database-error.ts";
 import { createPageFetcher, type FetchPage } from "./fetch-page.ts";
 import { twoDigits } from "./page.ts";
-import type {
-  CollectedEvent,
-  Log,
-  Month,
-  Reading,
-  Source,
-} from "./source.ts";
+import type { CollectedEvent, Log, Month, Reading, Source } from "./source.ts";
 import { SOURCES } from "./sources.ts";
 
 /** What a source has from `fromDay` until the day before `untilDay`. */
