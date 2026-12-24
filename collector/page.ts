@@ -95,3 +95,22 @@ export function quoted(text: string): string {
 export function twoDigits(value: number | string): string {
   return String(value).padStart(2, "0");
 }
+
+/**
+ * The youngest age for children that a text states, such as 3 for "за деца над
+ * 3 години". Null if it states none, or different ones.
+ */
+export function youngestAge(text: string): number | null {
+  const stated = collapsed(text).matchAll(
+    /(?<!\p{L})деца(?:та)?\s*\(?\s*(?:на възраст\s+)?(?:над|от)\s+(\d{1,2})\s*(?:г\.|год\.|години|годишна възраст)/giu,
+  );
+  const ages = new Set([...stated].map(([, age]) => Number(age)));
+  return ages.size === 1 ? [...ages][0] : null;
+}
+
+/** Without the town, which the site adds itself. Null outside Sofia. */
+export function addressInSofia(written: string): string | null {
+  const town = /^(?:София 1\d{3}|(?:1\d{3} )?София),? (?=\S)/;
+  const address = collapsed(written);
+  return town.test(address) ? address.replace(town, "") : null;
+}

@@ -20,7 +20,7 @@ Scenario names refer to `specs/event-collection/spec.md` (EC), `event-list` (EL)
 
 ### Task 2.2: Read the opera
 
-- [ ] 2.2 Read the opera (decision 6). Made-up sample pages with the site's structure in `tests/sources/opera/`. Failing tests first: the EC scenarios of the opera, unexpected pages, several halls, two performances on one day. Then write the reader and its record in `docs/sources/`, without permission. Verify: `npm test` passes. Commit: `NOKEY: Read the opera's children's performances`
+- [x] 2.2 Read the opera (decision 6). Made-up sample pages with the site's structure in `tests/sources/opera/`. Failing tests first: the EC scenarios of the opera, unexpected pages, several halls, two performances on one day. Then write the reader and its record in `docs/sources/`, without permission. Verify: `npm test` passes. Commit: `NOKEY: Read the opera's children's performances`
 
 ### Task 2.3: Read Theatre Sofia
 
