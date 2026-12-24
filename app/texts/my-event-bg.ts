@@ -37,7 +37,7 @@ export const myEventTexts = {
 /** What became of a step, or why it didn't work. */
 export const myEventNotices: Record<MyEventNotice, string> = {
   cancelled:
-    "Събитието е отменено. Вече не е в списъка, а страницата му го показва.",
+    "Събитието е отменено. Вече не е в списъка, а на страницата му пише, че е отменено.",
   restored: "Събитието отново е в списъка.",
   withdrawn: "Промяната е оттеглена.",
   notPossible:

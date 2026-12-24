@@ -25,6 +25,16 @@ Non-goals: see the proposal.
 
 **Pages:** `/my-events/<id>` with what can be done, `/my-events/<id>/change` with the form. Buttons are on their own page with an explanation, not in the list, where a slip would cancel an event.
 
+## Decisions made while building
+
+- **The dates in the form for a change replace all earlier ones,** and it is filled in with coming dates only. The form takes no past dates. Cost if wrong: the page of a series loses the dates that are over, which it doesn't show anyway.
+- **A session that ends while someone fills in a change gives a notice, not the sign-in page.** What was typed stays, and they sign in in another tab. Cost: one more step for them.
+- **The email about a change says only that the description differs,** not how: the old text can have 2,000 characters. The page for deciding shows both.
+- **The public version in that email is without the dates that were over when the change was sent.** So the email stays the same when it is tried again; otherwise the email service would refuse it.
+- **Withdrawing an event leads back to the list,** because the event has no page any more; withdrawing a change stays on the event's page.
+- **For a change, the link to the admin's page leads to the public event,** where the admin can hide it or block the sender.
+- **A refused change can't be accepted later in Supabase,** unlike a refused event. The organiser sends it again. Cost: an email when the admin made a mistake.
+
 ## Personal data
 
 Nothing new. A change holds the same as a sent event, and goes with it: 30 days after its last date, or with the account.

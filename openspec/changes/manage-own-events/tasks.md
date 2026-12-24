@@ -11,11 +11,11 @@
 
 ## 3. Texts
 
-- [ ] 3.1 Terms, `docs/architecture.md`, `docs/deployment.md`, `AGENTS.md`, brief and roadmap where they describe today's behaviour
+- [x] 3.1 Terms, `docs/architecture.md`, `docs/deployment.md`, `AGENTS.md`, brief and roadmap where they describe today's behaviour
 
 ## 4. Final check
 
-- [ ] 4.1 `npm run verify`, `verify:db`, `verify:browser`, `verify:built`; a real run at phone size; decisions in `design.md`
+- [x] 4.1 `npm run verify`, `verify:db`, `verify:browser`, `verify:built`; a real run at phone size; decisions in `design.md`
 
 ## Workflow follow-up
 
