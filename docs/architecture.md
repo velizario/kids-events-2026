@@ -18,7 +18,7 @@ official sources ──► collection job (GitHub, daily) ┤
 ### Flow 1: show a page
 1. `workers/app.ts` receives the request and passes it to React Router.
 2. The matching route in `app/routes/` renders on the server, with texts from `app/texts/`.
-3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites.
+3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites. The page for deciding on an event (flow 12) has `strict-origin` instead.
 4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
 
@@ -110,7 +110,7 @@ official sources ──► collection job (GitHub, daily) ┤
 3. `POST` decides with `decide_submission()`. `parseReason()` in `app/domain/review.ts` checks the reason first: more than 500 characters, or one that the database can't store, is a 422. An unknown button is a 400.
 4. After a decision, also an earlier one, a 303 leads back to the link. The page then says what was decided and offers no choice. It links to the event's page only while the event is public. The first decision stands. A new one starts sending the email to the sender (flow 11).
 5. An event without a date left can only be refused; a request to publish it is a 409. If the decision can't be confirmed within 3 seconds, the answer is a 503 with the reason still in its field. Trying again is safe. Without scripts the same 3 seconds also cover reading the event again, and the page can come without it.
-6. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The code of the link isn't in any log, and the page's links to other sites tell them nothing.
+6. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The site never logs the code of the link, and Cloudflare's logs leave out what comes after `?` in the address. They can hold request headers, so every answer of this address, also for scripts, has `Referrer-Policy: strict-origin`: the page's requests name only the site's origin as `Referer`. Not `no-referrer`, because the forms would then send `Origin: null` and be refused. `strict-origin` would name the origin to other sites too, so the page's links to them have `noreferrer`.
 7. All of it works without scripts. With them, a request that gets no answer keeps the page and the reason, with a notice.
 
 ### Flow 13: tell the owner when emails are stuck

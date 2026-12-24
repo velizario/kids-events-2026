@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
 import { reviewLink } from "../../app/lib/review-link.server";
 import type { ReviewRow } from "../stand-in-database";
@@ -146,6 +146,51 @@ for (const scripts of [true, false]) {
       await toPublish(page).click();
       await expect(decided(page, "публикувано")).toBeVisible();
     });
+
+    for (const verdict of ["публикувано", "отказано"] as const) {
+      test(`no request carries the code as Referer: ${verdict}`, async ({
+        app,
+        context,
+        page,
+      }) => {
+        const link = await addEvent(app);
+        const code = new URL(link).searchParams.get("code")!;
+        const requests: Request[] = [];
+        context.on("request", (request) => requests.push(request));
+        await open(page, link);
+
+        await (verdict === "отказано" ? toRefuse : toPublish)(page).click();
+        await expect(decided(page, verdict)).toBeVisible();
+        await page.reload();
+        await expect(decided(page, verdict)).toBeVisible();
+        if (verdict === "публикувано") {
+          await page
+            .getByRole("link", { name: "Вижте страницата на събитието" })
+            .click();
+          await expect(page).toHaveURL(`${app.siteUrl}events/${ID}`);
+        }
+
+        const origin = new URL(app.siteUrl).origin;
+        const sent = await Promise.all(
+          requests.map(async (request) => ({
+            method: request.method(),
+            path: new URL(request.url()).pathname,
+            headers: await request.allHeaders(),
+          })),
+        );
+        for (const { path, headers } of sent) {
+          expect(headers.referer ?? "", path).not.toContain(code);
+        }
+        // The page's own requests are among them, and still say where from.
+        expect(sent.map(({ headers }) => headers.referer)).toContain(
+          `${origin}/`,
+        );
+        const decisions = sent.filter(({ method }) => method === "POST");
+        expect(decisions.map(({ headers }) => headers.origin)).toEqual([
+          origin,
+        ]);
+      });
+    }
 
     test("reloading after a decision sends nothing", async ({ app, page }) => {
       await open(page, await addEvent(app));

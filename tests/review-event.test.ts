@@ -335,6 +335,52 @@ describe("with email settings", () => {
       expect(service.requests).toEqual([]);
     });
 
+    test("no answer lets the browser pass on the code as Referer", async () => {
+      const wrong = link.split("?")[0];
+      const fails: RequestListener = (_, response) => {
+        response.statusCode = 500;
+        response.end();
+      };
+      const statuses: number[] = [];
+      const ask = async (address: string, options: RequestInit = {}) => {
+        const { status, headers } = await fetch(address, {
+          redirect: "manual",
+          ...options,
+        });
+        statuses.push(status);
+        // Not `no-referrer`: the buttons would send `Origin: null`.
+        expect(headers.get("referrer-policy"), `${status}`).toBe(
+          "strict-origin",
+        );
+        expect(headers.get("x-robots-tag")).toBe("noindex, nofollow");
+      };
+      const press = (intent: string) => ({
+        method: "POST",
+        body: new URLSearchParams({ intent }),
+      });
+      const forScripts = (address: string) =>
+        address.replace(/(\?|$)/, ".data$1");
+
+      for (const form of [(address: string) => address, forScripts]) {
+        await ask(form(link));
+        await ask(form(wrong));
+        await ask(form(link), press("x"));
+        app.database.answerWith(fails);
+        await ask(form(link));
+        app.database.answerWithRows([]);
+      }
+      // The router doesn't tell capitals apart.
+      await ask(link.replace("review-event", "Review-Event"));
+      await ask(link, press("approved"));
+      await ask(forScripts(link), press("approved"));
+
+      expect(statuses).toEqual([
+        ...[200, 404, 400, 503],
+        ...[200, 404, 400, 503],
+        ...[200, 303, 202],
+      ]);
+    });
+
     test("another site can't press the buttons", async () => {
       const { status } = await post(
         link,

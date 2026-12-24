@@ -35,7 +35,7 @@ They are `security definer`, granted to `anon` only, and touch only events with 
 ### 2. The link holds a code made from the key
 `/review-event/<id>?code=<HMAC-SHA-256 of the event's ID with SITE_KEY>`. The Worker checks it in constant time before asking the database. Nothing about links is stored. A link works while the event waits in the database; replacing the key ends all of them.
 
-Logs drop the query, `Referrer-Policy: same-origin` keeps it from other sites, and answers are `no-store`. Whoever gets the forwarded email can decide on that one event: accepted, as for any approval by email.
+Logs drop the query, `Referrer-Policy: strict-origin` keeps the code out of the `Referer` of the page's own requests, whose headers logs can hold, links to other sites are `noreferrer`, and answers are `no-store`. Whoever gets the forwarded email can decide on that one event: accepted, as for any approval by email.
 
 The code is shown to the admin only, never in an answer to a visitor.
 
