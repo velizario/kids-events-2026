@@ -5,7 +5,7 @@
 
 ## 2. Reports and counting
 
-- [ ] 2.1 Database for reports and counts with rules for who may do what, tests in `tests/db/` first
+- [x] 2.1 Database for reports and counts with rules for who may do what, tests in `tests/db/` first
 - [ ] 2.2 Form for reporting, email to the admin, open reports on the admin's page, tests first, also in the browser
 - [ ] 2.3 Counting of views, visits and clicks, numbers on the admin's page, tests first, also in the browser
 

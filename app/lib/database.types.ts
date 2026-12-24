@@ -33,6 +33,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"daily_counts": {
+                  Row: {
+                    "amount": number,"day": string,"kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"day": string,"kind": string
+                  }
+                  Update: {
+                    "amount"?: number,"day"?: string,"kind"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"event_emails": {
                   Row: {
                     "attempts": number,"created_at": string,"event_id": string,"id": string,"kind": string,"last_problem": string | null,"next_attempt_at": string,"sent_at": string | null
@@ -67,6 +81,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "event_performances_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_reports": {
+                  Row: {
+                    "attempts": number,"event_id": string,"id": string,"kind": string,"last_problem": string | null,"message": string | null,"next_attempt_at": string,"reported_at": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"event_id": string,"id"?: string,"kind": string,"last_problem"?: string | null,"message"?: string | null,"next_attempt_at"?: string,"reported_at"?: string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "attempts"?: number,"event_id"?: string,"id"?: string,"kind"?: string,"last_problem"?: string | null,"message"?: string | null,"next_attempt_at"?: string,"reported_at"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_reports_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
@@ -164,6 +198,9 @@ isOneToOne: false
             "admin_block_sender":
 { Args: { "hide_events": boolean,"reason": string,"wanted_id": string }; Returns: string
                            },
+"admin_close_report":
+{ Args: { "report_id": string }; Returns: string
+                           },
 "admin_event":
 { Args: { "wanted_id": string }; Returns: Json
                            },
@@ -178,6 +215,9 @@ isOneToOne: false
 "admin_show_event":
 { Args: { "is_shown": boolean,"wanted_id": string }; Returns: string
                            },
+"admin_site_use":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_switch_source":
 { Args: { "is_on": boolean,"source": string }; Returns: string
                            },
@@ -189,6 +229,9 @@ isOneToOne: false
                            },
 "check_site_key":
 { Args: { "site_key": string }; Returns: undefined
+                           },
+"count_visits":
+{ Args: { "kinds": (string)[],"site_key": string }; Returns: undefined
                            },
 "decide_submission":
 { Args: { "reason": string,"site_key": string,"verdict": string,"wanted_id": string }; Returns: string
@@ -203,6 +246,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_old_blocks":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"delete_old_reports":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_old_submissions":
@@ -256,6 +302,12 @@ isOneToOne: false
 "record_email_result":
 { Args: { "email_id": string,"problem": string,"site_key": string,"was_sent": boolean }; Returns: undefined
                            },
+"record_report_result":
+{ Args: { "problem": string,"report_id": string,"site_key": string,"was_sent": boolean }; Returns: undefined
+                           },
+"report_event":
+{ Args: { "kind": string,"message": string,"site_key": string,"wanted_id": string }; Returns: string
+                           },
 "set_site_admin":
 { Args: { "email_hash": string }; Returns: undefined
                            },
@@ -283,6 +335,9 @@ isOneToOne: false
 "take_due_emails":
 { Args: { "site_key": string }; Returns: Json
                            },
+"take_due_reports":
+{ Args: { "site_key": string }; Returns: Json
+                           },
 "title_key":
 { Args: { "title": string }; Returns: string
                            },
@@ -293,6 +348,9 @@ isOneToOne: false
 { Args: { "as_of": string,"at_times"?: (string)[],"for_age"?: number,"in_area"?: string,"in_categories"?: (string)[],"on_weekdays"?: (number)[],"page_offset": number,"page_size": number,"price_limit"?: number }; Returns: {
               "age_max": number,"age_min": number,"area": string,"category": string,"day": string,"event_id": string,"is_match": boolean,"performances": Json,"price_max": number,"price_min": number,"title": string,"unchecked_since": string
             }[]
+                           },
+"upcoming_event_ids":
+{ Args: { "as_of": string }; Returns: (string)[]
                            },
 "waiting_too_long":
 { Args: Record<PropertyKey, never>; Returns: {
