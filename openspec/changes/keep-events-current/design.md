@@ -73,3 +73,11 @@ Publish the previous version of the site: it works with the changed database. Th
 - If the only source is quiet for 10 days, the list says that there are no upcoming events. The owner has been told daily for more than a week by then.
 - The daily check is red every day while a source is quiet. That is intended.
 - A successful collection of wrong data counts as a check. The rules against suspicious collections cover that.
+
+## Decisions made while building
+
+- **Order in the scheduled run:** emails about sent events go first, and at the limit of the service (`status_429`) those about sources aren't taken. Why: people wait for the first ones. If wrong: the owner hears of a quiet source later, but still from the daily check.
+- **`alerts_not_taken` is a log event of its own,** while failed tries keep `email_failed` with the kind. Why: the log tells which of the two questions failed. If wrong: a name to change.
+- **The readable name of a source is in the email texts,** with its name in the database as the fallback. Why: only the admin reads it. If wrong: a new source has a technical name in one email.
+- **The samples have three made-up sources,** so the local site shows the mark, the warning and both emails. Why: nothing else shows them without waiting for days. If wrong: only local data.
+- **Existing tests changed:** exact column lists got `unchecked_since`; tests that look far into the future set the last check to that moment, because old checks now hide events; tests of the daily checks expect two checks. No rule was dropped.

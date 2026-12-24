@@ -25,8 +25,11 @@ const list = (ids: string[]) => ids.map((value) => `'${value}'`).join(", ");
 // The source of what these tests collect.
 const source = "test-access";
 
-const removeTestEvents = `delete from public.events
-  where id in (${list(allEvents)}) or source = '${source}'`;
+const removeTestEvents = [
+  `delete from public.events
+    where id in (${list(allEvents)}) or source = '${source}'`,
+  `delete from public.collection_sources where name = '${source}'`,
+];
 
 // Made up, as all test data is.
 const details = {
@@ -78,7 +81,7 @@ let signedIn: SupabaseClient;
 
 beforeAll(async () => {
   await runSql(
-    removeTestEvents,
+    ...removeTestEvents,
     `insert into public.events (id, title, category, is_published) values
       ('${published}', 'Test published', 'theatre', true),
       ('${deleted}', 'Test deleted', 'other', true)`,
@@ -104,7 +107,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    await runSql(removeTestEvents);
+    await runSql(...removeTestEvents);
   } finally {
     await user.remove();
   }

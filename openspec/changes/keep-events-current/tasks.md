@@ -32,7 +32,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL), `event-details` (ED) an
 
 ### Task 4.1: Check the whole change
 
-- [ ] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database, at phone size: the sample events show a mark, a warning and one event only at its address, and the email about the quiet source is in the local inbox. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database, at phone size: the sample events show a mark, a warning and one event only at its address, and the email about the quiet source is in the local inbox. Fix what fails, and commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 
