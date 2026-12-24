@@ -7,6 +7,12 @@ permissions:
   contents: read
 jobs:
   database:
+    # All tests, split by file over two machines that each have a database. The
+    # files of one machine share it and run one after the other.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -19,7 +25,7 @@ jobs:
       # Linux may give the database's ports to a download, and then it can't start.
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm run db:start
-      - run: npm run verify:db
+      - run: npm run verify:db -- --shard=${{ matrix.part }}/2
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
