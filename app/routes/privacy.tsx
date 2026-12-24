@@ -1,3 +1,4 @@
+import { PageAddress } from "../lib/page-address";
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { texts } from "../texts/bg";
 import {
@@ -21,6 +22,7 @@ export default function Privacy() {
   return (
     <main className="mx-auto max-w-xl p-6 wrap-anywhere">
       <title>{`${privacyNotice.title} | ${texts.siteName}`}</title>
+      <PageAddress path="/privacy" />
       <h1 className="text-3xl font-bold">{privacyNotice.title}</h1>
       <p className="mt-2 text-muted">{privacyNotice.lastChanged}</p>
       {shown.map(({ heading, text }) => (

@@ -150,13 +150,22 @@ test("a shared link has a preview with the title and description", async () => {
   });
 }, 30_000);
 
-test("the preview of an event without a description is about the site", async () => {
+test("the preview of an event without a description has its facts", async () => {
   const { html } = await openEvent({ description: null });
 
-  const description = "Събития за деца в София на едно място.";
+  const description =
+    "Петък, 9 януари 2099 г., 10:30 · Примерен куклен театър · 3–7 г. · 8 €";
   expect(previewOf(html)).toMatchObject({
     description,
     "og:description": description,
+  });
+}, 30_000);
+
+test("the preview of a past event without details is about the site", async () => {
+  const { html } = await openEvent({ ...bare, performances: [] });
+
+  expect(previewOf(html)).toMatchObject({
+    description: "Събития за деца в София на едно място.",
   });
 }, 30_000);
 

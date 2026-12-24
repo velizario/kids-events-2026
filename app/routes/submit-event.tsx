@@ -32,6 +32,7 @@ import {
   organiserSession,
   withOrganiser,
 } from "../lib/organiser-session.server";
+import { PageAddress } from "../lib/page-address";
 import { sendDueEmailsAfterAnswer } from "../lib/send-emails.server";
 import { sendSubmission } from "../lib/send-submission.server";
 import { readSubmissionRequest } from "../lib/submission-request.server";
@@ -197,6 +198,7 @@ export default function SubmitEvent({
   return (
     <>
       <title>{pageTitle(step)}</title>
+      <PageAddress path="/submit-event" />
       {step?.name === "preview" ? (
         <SubmissionPreview
           {...step}

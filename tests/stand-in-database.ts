@@ -156,6 +156,9 @@ export async function startStandInDatabase() {
     },
     event_details: ({ wanted_id }) =>
       events.filter((event) => event.event_id === wanted_id),
+    upcoming_event_ids: () => [
+      ...new Set(cards.map(({ event_id }) => event_id)),
+    ],
     health_check: () => true,
     // Knows only an exact repeat, and has no limit.
     submit_event: ({ submission }) => {

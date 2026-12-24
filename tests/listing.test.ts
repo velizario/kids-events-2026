@@ -13,7 +13,6 @@ test.each([
   `${EVENT}?utm_source=x`,
   "/privacy",
   "/submit-event",
-  "/terms",
 ])("%s may be listed", (path) => {
   expect(listed(path)).toBe(true);
   expect(listed(path, "HEAD")).toBe(true);

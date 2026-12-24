@@ -20,8 +20,10 @@ test("the site has only the known addresses, and none starts a collection", () =
     "privacy",
     // Opens only with the code from the email to the admin.
     "review-event/:eventId",
+    "robots.txt",
     "sign-in",
     "sign-out",
+    "sitemap.xml",
     "submit-event",
     "submit-event/sent",
     "upcoming-events",

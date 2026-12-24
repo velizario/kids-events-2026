@@ -6,12 +6,15 @@ import {
   useNavigationType,
 } from "react-router";
 
+import { eventMarkup } from "../domain/event-markup";
 import { EventDetailsView } from "../components/event-details";
 import { ShareEvent } from "../components/share-event";
 import { loadEventDetails } from "../lib/event-details.server";
 import { isFromList, opensHere } from "../lib/opened-from-list";
+import { PageAddress } from "../lib/page-address";
 import { useShare } from "../lib/use-share";
 import { texts } from "../texts/bg";
+import { formatEventSummary } from "../texts/event-summary-bg";
 import type { Route } from "./+types/event";
 
 export { ErrorPage as ErrorBoundary } from "./error-page";
@@ -20,14 +23,19 @@ export function meta({ loaderData }: Route.MetaArgs) {
   // Without an event the error page has its own title.
   if (!loaderData) return [];
 
-  const { event } = loaderData;
+  const { event, asOf, url } = loaderData;
   const title = `${event.title} | ${texts.siteName}`;
-  const description = event.description ?? texts.siteDescription;
+  const description = event.description ?? formatEventSummary(event, asOf);
+  const markup = eventMarkup(event, url, texts.city);
   return [
     { title },
     { name: "description", content: description },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
+    { property: "og:site_name", content: texts.siteName },
+    { property: "og:locale", content: "bg_BG" },
+    // The router makes sure that no text in it ends the script.
+    ...(markup.length > 0 ? [{ "script:ld+json": markup }] : []),
   ];
 }
 
@@ -37,7 +45,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (loaded.status === "notFound") throw data(null, { status: 404 });
   if (loaded.status === "failed") throw data(null, { status: 503 });
 
-  return { event: loaded.event, asOf: asOf.toISOString() };
+  const { event } = loaded;
+  const url = new URL(`/events/${event.eventId}`, request.url).href;
+  return { event, asOf: asOf.toISOString(), url };
 }
 
 export default function Event({ loaderData }: Route.ComponentProps) {
@@ -63,6 +73,7 @@ export default function Event({ loaderData }: Route.ComponentProps) {
   return (
     // What gets the focus must not end up behind the organiser's button.
     <main className="mx-auto max-w-xl [&_a]:scroll-mb-24 [&_button]:scroll-mb-24">
+      <PageAddress path={`/events/${loaderData.event.eventId}`} />
       <a
         href="/"
         onClick={handleToList}

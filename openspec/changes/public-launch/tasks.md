@@ -1,7 +1,7 @@
 ## 1. Findable
 
 - [x] 1.1 Listing rule and settings, tests first: `app/domain/listing.ts`; `SITE_LISTED` in the Worker, `scripts/deployment-settings.ts`, `scripts/deploy.ts` (own domain, refused without emails) and `scripts/check-site.ts`; the variable in `deploy.yml`
-- [ ] 1.2 `/robots.txt`, `/sitemap.xml`, fixed addresses, structured data and texts for shared links, with the first part of the migration (`upcoming_event_ids`), tests first
+- [x] 1.2 `/robots.txt`, `/sitemap.xml`, fixed addresses, structured data and texts for shared links, with the first part of the migration (`upcoming_event_ids`), tests first
 
 ## 2. Reports and counting
 

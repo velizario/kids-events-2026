@@ -9,13 +9,14 @@ import {
 
 import { LoadingBar } from "./components/loading-bar";
 import { hasAccounts } from "./lib/accounts-setting.server";
+import type { Route } from "./+types/root";
 import "./app.css";
 
-export function loader() {
-  return { hasAccounts: hasAccounts() };
+export function loader({ request }: Route.LoaderArgs) {
+  return { hasAccounts: hasAccounts(), origin: new URL(request.url).origin };
 }
 
-/** A setting doesn't change while a page is open. */
+/** Neither a setting nor the site's address changes while a page is open. */
 export function shouldRevalidate() {
   return false;
 }
