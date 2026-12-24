@@ -57,9 +57,10 @@ export function standInAdmin(reviews: ReviewRow[]) {
     admin_overview: () => ({
       waiting: reviews
         .filter((one) => !one.decision && !one.is_published && !one.is_over)
-        .map(({ event_id, title, performances }) => ({
+        .map(({ event_id, title, performances, changes }) => ({
           event_id,
           title,
+          is_change: Boolean(changes),
           starts_at: performances[0].starts_at,
         })),
       sources: admin.sources,

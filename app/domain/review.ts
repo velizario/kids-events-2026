@@ -4,6 +4,9 @@ import { clean, textMistake, VISIBLE } from "./submission";
 /** What the admin can decide on a sent event. */
 export type Verdict = "approved" | "refused";
 
+/** What became of it; the sender can take it back while it waits. */
+export type Decision = Verdict | "withdrawn";
+
 /** The most characters of a reason, counted as those of a sent event. */
 export const REASON_LIMIT = 500;
 
@@ -16,12 +19,19 @@ export type EventReview = {
   /** The sender's, which is never public. */
   contactEmail: string;
   /** Null while the event waits. */
-  decision: Verdict | null;
+  decision: Decision | null;
   /** The administrator can hide an event after it was approved. */
   isPublished: boolean;
   refusalReason: string | null;
   /** No date is left, so the event can only be refused. */
   isOver: boolean;
+  /** Null if it is an event of its own, not a change of one. */
+  changes: {
+    /** The event as it is now, at the address that stays. */
+    event: EventDetails;
+    /** The administrator can have hidden it. */
+    isPublished: boolean;
+  } | null;
 };
 
 /**

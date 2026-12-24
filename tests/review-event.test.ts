@@ -11,7 +11,12 @@ import {
   test,
 } from "vitest";
 
-import { formatDay, reviewMistakes, reviewNotices } from "../app/texts/bg";
+import {
+  formatDay,
+  reviewMistakes,
+  reviewNotices,
+  reviewTexts,
+} from "../app/texts/bg";
 import { sofiaDay } from "../app/domain/event-details";
 import { reviewLink } from "../app/lib/review-link.server";
 import { startApp } from "./app-server";
@@ -135,6 +140,83 @@ describe("with email settings", () => {
     service.requests.length = 0;
     service.accept();
     app.database.reviews.push(waiting());
+  });
+
+  describe("a change", () => {
+    const published = () =>
+      waiting({
+        event_id: OTHER_ID,
+        decision: "approved",
+        is_published: true,
+        venue: "Стара зала",
+      });
+    /** Puts a change that waits in the place of the sent event. */
+    const addChange = (state: Partial<ReviewRow> = {}) => {
+      const event = { ...published(), ...state };
+      app.database.reviews.length = 0;
+      app.database.reviews.push(waiting({ changes: event }), event);
+      return event;
+    };
+
+    test("says so, with what differs and a link to the public page", async () => {
+      addChange();
+      const { page } = await open(link);
+      expect(main(page)).toContain(reviewTexts.changeHeading);
+      const list = page.querySelector("#changes")!;
+      expect(list.querySelectorAll("dt").map(({ text }) => text)).toEqual([
+        "Място",
+      ]);
+      expect(list.text).toContain("Стара зала");
+      expect(list.text).toContain("Работилница Пример");
+      expect(
+        page.querySelector(`#review a[href="/events/${OTHER_ID}"]`),
+      ).not.toBeNull();
+      expect(buttons(page)).toEqual(["approved", "refused"]);
+    });
+
+    test("without a difference, it says that", async () => {
+      addChange({ venue: "Работилница Пример" });
+      const { page } = await open(link);
+      expect(main(page)).toContain(reviewTexts.nothingDiffers);
+    });
+
+    test("of a hidden event: says that it stays hidden", async () => {
+      addChange({ is_published: false });
+      const { page } = await open(link);
+      expect(main(page)).toContain(reviewTexts.changeOfHidden);
+      expect(page.querySelector(`a[href="/events/${OTHER_ID}"]`)).toBeNull();
+    });
+
+    test("approved: leads to the event's own address", async () => {
+      addChange();
+      const { location } = await post(link, { intent: "approved" });
+      const { page } = await open(new URL(location!, app.siteUrl).href);
+      expect(main(page)).toContain("промяната е приета");
+      expect(
+        page.querySelector(`#review a[href="/events/${OTHER_ID}"]`),
+      ).not.toBeNull();
+      expect(page.querySelector("#changes")).toBeNull();
+      expect(buttons(page)).toEqual([]);
+      expect(calls("decide_submission")).toHaveLength(1);
+    });
+
+    test("Withdrawn meanwhile: says so, and nothing can be decided", async () => {
+      addChange();
+      app.database.reviews[0].decision = "withdrawn";
+      const { status, location } = await post(link, { intent: "approved" });
+      expect(status).toBe(303);
+      const { page } = await open(new URL(location!, app.siteUrl).href);
+      expect(main(page)).toContain("промяната е оттеглена");
+      expect(buttons(page)).toEqual([]);
+      expect(service.requests).toEqual([]);
+    });
+  });
+
+  test("Withdrawn event: says so, and nothing can be decided", async () => {
+    app.database.reviews[0].decision = "withdrawn";
+    const { page } = await open(link);
+    expect(main(page)).toContain("събитието е оттеглено");
+    expect(buttons(page)).toEqual([]);
   });
 
   afterEach(async () => {

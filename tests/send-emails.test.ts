@@ -220,6 +220,48 @@ describe("with email settings", () => {
     expect(JSON.stringify(email)).not.toMatch(/admin@|code=/);
   });
 
+  test("a change: the admin gets what differs, and the organiser the result", async () => {
+    await sendEvent();
+    await expect.poll(() => database.emails[0].isSent).toBe(true);
+    const event = database.reviews[0];
+    service.requests.length = 0;
+    database.addEmail({
+      id: id(1),
+      event_id: id(2),
+      kind: "review",
+      is_change: true,
+      event: { ...event, venue: "Нова зала", changes: event },
+    });
+    for (const [number, kind] of [
+      [3, "approved"],
+      [4, "refused"],
+    ] as const) {
+      database.addEmail({
+        id: id(number),
+        event_id: event.event_id,
+        kind,
+        is_change: true,
+        title: event.title,
+        refusal_reason: null,
+        to: "sender@example.test",
+      });
+    }
+
+    await runOnSchedule();
+
+    const page = `https://events.example.test/events/${event.event_id}`;
+    const [review, approved, refused] = service.requests.map(
+      ({ email }) => email,
+    );
+    expect(review.subject).toMatch(/^Промяна за преглед/);
+    expect(review.text).toContain("ще стане „Нова зала“");
+    expect(review.text).toContain(page);
+    expect(review.text).toContain(`/review-event/${id(2)}?code=`);
+    expect(approved.subject).toMatch(/^Промяната е приета/);
+    expect(approved.text).toContain(page);
+    expect(refused.subject).toMatch(/^Промяната не беше приета/);
+  });
+
   test("a service that is down keeps nobody waiting, and gets the same email later", async () => {
     service.answerWith((request) => request.socket.destroy());
 

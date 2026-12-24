@@ -25,8 +25,18 @@ import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
 const SERVICE_TIMEOUT_MS = 10_000;
 
 /** What `take_due_emails()` gives; the generated types only say JSON. */
-type DueEmail = { id: string; attempt: number; event_id: string } & (
-  | { kind: "review"; event: DetailsRow }
+type DueEmail = {
+  id: string;
+  attempt: number;
+  /** The public event if a change was decided. */
+  event_id: string;
+  is_change: boolean;
+} & (
+  | {
+      kind: "review";
+      /** `changes` is the public version, if this is a change. */
+      event: DetailsRow & { changes: DetailsRow | null };
+    }
   | {
       kind: "approved" | "refused";
       title: string;
@@ -288,15 +298,24 @@ async function write(
 ): Promise<AddressedEmail> {
   if (due.kind === "review") {
     const link = await reviewLink(settings, due.event_id);
+    const { changes } = due.event;
+    const changed = changes && {
+      event: toDetails(changes),
+      url: `${settings.siteUrl}/events/${changes.event_id}`,
+    };
     return {
-      ...reviewEmail(toDetails(due.event), link),
+      ...reviewEmail(toDetails(due.event), link, changed),
       to: settings.adminEmail,
     };
   }
   const email =
     due.kind === "approved"
-      ? approvedEmail(due.title, `${settings.siteUrl}/events/${due.event_id}`)
-      : refusedEmail(due.title, due.refusal_reason);
+      ? approvedEmail(
+          due.title,
+          `${settings.siteUrl}/events/${due.event_id}`,
+          due.is_change,
+        )
+      : refusedEmail(due.title, due.refusal_reason, due.is_change);
   // Not the admin's address, which strangers shouldn't get.
   return { ...email, to: due.to, replyTo: CONTACT_EMAIL };
 }

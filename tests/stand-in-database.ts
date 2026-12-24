@@ -241,8 +241,10 @@ export async function startStandInDatabase() {
       submissions.push(sent);
       return store(submission as SentDetails, null);
     },
-    submission_for_review: ({ wanted_id }) =>
-      reviews.find((review) => review.event_id === wanted_id) ?? null,
+    submission_for_review: ({ wanted_id }) => {
+      const review = reviews.find(({ event_id }) => event_id === wanted_id);
+      return review ? { ...review, changes: review.changes ?? null } : null;
+    },
     // The first decision stands, and adds an email to the sender.
     decide_submission: ({ wanted_id, verdict, reason }) => {
       const review = reviews.find(({ event_id }) => event_id === wanted_id);

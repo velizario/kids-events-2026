@@ -702,7 +702,9 @@ begin
 end
 $$;
 
--- As before, and for a change also the event as it is now.
+-- As before, and for a change also the event that it changes. That one is without
+-- the dates that were over when the change was sent: it stays the same when an
+-- email is tried again, and a change can hold only coming dates.
 create or replace function public.submission_for_review(
   site_key text,
   wanted_id uuid
@@ -730,7 +732,8 @@ begin
           'is_published', changed.is_published
         )
         from public.events as changed
-        cross join public.event_details(changed.id, now()) as now_public
+        cross join public.event_details(changed.id, s.submitted_at)
+          as now_public
         where changed.id = s.changes_event
       )
     )

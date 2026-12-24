@@ -5,7 +5,7 @@ import type {
   DateRow,
   FieldMistakes,
 } from "../domain/submission";
-import type { ReasonMistake, ReviewNotice, Verdict } from "../domain/review";
+import type { Decision, ReasonMistake, ReviewNotice } from "../domain/review";
 import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
@@ -287,6 +287,26 @@ export const reviewTexts = {
     "Изпратено е през сайта и още не е публично. Ето как ще изглежда страницата му. Решавате под него.",
   senderEmail: "Имейл на човека, който го изпрати",
   firstStands: "Първото решение остава и не може да се промени тук.",
+  withdrawnDetails:
+    "Човекът, който го изпрати, се отказа. Няма какво да решавате.",
+  changeHeading: "Решете дали да приемете промяната",
+  changeDetails:
+    "Организаторът иска да промени публикувано събитие. По-долу е какво се променя и как ще изглежда страницата. Решавате под нея.",
+  changesHeading: "Какво се променя",
+  before: "Беше",
+  after: "Ще стане",
+  nothingDiffers: "Няма разлика между старите и новите данни.",
+  changeOfHidden:
+    "Събитието сега е скрито. Ако приемете промяната, то остава скрито, но с новите данни.",
+  toPublicVersion: "Вижте страницата сега",
+  acceptHeading: "Приемане на промяната",
+  acceptDetails:
+    "Новите данни веднага ще заменят старите. Организаторът ще получи имейл.",
+  accept: "Приемете промяната",
+  refuseChangeHeading: "Отказване на промяната",
+  refuseChangeDetails:
+    "Старите данни остават. Организаторът ще получи имейл. Ако напишете причина, тя ще е в него.",
+  refuseChange: "Откажете промяната",
   toEvent: "Вижте страницата на събитието",
   eventNotShown: "В момента не можем да покажем събитието.",
   publishHeading: "Публикуване на събитието",
@@ -317,7 +337,13 @@ export const reviewMistakes: Record<ReasonMistake, string> = {
     "В причината има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
 };
 
-export function formatDecision(decision: Verdict, isPublic: boolean): string {
+export function formatDecision(
+  decision: Decision,
+  isPublic: boolean,
+  isChange: boolean,
+): string {
+  if (isChange) return `Вече е решено: промяната е ${changeResults[decision]}.`;
+  if (decision === "withdrawn") return "Вече е решено: събитието е оттеглено.";
   const result =
     decision === "refused"
       ? "отказано"
@@ -326,6 +352,12 @@ export function formatDecision(decision: Verdict, isPublic: boolean): string {
         : "одобрено, но сега не е публично";
   return `Вече е решено: събитието е ${result}.`;
 }
+
+const changeResults: Record<Decision, string> = {
+  approved: "приета",
+  refused: "отказана",
+  withdrawn: "оттеглена",
+};
 
 export function formatRefusalReason(reason: string | null): string {
   return reason === null ? "Не е посочена причина." : `Причина: ${reason}`;
