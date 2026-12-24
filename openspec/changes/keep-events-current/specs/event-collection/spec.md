@@ -18,7 +18,7 @@ The system SHALL store when a source was last collected successfully, also when 
 - **THEN** the request is refused
 
 ### Requirement: Owner learns that a source went quiet
-When a source had no successful collection for more than 36 hours, whatever the reason, the owner SHALL be told in two ways that don't depend on each other: by one email from the site, if it has email settings, and by the daily check outside the site, which SHALL fail each day until the source is collected again or the owner ends the reminders because the source was stopped on purpose. When the source's events are left out of the list, the site SHALL send one more email. Both SHALL say which source it is, since when, and what to do.
+When a source had no successful collection for more than 36 hours, the owner SHALL be told by one email from the site, if it has email settings, and by the daily check outside the site, which SHALL fail each day. When the source's events are left out of the list, the site SHALL send one more email. All of them SHALL name the source, since when, and what to do. They SHALL end when the source is collected again, or when the owner ends them for a source stopped on purpose.
 
 #### Scenario: Scheduled collection never started
 - **GIVEN** a source that was last collected two days ago, and no run since
