@@ -136,7 +136,9 @@ describe("the email about a published event", () => {
 
     expect(subject).toBe("Събитието ви е публикувано: Ателие за маски");
     for (const body of [text, shown(html)]) {
-      expect(body).toContain("„Ателие за маски“");
+      expect(body).toContain(
+        "Събитието „Ателие за маски“ вече е публично и родителите могат да го намерят.",
+      );
       expect(body).toContain(EVENT_URL);
       expect(body).toContain("Получавате този имейл, защото");
       expect(body).toContain(CONTACT_EMAIL);
@@ -212,6 +214,18 @@ describe("page code in what people typed", () => {
       expect(parse(html).querySelectorAll("img")).toEqual([]);
       expect(shown(html)).not.toBe("");
       expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+    }
+  });
+
+  test("a title can't turn the direction of the text around it", () => {
+    const controls = "\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069";
+    // The joiner in the emoji stays.
+    const title = `Ден ${controls}на 👨‍👩‍👧`;
+    const { subject, text, html } = approvedEmail(title, EVENT_URL);
+
+    for (const part of [subject, text, html]) {
+      expect(part).toContain("Ден на 👨‍👩‍👧");
+      expect(part).not.toMatch(/[\u202A-\u202E\u2066-\u2069]/);
     }
   });
 

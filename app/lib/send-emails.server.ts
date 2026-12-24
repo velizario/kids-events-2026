@@ -6,7 +6,7 @@ import { texts } from "../texts/bg";
 import { approvedEmail, refusedEmail, reviewEmail } from "../texts/emails-bg";
 import { CONTACT_EMAIL } from "../texts/privacy-bg";
 import { type DetailsRow, toDetails } from "./event-details.server";
-import { emailSettings } from "./email-settings.server";
+import { emailSettings, logWrongEmailSettings } from "./email-settings.server";
 import { logEntry } from "./log.server";
 import { reviewLink } from "./review-link.server";
 import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
@@ -40,14 +40,21 @@ export function sendDueEmailsAfterAnswer() {
  */
 export async function sendDueEmails(): Promise<void> {
   const settings = emailSettings();
-  if (!settings) return;
+  if (!settings) {
+    logWrongEmailSettings();
+    return;
+  }
   const runId = crypto.randomUUID();
 
   const { data, problem } = await ask("take_due_emails", {
     site_key: settings.siteKey,
   });
-  if (problem) {
-    logEntry({ event: "emails_not_taken", runId, problem });
+  if (problem || !Array.isArray(data)) {
+    logEntry({
+      event: "emails_not_taken",
+      runId,
+      problem: problem ?? "database_failed",
+    });
     return;
   }
 

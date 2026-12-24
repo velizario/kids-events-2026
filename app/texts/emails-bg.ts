@@ -23,7 +23,7 @@ export function reviewEmail(event: EventPreview, link: string): Email {
     `Някой изпрати събитие в „${texts.siteName}“. То няма да е публично, докато не го одобрите.`,
     { label: "Прегледайте и решете", url: link },
     "Връзката само показва събитието, а решавате с бутон на страницата. Не препращайте този имейл: с връзката всеки може да реши вместо вас.",
-    "Всичко надолу е написано от човека, който изпрати събитието. Внимавайте, ако там има други връзки.",
+    "Всичко по-долу е написано от човека, който изпрати събитието. Внимавайте, ако там има други връзки.",
     detailsOf(event),
     event.description === null
       ? capitalised(texts.descriptionNotStated)
@@ -35,7 +35,7 @@ export function reviewEmail(event: EventPreview, link: string): Email {
 export function approvedEmail(title: string, eventUrl: string): Email {
   return toEmail(`Събитието ви е публикувано: ${title}`, [
     "Здравейте!",
-    `Благодарим ви! „${oneLine(title)}“ вече е публично и родителите могат да го намерят.`,
+    `Благодарим ви! Събитието „${oneLine(title)}“ вече е публично и родителите могат да го намерят.`,
     { label: "Вижте събитието", url: eventUrl },
     ...ending,
   ]);

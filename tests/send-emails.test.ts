@@ -365,6 +365,22 @@ describe("with email settings", () => {
     ]);
   });
 
+  test.each(["null", "{}"])(
+    "an answer of the database that is no list is logged: %s",
+    async (answer) => {
+      database.answerWith((_request, response) => {
+        response.setHeader("Content-Type", "application/json");
+        response.end(answer);
+      });
+
+      await runOnSchedule();
+
+      expect(await entries(1)).toEqual([
+        { event: "emails_not_taken", runId: RUN_ID, problem: "database_failed" },
+      ]);
+    },
+  );
+
   test("a result that can't be stored is logged, and the others are sent", async () => {
     const due = [1, 2].map((number) => ({
       id: id(number),
@@ -419,6 +435,8 @@ test("with only some settings nothing is sent, and the log names the others", as
     app.reset();
     service.requests.length = 0;
 
+    // Anyone can open it, so it must not fill the log.
+    expect(await confirmation()).not.toMatch(/имейл/i);
     await runOnSchedule();
 
     const logged = await entries(1);
@@ -429,7 +447,6 @@ test("with only some settings nothing is sent, and the log names the others", as
       },
     ]);
     expect(app.logged.join("\n")).not.toMatch(/no address|made-up-key/);
-    expect(await confirmation()).not.toMatch(/имейл/i);
     expect(database.calls).toEqual([]);
   } finally {
     await app.stop();

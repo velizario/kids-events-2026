@@ -32,9 +32,15 @@ ${parts.map(toHtml).join("\n")}
   };
 }
 
-/** The text on one line, so that it can't pass for more than it is. */
+/**
+ * The text on one line and without the characters that turn the direction of
+ * what follows, so that it can't pass for more than it is.
+ */
 export function oneLine(text: string): string {
-  return text.replace(/[\s\p{Cc}]+/gu, " ").trim();
+  return text
+    .replace(/[\u202A-\u202E\u2066-\u2069]/g, "")
+    .replace(/[\s\p{Cc}]+/gu, " ")
+    .trim();
 }
 
 function toHtml(part: EmailPart): string {
