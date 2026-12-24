@@ -122,7 +122,7 @@ An email that the email service doesn't accept SHALL stay stored and be tried ag
 - **THEN** the log holds the kind of email, the status and a run ID, and no address, name or text
 
 ### Requirement: Owner learns that emails are stuck
-A daily check outside the site SHALL fail when an email has waited for more than 6 hours, so that the owner is told by another way than the site's own email. It SHALL NOT show whom an email is for. While the site has no email settings, the check SHALL count events that wait for a decision for more than 6 hours in the same way.
+While the site has email settings, a daily check outside the site SHALL fail when an email has waited for more than 6 hours, so that the owner is told by another way than the site's own email. While it has none, the check SHALL fail instead when an event has waited for a decision for more than 6 hours. It SHALL NOT show whom an email is for.
 
 #### Scenario: Stuck email
 - **GIVEN** an email that waits since yesterday
@@ -130,8 +130,19 @@ A daily check outside the site SHALL fail when an email has waited for more than
 - **THEN** it fails and says how many wait
 
 #### Scenario: All sent
+- **GIVEN** a site with email settings
 - **WHEN** no email waits for more than 6 hours
 - **THEN** the check passes
+
+#### Scenario: Wrong settings from the start
+- **GIVEN** a site with email settings that has never sent an email, because the service refuses its key
+- **WHEN** an email has waited for more than 6 hours
+- **THEN** the check fails because of the email
+
+#### Scenario: Settings were removed
+- **GIVEN** a site that sent emails before its settings were removed
+- **WHEN** an event has waited for a decision for more than 6 hours, also one that was already emailed
+- **THEN** the check fails because of the event, and doesn't count emails
 
 #### Scenario: Someone else asks
 - **WHEN** a visitor or a signed-in user asks the database how many emails wait

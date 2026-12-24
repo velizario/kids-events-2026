@@ -94,12 +94,12 @@ async function findStuckEmails(
     throw new Error(`HTTP ${status}: no numbers of what is waiting`);
   }
 
-  // A site that never sent an email probably has no settings for it. Nobody
-  // expects its emails then, but only this tells the owner about the events.
-  if (!row.any_email_sent) {
+  // A deployment stores the site's key together with the email settings. Without
+  // them nobody expects emails, but only this tells the owner about the events.
+  if (!row.has_site_key) {
     if (row.events_waiting === 0) return [];
     return [
-      `Sent events waiting for your decision for more than 6 hours: ${row.events_waiting}. The site has sent no email about them. What to do: "Decide in Supabase" in docs/deployment.md.`,
+      `Sent events waiting for your decision for more than 6 hours: ${row.events_waiting}. The site has no email settings. What to do: "Decide in Supabase" in docs/deployment.md.`,
     ];
   }
   if (row.emails_waiting === 0) return [];
@@ -111,7 +111,7 @@ async function findStuckEmails(
 type Waiting = {
   emails_waiting: number;
   events_waiting: number;
-  any_email_sent: boolean;
+  has_site_key: boolean;
 };
 
 function isWaiting(row: unknown): row is Waiting {
@@ -119,7 +119,7 @@ function isWaiting(row: unknown): row is Waiting {
   return (
     typeof given?.emails_waiting === "number" &&
     typeof given.events_waiting === "number" &&
-    typeof given.any_email_sent === "boolean"
+    typeof given.has_site_key === "boolean"
   );
 }
 

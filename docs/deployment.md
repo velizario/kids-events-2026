@@ -267,7 +267,7 @@ Write only the address, without a name and without `<` or `>`.
 
 If no email comes, open the list of emails at Resend. If the email isn't there, the site couldn't hand it over: compare the four values with the table above, then start a deployment again.
 
-From now on, a [daily check](#read-a-red-daily-check) looks whether emails are stuck. In the first stage it also turns red for emails to senders, because Resend doesn't deliver them yet.
+From now on, a [daily check](#read-a-red-daily-check) looks whether emails are stuck. In the first stage it also turns red for emails to senders, because Resend doesn't deliver them yet: [remove them](#remove-an-email-that-waits), or it stays red until your domain works.
 
 ### 5. Send from your own domain
 
@@ -284,16 +284,16 @@ Do this before you tell people about the form. ([Add a domain](https://resend.co
 
 ### Stop sending emails
 
-1. [Find the events that wait](#find-sent-events), and decide on all of them now. Later their links stop working, and the daily check doesn't count events about which you have already got an email. Wait 10 minutes, so that the senders still get their results.
+1. [Find the events that wait](#find-sent-events), and decide on all of them now. Later their links stop working, and the senders get no result by email. Wait 10 minutes, so that these results still go out.
 2. On GitHub, delete all four secrets: `SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` and `ADMIN_EMAIL`.
 3. Start a deployment by hand. Its log says `The site will send no emails`. From then on, the links in older emails don't work.
 4. Delete the key at Resend, on the **API keys** page.
 
-New events still wait in the database: look there every few days, and [decide in Supabase](#decide-in-supabase).
+New events still wait in the database. The [daily check](#read-a-red-daily-check) now reminds you: it is red while an event has waited for more than 6 hours, also one about which you once got an email. Then [decide in Supabase](#decide-in-supabase). It no longer counts emails that wait.
 
 ## Events that people send
 
-Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. Otherwise the [daily check](#read-a-red-daily-check) reminds you: it is red while an event has waited for more than 6 hours. It doesn't count an event about which you have already got an email.
+Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. The [daily check](#read-a-red-daily-check) then looks only whether emails are stuck, not whether you have decided. If the site sends no emails, the check reminds you: it is red while an event has waited for more than 6 hours.
 
 ### Decide by email
 
@@ -538,8 +538,8 @@ Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, *
 
 | The line says | What to do |
 |---|---|
-| `Emails waiting for more than 6 hours` | See the steps below. If you have [switched emails off](#stop-sending-emails) since, first [decide](#decide-in-supabase) on the events that wait, and only then [remove the emails](#remove-an-email-that-waits) to senders: each decision plans another one. |
-| `Sent events waiting for your decision` | The site has sent no email yet, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
+| `Emails waiting for more than 6 hours` | See the steps below. |
+| `Sent events waiting for your decision` | The site has no email settings, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
 | `Failed: checking the settings.` | It names the secret that is missing or wrong: `SUPABASE_PROJECT_REF` or `SUPABASE_COLLECTOR_KEY`. Correct it: [Replace a secret](#replace-a-secret). |
 | Something else, with `error` | The check couldn't ask the database. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the collection key was deleted. |
 
@@ -560,7 +560,7 @@ If emails are stuck:
 
    | Problem | What it usually means |
    |---|---|
-   | nothing, and `attempts` is 0 | The site doesn't try. Look whether all four secrets are on GitHub, then start a deployment by hand. |
+   | nothing, and `attempts` is 0 | The site doesn't try. Look whether all four secrets are on GitHub, then start a deployment by hand. If you wanted to [switch emails off](#stop-sending-emails), delete all four and do the same. |
    | nothing, and `attempts` is above 0 | The site stopped before it could store the result, so the email may have gone out. It tries again by itself, and Resend drops a repeat within 24 hours. |
    | `status_401` | Resend refuses the key: [replace it](#replace-the-resend-key). |
    | `status_403` | Resend may not send to this address, or from yours, or has switched off the [key](#replace-the-resend-key). In the first stage this is normal for senders: [remove the email](#remove-an-email-that-waits) or leave it until your domain works. Otherwise look whether your domain is still verified at Resend. |

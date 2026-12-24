@@ -478,7 +478,9 @@ describe("recording what happened", () => {
 
     await record(id, false, "status_429");
 
-    expect(await stored()).toEqual([{ ...planned, last_problem: "status_429" }]);
+    expect(await stored()).toEqual([
+      { ...planned, last_problem: "status_429" },
+    ]);
     expect(await take()).toEqual([]);
     await makeDue();
     expect(await take()).toMatchObject([{ id, attempt: 2 }]);
@@ -551,9 +553,10 @@ describe("what waits too long", () => {
   const eventSince = (id: string, age: string) =>
     `update public.event_submissions
       set submitted_at = now() - interval '${age}' where event_id = '${id}'`;
-  const none = { emails_waiting: 0, events_waiting: 0, any_email_sent: false };
+  // The site's key is stored before each test.
+  const none = { emails_waiting: 0, events_waiting: 0, has_site_key: true };
 
-  test("All sent: nothing was ever sent, nothing waits", async () => {
+  test("All sent: nothing waits", async () => {
     expect(await waiting()).toEqual([none]);
   });
 
@@ -589,7 +592,7 @@ describe("what waits too long", () => {
     ).toEqual([{ ...none, events_waiting: 1 }]);
   });
 
-  test("a sent email doesn't wait, and shows that sending works", async () => {
+  test("a sent email doesn't wait", async () => {
     const id = randomUUID();
 
     expect(
@@ -599,7 +602,29 @@ describe("what waits too long", () => {
         `update public.event_emails set sent_at = now()
           where event_id = '${id}'`,
       ),
-    ).toEqual([{ ...none, any_email_sent: true }]);
+    ).toEqual([none]);
+  });
+
+  test("a site with a key counts as one with emails before it sent any", async () => {
+    const id = randomUUID();
+
+    expect(await waiting(...addition(id), emailSince(id, "1 day"))).toEqual([
+      { emails_waiting: 1, events_waiting: 0, has_site_key: true },
+    ]);
+  });
+
+  test("a site without a key counts as one without emails after it sent some", async () => {
+    const id = randomUUID();
+
+    expect(
+      await waiting(
+        ...addition(id),
+        eventSince(id, "1 day"),
+        `update public.event_emails set sent_at = now()
+          where event_id = '${id}'`,
+        "delete from public.site_keys",
+      ),
+    ).toEqual([{ emails_waiting: 0, events_waiting: 1, has_site_key: false }]);
   });
 
   test("decided and past events don't wait, but their results do", async () => {
@@ -701,7 +726,7 @@ describe("Someone else asks", () => {
       {
         emails_waiting: expect.any(Number),
         events_waiting: expect.any(Number),
-        any_email_sent: expect.any(Boolean),
+        has_site_key: expect.any(Boolean),
       },
     ]);
   });

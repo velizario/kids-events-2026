@@ -27,12 +27,12 @@ const answer =
     response.end(typeof body === "string" ? body : JSON.stringify(body));
   };
 
-const waiting = (emails: number, events: number, anySent: boolean) =>
+const waiting = (emails: number, events: number, hasSiteKey: boolean) =>
   answer(200, [
     {
       emails_waiting: emails,
       events_waiting: events,
-      any_email_sent: anySent,
+      has_site_key: hasSiteKey,
     },
   ]);
 
@@ -105,13 +105,13 @@ test("fails when emails are stuck, and says how many and what to do", async () =
   });
 });
 
-test("undecided events alone are fine on a site that sends emails", async () => {
+test("undecided events alone are fine on a site with email settings", async () => {
   database.answerWith(waiting(0, 2, true));
 
   expect((await run()).exitCode).toBe(0);
 });
 
-test("undecided events fail on a site that never sent an email", async () => {
+test("undecided events fail on a site without email settings", async () => {
   database.answerWith(waiting(0, 2, false));
 
   const { exitCode, log } = await run();
@@ -119,12 +119,24 @@ test("undecided events fail on a site that never sent an email", async () => {
   expect(exitCode).toBe(1);
   expect(log[0].problems).toEqual([
     expect.stringMatching(
-      /^Sent events waiting for your decision for more than 6 hours: 2\. .*docs\/deployment\.md/,
+      /^Sent events waiting for your decision for more than 6 hours: 2\. The site has no email settings\. .*docs\/deployment\.md/,
     ),
   ]);
 });
 
-test("on such a site only the events count, not the emails it can't send", async () => {
+test("with settings, stuck emails count also beside undecided events", async () => {
+  // As with a wrong key for Resend from the start.
+  database.answerWith(waiting(4, 2, true));
+
+  const { exitCode, log } = await run();
+
+  expect(exitCode).toBe(1);
+  expect(log[0].problems).toEqual([
+    expect.stringMatching(/^Emails waiting for more than 6 hours: 4\./),
+  ]);
+});
+
+test("without settings only the events count, not the emails it can't send", async () => {
   database.answerWith(waiting(4, 2, false));
 
   const { exitCode, log } = await run();
@@ -135,7 +147,7 @@ test("on such a site only the events count, not the emails it can't send", async
   ]);
 });
 
-test("a site that never sent an email passes once every event is decided", async () => {
+test("a site without email settings passes once every event is decided", async () => {
   // Each decision plans an email to the sender, which nobody expects here.
   database.answerWith(waiting(4, 0, false));
 
@@ -174,7 +186,7 @@ test.each<[string, number, unknown, RegExp]>([
   [
     "a row without numbers",
     200,
-    [{ emails_waiting: null, events_waiting: 0, any_email_sent: true }],
+    [{ emails_waiting: null, events_waiting: 0, has_site_key: true }],
     /^HTTP 200: no numbers/,
   ],
 ])("fails with %s", async (_, status, body, expected) => {

@@ -150,7 +150,7 @@ isOneToOne: true
                            },
 "waiting_too_long":
 { Args: Record<PropertyKey, never>; Returns: {
-              "any_email_sent": boolean,"emails_waiting": number,"events_waiting": number
+              "emails_waiting": number,"events_waiting": number,"has_site_key": boolean
             }[]
                            }
           }

@@ -116,7 +116,7 @@ official sources ──► collection job (GitHub, daily) ┤
 ### Flow 13: tell the owner when emails are stuck
 1. `.github/workflows/daily-checks.yml` runs `scripts/daily-checks.ts` every day, or by hand. It is apart from the collection, so stopping that doesn't stop it, and apart from the site, whose own emails may be what fails.
 2. The script runs every check in its list, also after one that fails. So far there is one, which calls `waiting_too_long()` with the collection job's key.
-3. That check fails if an email has waited for more than 6 hours. If no stored email was ever sent, it looks only at events that have waited that long for a decision: on a site without email settings this is the owner's reminder, and nobody expects its emails. A database that can't be asked is a failure too.
+3. That check fails if an email has waited for more than 6 hours. If the database has no key of the site, it looks only at events that have waited that long for a decision: this is the owner's reminder on a site without email settings, and nobody expects its emails. A deployment stores or deletes the key together with the settings. A database that can't be asked is a failure too.
 4. The log is like that of flow 10. It has numbers and what to do, and never whom an email is for. A failed run is red on GitHub, which emails the owner.
 
 ## Components
@@ -209,7 +209,7 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - A `review` email of an event that is decided, published or over is deleted instead.
 - `record_email_result(site_key, email_id, was_sent, problem)` ends the tries, or keeps a short code for the problem. Anything that isn't such a code is stored as `unknown`. A sent email stays sent.
 - Both need the site's key, like the functions above.
-- `waiting_too_long()` says how many emails and how many undecided events have waited for more than 6 hours, and whether any stored email was ever sent. Only the role of Supabase's secret keys may call it.
+- `waiting_too_long()` says how many emails and how many undecided events have waited for more than 6 hours, and whether the site's key is stored. Only the role of Supabase's secret keys may call it.
 
 `delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
 

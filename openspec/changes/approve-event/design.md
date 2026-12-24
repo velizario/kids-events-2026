@@ -64,7 +64,7 @@ Texts are in `app/texts/emails-bg.ts`, as plain text and simple HTML with everyt
 `SITE_KEY`, `SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`, and `EMAIL_API_URL` with Resend's as the default. `app/lib/email-settings.server.ts` gives all or null. The deployment takes `SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` and `ADMIN_EMAIL` from GitHub's secrets, `SITE_URL` from `PREVIEW_URL`, and stores the key's hash with `supabase db query` after the migrations and before publishing.
 
 ### 7. A second pair of eyes on GitHub
-`waiting_too_long()` returns two numbers, for the role of the collection key only: emails, and undecided events, waiting over 6 hours. The new workflow `Daily checks` runs `scripts/daily-checks.ts`, which fails on stuck emails, or on undecided events when no email has ever been sent. GitHub then emails the owner. It is apart from `collect.yml`, so stopping the collection doesn't stop it.
+`waiting_too_long()` returns, for the role of the collection key only, how many emails and how many undecided events have waited over 6 hours, and whether the site's key is stored. The new workflow `Daily checks` runs `scripts/daily-checks.ts`, which fails on stuck emails, or on undecided events when the site has no email settings. GitHub then emails the owner. It is apart from `collect.yml`, so stopping the collection doesn't stop it.
 
 ### 8. Local inbox
 In development, a Vite plugin (`scripts/local-inbox.ts`, `apply: "serve"`) takes Resend's request at `/__inbox/emails` and shows the emails at `/__inbox`. They are in memory only. `.env.example` points there and holds a made-up local key; `supabase/seed.sql` stores its hash. The plugin isn't in a build, and a test of the built site checks that.
@@ -100,12 +100,12 @@ In development, a Vite plugin (`scripts/local-inbox.ts`, `apply: "serve"`) takes
 | Decision | Why | What it costs if wrong |
 |---|---|---|
 | Triggers on `event_submissions` add the emails, instead of `submit_event()` and `decide_submission()` themselves. | `submit_event()` stays as it is, and a decision made by the administrator in Supabase sends the result too. | One migration. |
-| `waiting_too_long()` also returns whether an email was ever sent, over what is still stored. | The daily check has to know whether undecided events should count. | One migration. |
+| `waiting_too_long()` also returns whether the site's key is stored. | The daily check has to know whether the site has its email settings, and a deployment stores or deletes the key together with them. | One migration. |
 | An email that can't be written gets the problem code `not_written`, and the run goes on. | One broken event must not hold back the others. | None. |
 | The confirmation page has a `clientLoader`: without an answer about the email settings it leaves out the promise of an email. | A connection lost after sending would otherwise show an error page, although the event was received. | A few lines. |
 | `vite.config.ts` names the email settings for the development server only. | Otherwise `.env` can't switch emails on locally, and requiring them would break the site without email. | None online: a build doesn't contain them. |
 | Without scripts, a reason larger than 64 kB is refused but not given back in its field. | The request is refused before it is read in full. It takes about 10,900 letters, and nothing is decided. | The admin types the reason again. |
-| Until the site has sent a first email, the daily check counts only undecided events. | On a site without email, a check that is red for weeks would be ignored. | If the settings were wrong from the start, only undecided events show it. |
+| While the site's key isn't stored, the daily check counts only undecided events; with it, only stuck emails. Whether an email was ever sent doesn't matter. | On a site without email, a check that is red for weeks would be ignored. With wrong settings from the start, stuck emails still turn it red, and after the settings are removed, undecided events count again. | If the key's row is deleted by hand, stuck emails don't show until the next deployment. |
 | Without email settings, the deployment publishes the word `off` for each of them. | Wrangler keeps secrets that aren't named, and whether Cloudflare accepts empty ones is unproven. | One line. |
 | `tests/deploy.test.ts` now expects three steps with secrets, not two. | The new workflow `Daily checks` needs the collection key. `proposal.md` didn't name this assertion. | None. |
 | After a changed `SITE_KEY` and a failed publishing, the old site can't send or decide until a deployment works. | The key's hash is stored before the site changes. | A short pause in approvals; events are still received. |
