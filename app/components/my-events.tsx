@@ -68,6 +68,9 @@ export function MyEventsView({
             {accountTexts.signOut}
           </button>
         </Form>
+        <a href="/delete-account" className="py-2 underline">
+          {accountTexts.deleteAccount}
+        </a>
         <a href="/" className="py-2 underline">
           {texts.backToList}
         </a>

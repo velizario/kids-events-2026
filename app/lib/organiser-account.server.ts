@@ -18,7 +18,10 @@ type MyEventRow = {
   starts_at: string | null;
 };
 
-/** The events that were sent from the organiser's address. */
+/**
+ * The events that were sent from the organiser's address. The cause of "failed"
+ * is already logged.
+ */
 export async function loadMyEvents(
   request: Request,
   organiser: Organiser,
@@ -36,6 +39,31 @@ export async function loadMyEvents(
     // Not the exception's text: nobody knows what it holds.
   }
   logFailure(request, { event: "my_events_not_loaded", code });
+  return "failed";
+}
+
+/**
+ * Deletes the account and what isn't published. After "failed", whose cause is
+ * already logged, it may have happened all the same: only the answer may be
+ * missing. Trying again is safe.
+ */
+export async function deleteAccount(
+  request: Request,
+  organiser: Organiser,
+): Promise<"deleted" | "signedOut" | "failed"> {
+  let code: string | undefined;
+  try {
+    const { error } = await createSupabaseClient()
+      .rpc("delete_my_account")
+      .setHeader("Authorization", `Bearer ${organiser.accessToken}`)
+      .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
+    if (!error) return "deleted";
+    if (SIGNED_OUT.includes(error.code)) return "signedOut";
+    code = codeForLog(error.code);
+  } catch {
+    // As above.
+  }
+  logFailure(request, { event: "account_not_deleted", code });
   return "failed";
 }
 

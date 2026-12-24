@@ -13,10 +13,16 @@ afterAll(() => app?.stop());
 test("Not set up: the pages for accounts don't exist", async () => {
   const browser = startBrowser(app.siteUrl);
   browser.cookies.set("__Host-organiser", "left-over");
-  for (const path of ["/sign-in", "/sign-out", "/my-events"]) {
+  for (const path of [
+    "/sign-in",
+    "/sign-out",
+    "/my-events",
+    "/delete-account",
+    "/delete-account/done",
+  ]) {
     expect((await browser.open(path)).status, path).toBe(404);
   }
-  for (const path of ["/sign-in", "/sign-out"]) {
+  for (const path of ["/sign-in", "/sign-out", "/delete-account"]) {
     const sent = await browser.send(path, { email: "ana@example.test" });
     expect(sent.status, path).toBe(404);
   }

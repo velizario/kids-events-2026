@@ -1,5 +1,5 @@
 import type { EventState } from "../domain/my-event";
-import type { SignInNotice } from "../domain/sign-in";
+import type { AccountNotice, SignInNotice } from "../domain/sign-in";
 
 export const accountTexts = {
   signInTitle: "Вход за организатори",
@@ -27,6 +27,16 @@ export const accountTexts = {
   noEvents: "Още няма изпратени събития от този имейл.",
   toEvent: "Вижте страницата на събитието",
   signOut: "Изход",
+  backToMyEvents: "Обратно към моите събития",
+  deleteTitle: "Изтриване на профила",
+  deleteWhatGoes:
+    "Веднага ще изтрием имейла ви и събитията, които не са публични: тези, които чакат одобрение, отказаните и свалените. Това не може да се върне.",
+  deleteWhatStays:
+    "Публикуваните събития остават на сайта, но няма да пазим кой ги е изпратил и няма да ги виждате в списъка си.",
+  deleteAccount: "Изтрийте профила",
+  deletedTitle: "Профилът е изтрит",
+  deletedDetails:
+    "Изтрихме имейла ви и събитията, които не бяха публични. Може да направите нов профил по всяко време.",
 };
 
 /** What became of an event that an organiser sent. */
@@ -39,7 +49,7 @@ export const eventStates: Record<EventState, string> = {
 };
 
 /** Why it didn't work, and what to do. */
-export const accountNotices: Record<SignInNotice, string> = {
+export const accountNotices: Record<SignInNotice | AccountNotice, string> = {
   notAccepted:
     "Не можем да изпратим код на този имейл. Проверете го или напишете друг.",
   askedTooOften:
@@ -51,6 +61,8 @@ export const accountNotices: Record<SignInNotice, string> = {
     "Имаше твърде много опити. Изчакайте няколко минути и опитайте отново.",
   codeNotChecked:
     "Не успяхме да проверим кода. Опитайте отново след малко.",
+  notDeleted:
+    "Не можем да потвърдим, че профилът е изтрит. Опитайте отново след малко.",
   noAnswer:
     "Не получихме отговор от сайта. Проверете връзката с интернет и опитайте отново.",
 };

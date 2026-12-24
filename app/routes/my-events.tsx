@@ -2,7 +2,7 @@ import { data, redirect, useNavigation } from "react-router";
 
 import { MyEventsView } from "../components/my-events";
 import { requireAccounts } from "../lib/accounts-setting.server";
-import { loadMyEvents } from "../lib/my-events.server";
+import { loadMyEvents } from "../lib/organiser-account.server";
 import {
   requireOrganiser,
   withOrganiser,

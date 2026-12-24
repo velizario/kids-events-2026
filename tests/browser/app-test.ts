@@ -12,18 +12,24 @@ export type App = Awaited<ReturnType<typeof startApp>>;
  */
 export const test = base.extend<
   { allowedError: string | null; noBrowserErrors: void },
-  { app: App; sendsEmails: boolean }
+  { app: App; sendsEmails: boolean; hasAccounts: boolean }
 >({
   // Whether the app has email settings. They lead to a stand-in service.
   sendsEmails: [false, { option: true, scope: "worker" }],
+
+  // Whether organisers can sign in.
+  hasAccounts: [false, { option: true, scope: "worker" }],
 
   // Part of the one message that a test causes on purpose. Never set for all.
   allowedError: [null, { option: true }],
 
   app: [
-    async ({ browser, sendsEmails }, provide) => {
+    async ({ browser, sendsEmails, hasAccounts }, provide) => {
       const service = sendsEmails ? await startStandInEmailService() : null;
-      const app = await startApp({ emailSettings: service?.settings });
+      const app = await startApp({
+        emailSettings: service?.settings,
+        hasAccounts,
+      });
       await prepareDependencies(app, await browser.newPage());
       await provide(app);
       await app.stop();

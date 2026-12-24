@@ -24,7 +24,7 @@ Scenario names refer to `specs/organiser-accounts/spec.md` (OA), `event-submissi
 
 ### Task 2.4: Delete the account
 
-- [ ] 2.4 Delete the account (decision 7). Failing tests: OA "Deleting" and "Another site" for the page. Then the page. Browser tests in `tests/browser/organiser-account.spec.ts` for the whole way at phone size, with and without scripts, the focus after each step, and 320 pixels. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Let organisers delete their account`
+- [x] 2.4 Delete the account (decision 7). Failing tests: OA "Deleting" and "Another site" for the page. Then the page. Browser tests in `tests/browser/organiser-account.spec.ts` for the whole way at phone size, with and without scripts, the focus after each step, and 320 pixels. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Let organisers delete their account`
 
 ## 3. Putting it online
 

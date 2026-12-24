@@ -12,6 +12,9 @@ export type SignInNotice =
   | "codeNotChecked"
   | "noAnswer";
 
+/** Why an account may not have been deleted. */
+export type AccountNotice = "notDeleted" | "noAnswer";
+
 /** What the page shows after a request. Without one it asks for the address. */
 export type SignInStep = {
   name: "email" | "code";

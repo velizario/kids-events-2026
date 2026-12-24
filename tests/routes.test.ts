@@ -8,6 +8,8 @@ test("the site has only the known addresses, and none starts a collection", () =
   // The home page has no path of its own.
   expect(routes.map(({ path }) => path ?? "/")).toEqual([
     "/",
+    "delete-account",
+    "delete-account/done",
     "events/:eventId",
     "events/:eventId/calendar.ics",
     "health",
