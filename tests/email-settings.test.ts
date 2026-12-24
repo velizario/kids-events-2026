@@ -98,6 +98,7 @@ describe("email settings", () => {
     ["EMAIL_FROM", "events"],
     ["EMAIL_FROM", "events@example..test"],
     ["ADMIN_EMAIL", "admin@example"],
+    ["ADMIN_EMAIL", "\u0430dmin@example.test"],
     ["ADMIN_EMAIL", "a@example.test, b@example.test"],
     ["EMAIL_API_URL", "http://api.example.test/emails"],
     ["EMAIL_API_URL", "emails"],

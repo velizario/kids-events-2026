@@ -1,7 +1,7 @@
 // What a visitor types to send an event for approval, and its rules. The
 // database checks everything again in `submit_event()`: whatever is accepted
 // here has to be accepted there too, so a rule changes in both places.
-import { isEmailAddress } from "./email-address";
+import { hasOtherLetters, isEmailAddress } from "./email-address";
 import type { EventCategory } from "./event-card";
 import { sofiaDay } from "./event-details";
 import { AGES, AREA_NAMES, AREAS, CATEGORIES } from "./event-filters";
@@ -130,7 +130,7 @@ export type FieldMistakes = {
   priceMax: "invalid" | "tooHigh" | "belowLowest";
   organiser: TextMistake;
   organiserUrl: "invalid" | "tooLong" | "unreadable";
-  contactEmail: TextMistake | "invalid";
+  contactEmail: TextMistake | "invalid" | "notLatin";
 };
 
 /** What can be wrong with one row of dates. */
@@ -184,7 +184,9 @@ export function parseSubmission(
     if (mistake) fields[field] = mistake;
   }
   if (!fields.contactEmail && !isEmailAddress(texts.contactEmail)) {
-    fields.contactEmail = "invalid";
+    fields.contactEmail = hasOtherLetters(texts.contactEmail)
+      ? "notLatin"
+      : "invalid";
   }
 
   const organiserUrl = clean(form.organiserUrl);

@@ -46,7 +46,7 @@ Events that people send wait unseen in the database until the owner looks there 
 - **Database contract:** additive. New columns on `event_submissions`, two private tables and new functions. `submit_event()` keeps its input and answers. The version that is online keeps working.
 - **Dependencies:** none. Resend is called with `fetch`; `docs/adr/0003-email-and-site-key.md` says why and changes that line of ADR 0001.
 - **Baseline:** not needed; all touched areas have living specs.
-- **Existing tests that must change:** `tests/routes.test.ts` (new address), tests of the confirmation's and the notice's text, and `tests/deploy.test.ts` where it lists the published secrets or the commands.
+- **Existing tests that must change:** `tests/routes.test.ts` (new address), tests of the confirmation's and the notice's text, `tests/deploy.test.ts` where it lists the published secrets or the commands, and `tests/submission.test.ts` where it accepts the email `иван@пример.тест`, which is now refused.
 - **Documents:** `docs/architecture.md`, `docs/deployment.md`, `docs/adr/`, `AGENTS.md`, `.env.example`.
 - **Other repos:** none.
 
