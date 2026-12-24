@@ -1057,7 +1057,7 @@ const COLLECT_STEP = [
   "        env:",
   "          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}",
   "          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}",
-  "          COLLECT_SOURCE: ${{ inputs.source || 'sofia-puppet-theatre' }}",
+  "          COLLECT_SOURCE: ${{ matrix.source }}",
   "          COLLECT_ACCEPT_FEWER: ${{ inputs.accept_fewer || false }}",
 ];
 
@@ -1220,6 +1220,14 @@ test("a collection runs only for main, with two secrets in its last step", () =>
     ONLY_MAIN,
     "    runs-on: ubuntu-latest",
     "    timeout-minutes: 25",
+    // Every source of the code in a job of its own, or the one chosen by hand.
+    // One that fails doesn't stop the others.
+    "    strategy:",
+    "      fail-fast: false",
+    "      matrix:",
+    "        source: ${{ fromJSON(inputs.source && format('[\"{0}\"]', inputs.source) || '" +
+      JSON.stringify(SOURCES.map(({ name }) => name)) +
+      "') }}",
     "    steps:",
     ...INSTALL,
     ...COLLECT_STEP,

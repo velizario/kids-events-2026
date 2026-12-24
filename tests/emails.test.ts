@@ -10,6 +10,7 @@ import {
   reviewEmail,
 } from "../app/texts/emails-bg";
 import { CONTACT_EMAIL } from "../app/texts/privacy-bg";
+import { SOURCES } from "../collector/sources";
 
 const LINK =
   "https://events.example.test/review-event/5eed0000-0000-4000-8000-000000000001?code=abc";
@@ -171,6 +172,10 @@ describe("the emails about a quiet source", () => {
 
     expect(text).toContain("Още няма успешно събиране от sample-source.");
     expect(text).toContain("Actions > Collect events");
+  });
+
+  test.each(SOURCES)("$name has a name that people know", ({ name }) => {
+    expect(aboutSource("quiet", name, since).subject).not.toContain(name);
   });
 
   test("a source without a name in the texts is called as in the database", () => {

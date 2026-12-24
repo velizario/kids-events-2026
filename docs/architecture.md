@@ -89,10 +89,10 @@ official sources ──► collection job (GitHub, daily) ┤
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
 ### Flow 10: collect events
-1. `.github/workflows/collect.yml` runs `collector/collect.ts` every day, or by hand. Reading comes first and storing last, so a failure while reading changes nothing.
-2. The job stops before any request if a setting is wrong or the source has no record in `docs/sources/`.
+1. `.github/workflows/collect.yml` runs `collector/collect.ts` every day for each source in a job of its own, or by hand for one. Reading comes first and storing last, so a failure while reading changes nothing.
+2. The job stops before any request if a setting is wrong or the source has no record in `docs/sources/`. It asks the database whether the source is on: if not, it ends without reading anything. If it is on but has no permission in the code (`permittedOn`), it fails.
 3. `collector/fetch-page.ts` gets one page at a time, five seconds apart, under the name `KidsEventsSofia`. Anything but a proper page from the source's own site ends the run; nothing is tried twice.
-4. `collector/puppet-theatre.ts` turns pages into records with fixed rules, without AI. A page that doesn't look as expected ends the run. An entry that isn't for us is skipped and logged.
+4. The source's own reader (`puppet-theatre.ts`, `opera.ts` or `theatre-sofia.ts` in `collector/`) chooses the pages and turns them into records with fixed rules, without AI. A page that doesn't look as expected ends the run. An entry that isn't for us is skipped and logged.
 5. The database function `store_collection()` stores everything in one step or nothing. It refuses to remove more than half of the coming performances, unless the owner allows it for that run.
 6. Each line of the log is JSON with the run's ID. A failed run is red on GitHub, which emails the owner.
 
@@ -156,11 +156,12 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |
-| `collector/collect.ts` | One collection: which months and shows, skipping, storing and the log; only the pipeline runs it |
-| `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records |
+| `collector/collect.ts` | One collection: the checks before it, which months, storing and the log; only the pipeline runs it |
+| `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records and permissions |
+| `collector/source.ts`, `collector/page.ts` | What every reader gets and gives, and what they share for reading pages, dates, ages and addresses |
 | `collector/database-error.ts` | Puts into words why a call to the database failed, for the jobs on GitHub |
 | `collector/fetch-page.ts` | Gets a source's pages slowly and honestly |
-| `collector/puppet-theatre.ts` | Reads the puppet theatre's pages |
+| `collector/puppet-theatre.ts`, `collector/opera.ts`, `collector/theatre-sofia.ts` | Read the pages of one source each |
 | `scripts/deploy.ts` | Puts the database changes and the site online, step by step; only the pipeline runs it |
 | `scripts/deployment-settings.ts` | Checks the deployment's settings, and makes the configuration that is published |
 | `scripts/daily-checks.ts` | The daily checks for the owner; only the pipeline runs it |

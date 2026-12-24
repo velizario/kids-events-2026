@@ -57,12 +57,14 @@ export type SourceAlertKind = "quiet" | "hidden";
 /** Sources as the admin knows them; the others go by their name in the database. */
 const sourceNames: Record<string, string> = {
   "sofia-puppet-theatre": "Столичен куклен театър",
+  "sofia-opera": "Софийска опера и балет",
+  "sofia-theatre": "Театър „София“",
 };
 
 /**
  * Tells the admin that a source was last collected at `lastSuccess`, which is
- * null if it never was, and that
- * its events are getting old or have left the list.
+ * null if it never was, and that its events are getting old or have left the
+ * list.
  */
 export function aboutSource(
   kind: SourceAlertKind,

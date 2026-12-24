@@ -28,4 +28,4 @@ The theatre agreed in writing on 2026-12-23, as the owner reported. The owner ke
 
 ## Stopping
 
-On GitHub, open **Actions > Collect events** and disable the workflow. Do this at once if the theatre withdraws its permission.
+Switch the source off: "Switch a source on or off" in `docs/deployment.md`. Do this at once if the theatre withdraws its permission.

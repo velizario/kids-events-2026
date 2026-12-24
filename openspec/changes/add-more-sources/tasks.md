@@ -30,7 +30,7 @@ Scenario names refer to `specs/event-collection/spec.md` (EC), `event-list` (EL)
 
 ### Task 3.1: Collect every source daily and guide the owner
 
-- [ ] 3.1 Collect every source daily and guide the owner (decision 8; EC "One theatre's site is down"). A test that the workflow has every source of the code, once in the schedule and once by hand, and doesn't stop the others. Names of the new sources in the emails, with a test. In `docs/deployment.md`: switching on and off instead of deleting a row, what a new permission needs. Draft emails to the two theatres in `docs/sources/`. `docs/architecture.md` and `AGENTS.md` where they describe collecting. Verify: `npm run verify` passes. Commit: `NOKEY: Collect every source daily`
+- [x] 3.1 Collect every source daily and guide the owner (decision 8; EC "One theatre's site is down"). A test that the workflow has every source of the code, once in the schedule and once by hand, and doesn't stop the others. Names of the new sources in the emails, with a test. In `docs/deployment.md`: switching on and off instead of deleting a row, what a new permission needs. Draft emails to the two theatres in `docs/sources/`. `docs/architecture.md` and `AGENTS.md` where they describe collecting. Verify: `npm run verify` passes. Commit: `NOKEY: Collect every source daily`
 
 ## 4. Final check
 
