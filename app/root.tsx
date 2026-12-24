@@ -8,7 +8,17 @@ import {
 } from "react-router";
 
 import { LoadingBar } from "./components/loading-bar";
+import { hasAccounts } from "./lib/accounts-setting.server";
 import "./app.css";
+
+export function loader() {
+  return { hasAccounts: hasAccounts() };
+}
+
+/** A setting doesn't change while a page is open. */
+export function shouldRevalidate() {
+  return false;
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (

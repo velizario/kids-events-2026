@@ -9,6 +9,7 @@ import {
 } from "../domain/event-filters";
 import type { SubmissionForm, SubmissionMistakes } from "../domain/submission";
 import type { SubmissionNotice } from "../domain/submission-step";
+import { accountTexts } from "../texts/accounts-bg";
 import {
   categoryNames,
   fieldLabels,
@@ -38,6 +39,8 @@ type Fields = {
  */
 export function SubmissionFormView({
   form,
+  accountEmail,
+  hasAccounts,
   mistakes,
   notice,
   focusId,
@@ -45,6 +48,10 @@ export function SubmissionFormView({
   waiting,
   onGoToField,
 }: Fields & {
+  /** The address of the organiser who is signed in, if somebody is. */
+  accountEmail: string | null;
+  /** Organisers can sign in on this site. */
+  hasAccounts: boolean;
   /** Why nothing came of the last request. */
   notice: SubmissionNotice | null;
   /** The ID of what gets the focus when the page opens. */
@@ -70,6 +77,14 @@ export function SubmissionFormView({
       </h1>
       <p className="mt-2">{texts.submitIntro}</p>
       <p className="mt-2">{texts.noChildrenData}</p>
+      {hasAccounts && accountEmail === null && (
+        <p className="mt-2">
+          {accountTexts.signInToFollow}{" "}
+          <a href="/sign-in" className="inline-block py-2 underline">
+            {accountTexts.signInTitle}
+          </a>
+        </p>
+      )}
       {notice && (
         <section
           id={NOTICE_ID}
@@ -167,14 +182,25 @@ export function SubmissionFormView({
           autoComplete="url"
         />
         <div>
-          <TextField
-            {...fields}
-            name="contactEmail"
-            required
-            type="email"
-            hint={texts.contactEmailHint}
-            autoComplete="email"
-          />
+          {accountEmail === null ? (
+            <TextField
+              {...fields}
+              name="contactEmail"
+              required
+              type="email"
+              hint={texts.contactEmailHint}
+              autoComplete="email"
+            />
+          ) : (
+            <>
+              <p className="wrap-anywhere">
+                {texts.yourEmail}: <strong>{accountEmail}</strong>
+              </p>
+              <p className="text-muted">{accountTexts.sentFromAccount}</p>
+              {/* Still there if the session ends before the event is sent. */}
+              <input type="hidden" name="contactEmail" value={accountEmail} />
+            </>
+          )}
           {/* In a new tab, so that nothing typed is lost. */}
           <a
             href="/privacy"

@@ -20,7 +20,7 @@ Scenario names refer to `specs/organiser-accounts/spec.md` (OA), `event-submissi
 
 ### Task 2.3: Send while signed in
 
-- [ ] 2.3 Send while signed in (decision 5). Failing tests: OA "Sending while signed in" with all three scenarios; the links on the home page, the form and the confirmation, with and without the setting. Then the form. Verify: `npm test` passes. Commit: `NOKEY: Send events from an account`
+- [x] 2.3 Send while signed in (decision 5). Failing tests: OA "Sending while signed in" with all three scenarios; the links on the home page, the form and the confirmation, with and without the setting. Then the form. Verify: `npm test` passes. Commit: `NOKEY: Send events from an account`
 
 ### Task 2.4: Delete the account
 

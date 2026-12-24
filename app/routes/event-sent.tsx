@@ -2,6 +2,8 @@ import { Link } from "react-router";
 
 import { emailSettings } from "../lib/email-settings.server";
 import { useHeadingFocus } from "../lib/use-focus";
+import { useHasAccounts } from "../lib/use-has-accounts";
+import { accountTexts } from "../texts/accounts-bg";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/event-sent";
 
@@ -31,6 +33,7 @@ export async function clientLoader({
  */
 export default function EventSent({ loaderData }: Route.ComponentProps) {
   const titleRef = useHeadingFocus();
+  const hasAccounts = useHasAccounts();
 
   return (
     <main className="mx-auto max-w-xl p-6">
@@ -47,6 +50,11 @@ export default function EventSent({ loaderData }: Route.ComponentProps) {
         <p className="mt-2">{texts.resultByEmail}</p>
       )}
       <div className="mt-4 flex flex-col items-start gap-2">
+        {hasAccounts && (
+          <a href="/my-events" className="py-2 underline">
+            {accountTexts.myEventsTitle}
+          </a>
+        )}
         <Link to="/" className="py-2 underline">
           {texts.backToList}
         </Link>

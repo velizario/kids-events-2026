@@ -22,3 +22,16 @@ test("Not set up: the pages for accounts don't exist", async () => {
   }
   expect(app.database.calls).toEqual([]);
 });
+
+test("Not set up: no page mentions accounts", async () => {
+  const browser = startBrowser(app.siteUrl);
+  for (const path of ["/", "/submit-event", "/submit-event/sent"]) {
+    const { status, page, headers } = await browser.open(path);
+    expect(status, path).toBe(200);
+    expect(
+      page.querySelectorAll('a[href="/sign-in"], a[href="/my-events"]'),
+      path,
+    ).toEqual([]);
+    expect(headers.get("cache-control"), path).toBeNull();
+  }
+});
