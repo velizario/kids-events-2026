@@ -16,7 +16,7 @@ Scenario names refer to `specs/event-collection/spec.md` (EC), `event-list` (EL)
 
 ### Task 2.1: Collect any source
 
-- [ ] 2.1 Collect any source (decisions 3, 4 and 6). First move the puppet theatre's steps behind the common form with all its tests passing unchanged. Then failing tests in `tests/collect.test.ts`: EC "Daily run of a source that is off", "Permission still open", "Source without a record", the database that can't be asked. Verify: `npm test` and `npm run verify:db` pass. Commit: `NOKEY: Collect any source that is on`
+- [x] 2.1 Collect any source (decisions 3, 4 and 6). First move the puppet theatre's steps behind the common form with all its tests passing unchanged. Then failing tests in `tests/collect.test.ts`: EC "Daily run of a source that is off", "Permission still open", "Source without a record", the database that can't be asked. Verify: `npm test` and `npm run verify:db` pass. Commit: `NOKEY: Collect any source that is on`
 
 ### Task 2.2: Read the opera
 

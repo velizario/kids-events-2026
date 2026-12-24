@@ -3,7 +3,7 @@ import {
   type Environment,
   problemWithProjectRef,
 } from "../scripts/deployment-settings.ts";
-import { type Source, SOURCES } from "./sources.ts";
+import type { Source } from "./source.ts";
 
 /** What the jobs on GitHub need to reach our database. */
 export type DatabaseAccess = { projectRef: string; key: string };
@@ -45,14 +45,15 @@ export function readDatabaseAccess(env: Environment): {
 /** The settings, or everything that is wrong with them. */
 export function readSettings(
   env: Environment,
+  sources: Source[],
 ): { settings: Settings } | { problems: string[] } {
   const { access, problems } = readDatabaseAccess(env);
-  const sourceName = valueIn(env, "COLLECT_SOURCE") || SOURCES[0].name;
+  const sourceName = valueIn(env, "COLLECT_SOURCE") || sources[0].name;
   const acceptFewer = valueIn(env, "COLLECT_ACCEPT_FEWER") || "false";
 
-  const source = SOURCES.find(({ name }) => name === sourceName);
+  const source = sources.find(({ name }) => name === sourceName);
   if (!source) {
-    const names = SOURCES.map(({ name }) => name).join(", ");
+    const names = sources.map(({ name }) => name).join(", ");
     problems.push(`COLLECT_SOURCE must be one of: ${names}`);
   }
   if (!["true", "false"].includes(acceptFewer)) {

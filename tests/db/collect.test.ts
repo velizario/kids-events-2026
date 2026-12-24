@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { collect, storeIn } from "../../collector/collect";
+import { collect, storeIn, switchIn } from "../../collector/collect";
 import { savedPageAt } from "../saved-pages";
 import { jobClient, runSql, visitorClient } from "./database";
 
@@ -30,7 +30,8 @@ beforeAll(() =>
 afterAll(() => runSql(...removeTestEvents));
 
 async function collectSavedPages() {
-  const store = storeIn(await jobClient());
+  const client = await jobClient();
+  const store = storeIn(client);
   const log: Record<string, unknown>[] = [];
   const exitCode = await collect({
     // Only the form of these two counts: the store has the local key.
@@ -40,6 +41,8 @@ async function collectSavedPages() {
     },
     openSource: () => async (url) =>
       moveYears(savedPageAt(moveYears(url, -YEARS_LATER)), YEARS_LATER),
+    openSwitch: () => (source) =>
+      switchIn(client)(source.replace("sofia-puppet-theatre", SOURCE)),
     openStore: () => (collection) => store({ ...collection, source: SOURCE }),
     now: () => NOW,
     print: (line) => log.push(JSON.parse(line)),
