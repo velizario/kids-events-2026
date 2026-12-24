@@ -17,6 +17,16 @@ type SourceRow = {
   last_success_at: string | null;
 };
 
+type ReportRow = {
+  id: string;
+  event_id: string;
+  title: string;
+  kind: string;
+  message: string | null;
+  reported_at: string;
+};
+const NOTHING = { visit: 0, view: 0, click: 0 };
+
 /** The part of the stand-in database that only the admin may ask. */
 export function standInAdmin(reviews: ReviewRow[]) {
   const admin = {
@@ -27,10 +37,14 @@ export function standInAdmin(reviews: ReviewRow[]) {
     /** The source whose events aren't public. */
     offSource: "sofia-opera",
     blocked: [] as { email: string; blocked_at: string }[],
+    reports: [] as ReportRow[],
+    counts: { week: NOTHING, month: NOTHING },
     reset() {
       admin.events.length = 0;
       admin.sources.length = 0;
       admin.blocked.length = 0;
+      admin.reports.length = 0;
+      admin.counts = { week: NOTHING, month: NOTHING };
     },
   };
   const eventOf = (id: unknown) =>
@@ -51,6 +65,12 @@ export function standInAdmin(reviews: ReviewRow[]) {
       sources: admin.sources,
       blocked: admin.blocked,
     }),
+    admin_site_use: () => ({ reports: admin.reports, counts: admin.counts }),
+    admin_close_report: ({ report_id }) => {
+      const at = admin.reports.findIndex(({ id }) => id === report_id);
+      if (at >= 0) admin.reports.splice(at, 1);
+      return "done";
+    },
     admin_find_events: ({ wanted }) =>
       admin.events
         .filter(({ title }) => title.includes(String(wanted)))

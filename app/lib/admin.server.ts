@@ -6,7 +6,13 @@ import {
   type RouterContextProvider,
 } from "react-router";
 
-import type { AdminEvent, AdminOverview, FoundEvent } from "../domain/admin";
+import type {
+  AdminEvent,
+  AdminOverview,
+  FoundEvent,
+  SiteUse,
+} from "../domain/admin";
+import type { ReportKind } from "../domain/report";
 import { requireAccounts } from "./accounts-setting.server";
 import type { Database } from "./database.types";
 import { emailSettings } from "./email-settings.server";
@@ -137,6 +143,34 @@ export async function loadOverview(ask: Ask): Promise<AdminOverview | null> {
       email,
       blockedAt: blocked_at,
     })),
+  };
+}
+
+/** What `admin_site_use()` gives. */
+type SiteUseRow = {
+  reports: {
+    id: string;
+    event_id: string;
+    title: string;
+    kind: ReportKind;
+    message: string | null;
+    reported_at: string;
+  }[];
+  counts: SiteUse["counts"];
+};
+
+/** What visitors report, and how much the site is used. */
+export async function loadSiteUse(ask: Ask): Promise<SiteUse | null> {
+  const answer = await ask((client) => client.rpc("admin_site_use"));
+  if (!answer) return null;
+  const { reports, counts } = answer.data as unknown as SiteUseRow;
+  return {
+    reports: reports.map(({ event_id, reported_at, ...report }) => ({
+      ...report,
+      eventId: event_id,
+      reportedAt: reported_at,
+    })),
+    counts,
   };
 }
 

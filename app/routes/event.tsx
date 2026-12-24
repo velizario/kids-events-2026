@@ -9,11 +9,13 @@ import {
 import { eventMarkup } from "../domain/event-markup";
 import { EventDetailsView } from "../components/event-details";
 import { ShareEvent } from "../components/share-event";
+import { emailSettings } from "../lib/email-settings.server";
 import { loadEventDetails } from "../lib/event-details.server";
 import { isFromList, opensHere } from "../lib/opened-from-list";
 import { PageAddress } from "../lib/page-address";
 import { useShare } from "../lib/use-share";
 import { texts } from "../texts/bg";
+import { reportTexts } from "../texts/report-bg";
 import { formatEventSummary } from "../texts/event-summary-bg";
 import type { Route } from "./+types/event";
 
@@ -47,7 +49,18 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const { event } = loaded;
   const url = new URL(`/events/${event.eventId}`, request.url).href;
-  return { event, asOf: asOf.toISOString(), url };
+  return {
+    event,
+    asOf: asOf.toISOString(),
+    url,
+    // Without emails nobody would hear of a report.
+    canReport: emailSettings() !== null,
+  };
+}
+
+/** The browser sends it also while it opens the other site. */
+function countClick() {
+  navigator.sendBeacon?.("/count-click");
 }
 
 export default function Event({ loaderData }: Route.ComponentProps) {
@@ -88,6 +101,19 @@ export default function Event({ loaderData }: Route.ComponentProps) {
         share={
           <ShareEvent result={result} attempt={attempt} onShare={share} />
         }
+        report={
+          loaderData.canReport && (
+            <p className="mt-2 text-center">
+              <a
+                href={`/events/${loaderData.event.eventId}/report`}
+                className="inline-block py-2 underline"
+              >
+                {reportTexts.link}
+              </a>
+            </p>
+          )
+        }
+        onOpenOrganiser={countClick}
       />
     </main>
   );

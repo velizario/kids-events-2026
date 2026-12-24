@@ -2,15 +2,18 @@ import { waitUntil } from "cloudflare:workers";
 
 import type { Email } from "../domain/email";
 import type { EmailSettings } from "../domain/email-settings";
+import type { ReportKind } from "../domain/report";
 import { texts } from "../texts/bg";
 import {
   aboutSource,
   approvedEmail,
   refusedEmail,
+  reportEmail,
   reviewEmail,
   type SourceAlertKind,
 } from "../texts/emails-bg";
 import { CONTACT_EMAIL } from "../texts/privacy-bg";
+import { hasAccounts } from "./accounts-setting.server";
 import type { Database } from "./database.types";
 import { type DetailsRow, toDetails } from "./event-details.server";
 import { emailSettings, logWrongEmailSettings } from "./email-settings.server";
@@ -42,6 +45,18 @@ type DueAlert = {
   last_success_at: string | null;
 };
 
+/** What `take_due_reports()` gives. */
+type DueReport = {
+  id: string;
+  attempt: number;
+  kind: "report";
+  problem: ReportKind;
+  message: string | null;
+  event_id: string;
+  title: string;
+  organiser_url: string | null;
+};
+
 type AddressedEmail = Email & { to: string; replyTo?: string };
 
 /** Sends what is due after the current answer, which doesn't wait for it. */
@@ -53,14 +68,25 @@ export function sendDueEmailsAfterAnswer() {
   );
 }
 
+/** The same for what visitors report. */
+export function sendDueReportsAfterAnswer() {
+  waitUntil(
+    withSettings(async (run) => {
+      await sendAboutReports(run);
+    }),
+  );
+}
+
 /**
  * Sends everything that is due: the emails about sent events, and those to the
- * admin about sources that weren't collected for long. Problems with one kind
- * don't stop the other, unless the service takes no more.
+ * admin about reports and about sources that weren't collected for long.
+ * Problems with one kind don't stop the others, unless the service takes no more.
  */
 export async function sendAllDueEmails(): Promise<void> {
   await withSettings(async (run) => {
-    if (await sendAboutEvents(run)) await sendAboutSources(run);
+    for (const send of [sendAboutEvents, sendAboutReports, sendAboutSources]) {
+      if (!(await send(run))) break;
+    }
   });
 }
 
@@ -80,6 +106,28 @@ function sendAboutEvents(run: Run): Promise<boolean> {
     write: (due) => write(run.settings, due),
     record: (email_id, result) =>
       ask("record_email_result", { site_key, email_id, ...result }),
+  });
+}
+
+function sendAboutReports(run: Run): Promise<boolean> {
+  const { siteKey: site_key, siteUrl, adminEmail } = run.settings;
+  return sendDue<DueReport>(run, {
+    notTaken: "reports_not_taken",
+    take: () => ask("take_due_reports", { site_key }),
+    write: ({ title, problem, message, organiser_url, event_id }) => ({
+      ...reportEmail(
+        { title, problem, message, organiserUrl: organiser_url },
+        {
+          eventUrl: `${siteUrl}/events/${event_id}`,
+          adminUrl: hasAccounts()
+            ? `${siteUrl}/admin/events/${event_id}`
+            : null,
+        },
+      ),
+      to: adminEmail,
+    }),
+    record: (report_id, result) =>
+      ask("record_report_result", { site_key, report_id, ...result }),
   });
 }
 
@@ -158,6 +206,8 @@ type Answer = { data?: unknown; problem?: string };
 type FunctionName =
   | "take_due_emails"
   | "record_email_result"
+  | "take_due_reports"
+  | "record_report_result"
   | "take_due_alerts"
   | "record_alert_result";
 

@@ -1,6 +1,8 @@
 import { createRequestHandler } from "react-router";
 
 import { mayBeListed } from "../app/domain/listing";
+import { countedKinds } from "../app/domain/visit";
+import { countAfterAnswer } from "../app/lib/count-visits.server";
 import { isListed } from "../app/lib/listed-setting.server";
 import { sendAllDueEmails } from "../app/lib/send-emails.server";
 
@@ -41,6 +43,7 @@ function decoded(address: string): string {
 export default {
   async fetch(request) {
     const response = await requestHandler(request);
+    countAfterAnswer(countedKinds(request, response.status));
     const headers = new Headers(response.headers);
     if (!isListed() || !mayBeListed(request, response.status)) {
       headers.set("X-Robots-Tag", NOT_LISTED);

@@ -9,6 +9,7 @@ import {
 } from "vitest";
 
 import { sofiaDay } from "../app/domain/event-details";
+import { reportTexts } from "../app/texts/report-bg";
 import { adminNotices, adminStates, adminTexts } from "../app/texts/admin-bg";
 import { formatDay } from "../app/texts/bg";
 import { reviewLink } from "../app/lib/review-link.server";
@@ -305,6 +306,72 @@ describe("the overview", () => {
       adminNotices.unblocked,
     );
     expect(app.database.admin.blocked).toHaveLength(1);
+  });
+
+  test("Admin closes a report", async () => {
+    await signInAs();
+    const empty = await browser.open("/admin");
+    expect(empty.page.querySelector("#reports")!.text).toContain(
+      adminTexts.noReports,
+    );
+
+    const report = {
+      id: "5eed0000-0000-4000-8000-0000000000a1",
+      event_id: ID,
+      title: "Търсено ателие",
+      kind: "time",
+      message: "Започва в <b>11</b>",
+      reported_at: inDays(-1),
+    };
+    app.database.admin.reports.push(report, {
+      ...report,
+      id: "5eed0000-0000-4000-8000-0000000000a2",
+      kind: "cancelled",
+      message: null,
+    });
+    const { page } = await browser.open("/admin");
+    const [first, second] = page.querySelectorAll("#reports li");
+    expect(first.text).toContain("Търсено ателие");
+    expect(first.text).toContain(reportTexts.kinds.time);
+    expect(first.text).toContain("Започва в <b>11</b>");
+    expect(first.querySelector("b")).toBeNull();
+    expect(first.querySelector(`a[href="/admin/events/${ID}"]`)).not.toBeNull();
+    expect(second.text).toContain(reportTexts.kinds.cancelled);
+
+    const after = await browser.send("/admin", {
+      intent: "close-report",
+      report: first.querySelector('input[name="report"]')!.getAttribute("value")!,
+    });
+    expect(after.page.querySelector("#notice")!.text).toBe(
+      adminNotices.reportClosed,
+    );
+    expect(after.page.querySelectorAll("#reports li")).toHaveLength(1);
+    expect(app.database.admin.reports).toHaveLength(1);
+
+    const broken = await browser.send("/admin", {
+      intent: "close-report",
+      report: "x",
+    });
+    expect(broken.status).toBe(400);
+  });
+
+  test("numbers of the last 7 and 30 days, and clicks for each 100 visits", async () => {
+    await signInAs();
+    app.database.admin.counts = {
+      week: { visit: 0, view: 0, click: 0 },
+      month: { visit: 1200, view: 3400, click: 90 },
+    };
+    const { page } = await browser.open("/admin");
+    const rows = page
+      .querySelectorAll("#numbers tr")
+      .map((row) => row.querySelectorAll("th, td").map(({ text }) => text));
+    expect(rows).toEqual([
+      ["", adminTexts.lastWeek, adminTexts.lastMonth],
+      [adminTexts.visits, "0", "1200"],
+      [adminTexts.views, "0", "3400"],
+      [adminTexts.clicks, "0", "90"],
+      [adminTexts.clicksPerVisits, "–", "7,5"],
+    ]);
   });
 
   test("Database can't be reached: a step isn't confirmed", async () => {

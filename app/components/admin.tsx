@@ -4,9 +4,13 @@ import { Form } from "react-router";
 import {
   type AdminNotice,
   type AdminOverview,
+  clicksPer100Visits,
   type FoundEvent,
   FOUND_LIMIT,
+  type OpenReport,
+  type SiteUse,
   type SourceSwitch,
+  type Totals,
 } from "../domain/admin";
 import { sofiaDay } from "../domain/event-details";
 import {
@@ -15,8 +19,10 @@ import {
   adminTexts,
   formatBlockedOn,
   formatLastCollected,
+  formatReportedOn,
 } from "../texts/admin-bg";
 import { formatDay } from "../texts/bg";
+import { reportTexts } from "../texts/report-bg";
 import { formatSource } from "../texts/emails-bg";
 import { FormField } from "./form-field";
 import { Notice } from "./notice";
@@ -30,6 +36,7 @@ export const OTHER_BUTTON =
 export function AdminView({
   asOf,
   overview,
+  siteUse,
   wanted,
   found,
   notice,
@@ -40,6 +47,7 @@ export function AdminView({
   asOf: string;
   /** Null if a step failed and the page couldn't be loaded either. */
   overview: AdminOverview | null;
+  siteUse: SiteUse | null;
   /** What was searched for, or "". */
   wanted: string;
   /** At most one more than fits. */
@@ -64,12 +72,14 @@ export function AdminView({
           <Notice autoFocus>{adminNotices[notice]}</Notice>
         </div>
       )}
-      {overview ? (
+      {overview && siteUse ? (
         <>
           <Waiting events={overview.waiting} asOf={asOf} />
+          <Reports reports={siteUse.reports} asOf={asOf} waiting={waiting} />
           <Finding wanted={wanted} found={found} asOf={asOf} />
           <Sources sources={overview.sources} asOf={asOf} waiting={waiting} />
           <Blocked blocked={overview.blocked} asOf={asOf} waiting={waiting} />
+          <Numbers counts={siteUse.counts} />
         </>
       ) : (
         <NotLoaded path="/admin" />
@@ -161,6 +171,100 @@ function Waiting({
           ))}
         </ul>
       )}
+    </Part>
+  );
+}
+
+function Reports({
+  reports,
+  asOf,
+  waiting,
+}: {
+  reports: OpenReport[];
+  asOf: string;
+  waiting: boolean;
+}) {
+  return (
+    <Part id="reports" heading={adminTexts.reportsHeading}>
+      <p className="mt-2">
+        {reports.length === 0
+          ? adminTexts.noReports
+          : adminTexts.reportsDetails}
+      </p>
+      <ul role="list" className="mt-3 space-y-3">
+        {reports.map(({ id, eventId, title, kind, message, reportedAt }) => (
+          <li key={id} className={ITEM}>
+            <a
+              href={`/admin/events/${eventId}`}
+              className="inline-block py-2 font-bold underline"
+            >
+              {title}
+            </a>
+            <p>{reportTexts.kinds[kind]}</p>
+            {message && <p className="mt-1 whitespace-pre-line">„{message}“</p>}
+            <p className="mt-1 text-muted">
+              {formatReportedOn(reportedAt, asOf)}
+            </p>
+            <Form method="post" className="mt-3 grid">
+              <input type="hidden" name="report" value={id} />
+              <button
+                type="submit"
+                name="intent"
+                value="close-report"
+                disabled={waiting}
+                className={OTHER_BUTTON}
+              >
+                {adminTexts.closeReport}
+                <span className="sr-only">: {title}</span>
+              </button>
+            </Form>
+          </li>
+        ))}
+      </ul>
+    </Part>
+  );
+}
+
+const decimals = new Intl.NumberFormat("bg-BG", { maximumFractionDigits: 1 });
+
+function Numbers({ counts: { week, month } }: { counts: SiteUse["counts"] }) {
+  const perVisits = (totals: Totals) => {
+    const amount = clicksPer100Visits(totals);
+    return amount === null ? "–" : decimals.format(amount);
+  };
+  const rows = [
+    [adminTexts.visits, week.visit, month.visit],
+    [adminTexts.views, week.view, month.view],
+    [adminTexts.clicks, week.click, month.click],
+    [adminTexts.clicksPerVisits, perVisits(week), perVisits(month)],
+  ];
+  return (
+    <Part id="numbers" heading={adminTexts.numbersHeading}>
+      <p className="mt-2">{adminTexts.numbersDetails}</p>
+      <table className="mt-3 w-full">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col" className="py-1 pl-3 text-right align-bottom">
+              {adminTexts.lastWeek}
+            </th>
+            <th scope="col" className="py-1 pl-3 text-right align-bottom">
+              {adminTexts.lastMonth}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, inWeek, inMonth]) => (
+            <tr key={name} className="border-t border-line">
+              <th scope="row" className="py-2 text-left font-normal">
+                {name}
+              </th>
+              <td className="py-2 pl-3 text-right font-bold">{inWeek}</td>
+              <td className="py-2 pl-3 text-right font-bold">{inMonth}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Part>
   );
 }

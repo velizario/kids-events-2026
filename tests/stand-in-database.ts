@@ -66,6 +66,17 @@ type DueAlert = {
   last_success_at: string;
 };
 
+/** What `take_due_reports` gives, but for the attempt. */
+type DueReport = {
+  id: string;
+  kind: "report";
+  problem: string;
+  message: string | null;
+  event_id: string;
+  title: string;
+  organiser_url: string | null;
+};
+
 type Stored<Due> = {
   due: Due;
   /** Whether the pause before the next try is over. */
@@ -76,6 +87,7 @@ type Stored<Due> = {
 };
 type StoredEmail = Stored<DueEmail>;
 type StoredAlert = Stored<DueAlert>;
+type StoredReport = Stored<DueReport>;
 
 /** Something to send, before the first try. */
 const unsent = <Due>(due: Due): Stored<Due> => ({
@@ -127,6 +139,13 @@ export async function startStandInDatabase() {
     emails.push(unsent(due));
   };
   const alerts: StoredAlert[] = [];
+  const reports: StoredReport[] = [];
+  /** While set, what a report is answered with. */
+  let reportAnswer: string | null = null;
+  /** Each kind of visit that was counted, in this order. */
+  const counted: string[] = [];
+  /** The function that doesn't work. */
+  let failing: string | null = null;
   const accounts = standInAccounts();
   const { admin, functions: forAdmin } = standInAdmin(reviews);
 
@@ -223,6 +242,31 @@ export async function startStandInDatabase() {
     take_due_emails: () => takeDue(emails),
     record_email_result: ({ email_id, ...result }) =>
       recordResult(emails, { id: email_id, ...result }),
+    // Without the limits of the real function.
+    report_event: ({ wanted_id, kind, message }) => {
+      if (reportAnswer) return reportAnswer;
+      const event = events.find(({ event_id }) => event_id === wanted_id);
+      if (!event) return "not_found";
+      reports.push(
+        unsent({
+          id: randomUUID(),
+          kind: "report",
+          problem: String(kind),
+          message: message as string | null,
+          event_id: event.event_id,
+          title: event.title,
+          organiser_url: event.organiser_url,
+        }),
+      );
+      return "stored";
+    },
+    take_due_reports: () => takeDue(reports),
+    record_report_result: ({ report_id, ...result }) =>
+      recordResult(reports, { id: report_id, ...result }),
+    count_visits: ({ kinds }) => {
+      counted.push(...(kinds as string[]));
+      return null;
+    },
     quiet_sources: () => [],
     take_due_alerts: () => takeDue(alerts),
     record_alert_result: ({ alert_id, ...result }) =>
@@ -243,6 +287,11 @@ export async function startStandInDatabase() {
     if (forOrganisers.includes(name) && organiser === null) {
       response.statusCode = 403;
       response.end(JSON.stringify({ code: "42501", message: "Refused" }));
+      return;
+    }
+    if (name === failing) {
+      response.statusCode = 500;
+      response.end(JSON.stringify({ code: "XX000", message: "Broken" }));
       return;
     }
     if (name in forAdmin && organiser !== admin.email) {
@@ -295,9 +344,18 @@ export async function startStandInDatabase() {
     addAlert(due: DueAlert) {
       alerts.push(unsent(due));
     },
+    /** What visitors reported, with the emails about it. */
+    reports,
+    answerReportsWith(answer: string | null) {
+      reportAnswer = answer;
+    },
+    counted,
+    failFunction(name: string | null) {
+      failing = name;
+    },
     /** Ends the pause before the next try of every email. */
     endPauses() {
-      for (const one of [...emails, ...alerts]) one.isDue = true;
+      for (const one of [...emails, ...alerts, ...reports]) one.isDue = true;
     },
     /** Sets the cards of the event list. */
     answerWithRows(rows: CardRow[]) {

@@ -67,6 +67,10 @@ export async function startApp({
       database.reviews.length = 0;
       database.emails.length = 0;
       database.alerts.length = 0;
+      database.reports.length = 0;
+      database.answerReportsWith(null);
+      database.counted.length = 0;
+      database.failFunction(null);
       database.accounts.reset();
       database.admin.reset();
       database.answerWithRows([]);

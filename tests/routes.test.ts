@@ -11,10 +11,13 @@ test("the site has only the known addresses, and none starts a collection", () =
     // These two are only for the admin.
     "admin",
     "admin/events/:eventId",
+    "count-click",
     "delete-account",
     "delete-account/done",
     "events/:eventId",
     "events/:eventId/calendar.ics",
+    "events/:eventId/report",
+    "events/:eventId/report/sent",
     "health",
     "my-events",
     "privacy",

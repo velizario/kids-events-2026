@@ -20,9 +20,16 @@ async function freePort() {
   return port;
 }
 
+/**
+ * Vite takes the next port if another test was quicker, so the next few have to
+ * be allowed too.
+ */
+const isSafe = (port: number) =>
+  [0, 1, 2, 3, 4].every((step) => !BLOCKED_PORTS.has(port + step));
+
 /** A free port for a server that a test opens with `fetch` or a browser. */
 export async function safePort(offer: () => Promise<number> = freePort) {
   let port = await offer();
-  while (BLOCKED_PORTS.has(port)) port = await offer();
+  while (!isSafe(port)) port = await offer();
   return port;
 }
