@@ -101,3 +101,6 @@ In development, a Vite plugin (`scripts/local-inbox.ts`, `apply: "serve"`) takes
 |---|---|---|
 | Triggers on `event_submissions` add the emails, instead of `submit_event()` and `decide_submission()` themselves. | `submit_event()` stays as it is, and a decision made by the administrator in Supabase sends the result too. | One migration. |
 | `waiting_too_long()` also returns whether an email was ever sent, over what is still stored. | The daily check has to know whether undecided events should count. | One migration. |
+| An email that can't be written gets the problem code `not_written`, and the run goes on. | One broken event must not hold back the others. | None. |
+| The confirmation page has a `clientLoader`: without an answer about the email settings it leaves out the promise of an email. | A connection lost after sending would otherwise show an error page, although the event was received. | A few lines. |
+| `vite.config.ts` names the email settings for the development server only. | Otherwise `.env` can't switch emails on locally, and requiring them would break the site without email. | None online: a build doesn't contain them. |
