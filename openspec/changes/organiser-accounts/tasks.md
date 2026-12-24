@@ -36,7 +36,7 @@ Scenario names refer to `specs/organiser-accounts/spec.md` (OA), `event-submissi
 
 ### Task 4.1: Check the whole change
 
-- [ ] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database at phone size: sign in with the code from the local mailbox, send an event, publish it as admin, see the state change, sign out, sign in again, delete the account. Commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database at phone size: sign in with the code from the local mailbox, send an event, publish it as admin, see the state change, sign out, sign in again, delete the account. Commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 

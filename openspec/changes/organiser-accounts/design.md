@@ -76,3 +76,15 @@ Publish the previous version of the site, or switch the setting off. The functio
 - An email address is all that protects an account. That fits what it shows.
 - Supabase sends the codes, so their texts are in its settings online, and a copy in the repository.
 - The limit on tries is shared by all visitors. The owner can raise it.
+
+## Decisions made while building
+
+- **The Worker calls Supabase Auth with `fetch`, not with `supabase-js`** (the proposal expected the latter): its client tries again for up to 30 seconds. If wrong: one file to replace.
+- **A fifth state, "no longer public"**, for an event that was published and then hidden. If wrong: one text.
+- **The site accepts codes of 6 to 10 digits.** Supabase's documentation doesn't say where the length is set online, where 6 is the default. If wrong: one pattern.
+- **Asking for a code too often leads to the page for the code**, because an earlier code may have arrived.
+- **`ORGANISER_ACCOUNTS` is a plain variable at GitHub, not a secret:** as a secret, GitHub would hide every "on" in the log.
+- **An address has at most 64 characters before the @.** The samples in two existing tests had longer ones, and now have long domains. The limits they check are the same.
+- **The local database now confirms addresses, sends codes to a local mailbox, and allows many tries,** so that tests can sign in. Online, Supabase's own limits hold.
+- **The page of an organiser's events and the browser tests were written together with the code,** so they weren't seen failing first. The rules about who sees what are proven in the database tests, which were.
+- **Not tested online:** the emails through Resend, the names of menus, and how long signing in takes there.
