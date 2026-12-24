@@ -40,7 +40,7 @@ What changed and why, in two or three sentences.
 
 ## Decisions made while building
 
-What the agent decided on its own, why, and what it costs if wrong. Or: none.
+What the agent decided on its own, why, and what it costs if wrong. Or: none. In independent mode, start with **Please check**: what users will notice.
 
 ## Contracts and compatibility
 
