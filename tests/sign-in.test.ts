@@ -154,6 +154,10 @@ describe("too many tries, or no answer", () => {
     app.database.accounts.refuseWith(429, "over_email_send_rate_limit");
     const { status, page } = await askForCode();
     expect(status).toBe(429);
+    expect(app.logged.join()).toContain(
+      '"event":"code_not_sent"',
+    );
+    expect(app.logged.join()).toContain("over_email_send_rate_limit");
     expect(page.text).toContain(accountNotices.askedTooOften);
     expect(page.querySelector("input[name=code]")).not.toBeNull();
   });
@@ -162,6 +166,7 @@ describe("too many tries, or no answer", () => {
     app.database.accounts.refuseWith(429, "over_request_rate_limit");
     const { status, page } = await enter("12345678");
     expect(status).toBe(429);
+    expect(app.logged.join()).toContain("over_request_rate_limit");
     expect(page.text).toContain(accountNotices.triedTooOften);
   });
 

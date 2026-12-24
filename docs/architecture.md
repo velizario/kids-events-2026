@@ -248,7 +248,8 @@ A source that is on is quiet when its last successful collection, or being switc
 - An organiser's events are those in `event_submissions` with their address, without regard to capitals. No link between accounts and events is stored.
 - `my_events()` gives title, next date, state (`waiting`, `published`, `hidden`, `refused`, `over`) and reason, for as long as the submission is stored.
 - `delete_my_account()` deletes the account, the submissions, and the events that aren't published.
-- `delete_old_accounts()` runs every day at 02:40 UTC. It deletes accounts without a visit for 24 months, and addresses that weren't confirmed within a day.
+- `delete_old_accounts()` runs every day at 02:40 UTC. It deletes accounts without a visit for 24 months, addresses that weren't confirmed within a day, and what the sign-in service logged more than 30 days ago.
+- The sign-in service names each address in `auth.audit_log_entries`. The trigger `forget_deleted_account` on `auth.users` removes those entries with the account, however it is deleted.
 
 `upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 

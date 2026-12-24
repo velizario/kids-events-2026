@@ -172,6 +172,7 @@ test("Organiser reads the notice: what an account keeps, and until when", async 
 
   const account = under(heading);
   expect(account).toContain("Пазим имейла ви и кога сте влизали");
+  expect(account).toContain("в дневник, който пазим до 31 дни");
   expect(account).toContain("чл. 6, пар. 1, буква „б“");
   expect(account).toContain("една необходима бисквитка");
   expect(account).toContain("до 30 дни след последното ви посещение");

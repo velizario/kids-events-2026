@@ -122,7 +122,7 @@ An organiser SHALL be able to delete their account, after confirming once. The a
 - **THEN** it is refused, and nothing is deleted
 
 ### Requirement: Unused accounts are deleted
-Every day the site SHALL delete accounts that weren't used for 24 months, and addresses that weren't confirmed within a day. Events SHALL stay as they are.
+Every day the site SHALL delete accounts that weren't used for 24 months, and addresses that weren't confirmed within a day, and records of signing in that are older than 30 days. Deleting an account in any way SHALL delete those records too. Events SHALL stay as they are.
 
 #### Scenario: Long unused
 - **GIVEN** an account last used 25 months ago and one used 23 months ago

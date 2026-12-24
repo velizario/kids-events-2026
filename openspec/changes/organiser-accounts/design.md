@@ -52,6 +52,7 @@ ADR 0002 asks for a review before this change. The key can manage login accounts
 |---|---|---|---|
 | Email address of the account | To sign in and to find its events | The organiser; the owner in Supabase | Until they delete it, or 24 months without a visit |
 | Times of sign-in | To end sessions and delete old accounts | The owner in Supabase | As the account |
+| Log of the sign-in service, with the address | Supabase writes it | The owner in Supabase | 30 days, or until the account is deleted |
 | Session cookie | To stay signed in | The organiser's browser and the site | 30 days after the last visit, or until signing out |
 
 Supabase also notes an IP address with a session. It is Cloudflare's, because the site calls it. Addresses never reach our logs.
@@ -87,4 +88,5 @@ Publish the previous version of the site, or switch the setting off. The functio
 - **An address has at most 64 characters before the @.** The samples in two existing tests had longer ones, and now have long domains. The limits they check are the same.
 - **The local database now confirms addresses, sends codes to a local mailbox, and allows many tries,** so that tests can sign in. Online, Supabase's own limits hold.
 - **The page of an organiser's events and the browser tests were written together with the code,** so they weren't seen failing first. The rules about who sees what are proven in the database tests, which were.
+- **Found in the review: the sign-in service keeps a log with addresses.** A trigger on `auth.users` empties it for a deleted account, and the daily job after 30 days. If the hosted database refused this right, deleting an account would fail; the guide has the owner try it before telling anybody.
 - **Not tested online:** the emails through Resend, the names of menus, and how long signing in takes there.

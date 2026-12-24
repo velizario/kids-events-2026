@@ -81,7 +81,11 @@ export async function sendCode(
     { timeout: SENDING_TIMEOUT_MS },
   );
   if (answer?.status === 200) return "sent";
-  if (answer?.status === 429) return "tooMany";
+  if (answer?.status === 429) {
+    // Logged, because one limit is for the whole site: then nobody can sign in.
+    log(request, "code_not_sent", answer);
+    return "tooMany";
+  }
   if (
     answer?.code === "email_address_invalid" ||
     answer?.code === "validation_failed"
@@ -101,7 +105,10 @@ export async function checkCode(
   const answer = await call("verify", { type: "email", email, token: code });
   const tokens = tokensIn(answer);
   if (tokens) return tokens;
-  if (answer?.status === 429) return "tooMany";
+  if (answer?.status === 429) {
+    log(request, "code_not_checked", answer);
+    return "tooMany";
+  }
   if (answer?.code === "otp_expired") return "wrong";
   log(request, "code_not_checked", answer);
   return "failed";

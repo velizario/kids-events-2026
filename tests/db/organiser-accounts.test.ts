@@ -252,6 +252,30 @@ describe("who isn't an organiser gets nothing and deletes nothing", () => {
   });
 });
 
+/** How often the sign-in service's own log names an address. */
+const logEntries = (email: string) =>
+  `(select count(*)::int from auth.audit_log_entries
+    where lower(payload::text) like '%${email}%')`;
+
+test("a renewed session still counts as one with a code, and as a visit", async () => {
+  const email = address("renewed");
+  const client = await signInWithCode(email);
+  const setBack = `update auth.sessions set updated_at = now() - interval '2 years'
+    where user_id = (select id from auth.users where email = '${email}')`;
+  await runSql(setBack);
+
+  expect((await client.auth.refreshSession()).error).toBeNull();
+
+  expect((await myEvents(client)).error).toBeNull();
+  expect(
+    await selectSql(
+      `select s.updated_at > now() - interval '1 hour' as is_recent
+        from auth.sessions as s join auth.users as u on u.id = s.user_id
+        where u.email = '${email}'`,
+    ),
+  ).toEqual([{ is_recent: true }]);
+});
+
 test("Deleting: the account, the address and what isn't published are gone", async () => {
   const email = address("leaving");
   const waiting = sent("Чака", email);
@@ -265,8 +289,12 @@ test("Deleting: the account, the address and what isn't published are gone", asy
     ...[waiting, refused, published, others].flatMap((e) => e.statements),
   );
   const client = await signInWithCode(email);
+  const logged = () => selectSql(`select ${logEntries(email)} as count`);
+  expect((await logged())[0].count).toBeGreaterThan(0);
 
   expect((await client.rpc("delete_my_account")).error).toBeNull();
+
+  expect(await logged()).toEqual([{ count: 0 }]);
 
   const left = await selectSql(
     `select e.id, s.event_id is not null as has_sender
@@ -306,6 +334,15 @@ describe("the daily deletion of accounts", () => {
           from auth.users where email = 'visited@deletion.example.test'`,
         account("unconfirmed", `null, ${ago("2 days")}, null`),
         account("just-typed", `null, ${ago("2 hours")}, null`),
+        ...["2 days", "29 days", "31 days"].map(
+          (age) => `insert into auth.audit_log_entries (id, payload, created_at)
+            values (gen_random_uuid(), json_build_object(
+              'actor_username', 'used@deletion.example.test', 'age', '${age}'),
+              ${ago(age)})`,
+        ),
+        `insert into auth.audit_log_entries (id, payload, created_at)
+          values (gen_random_uuid(),
+            '{"actor_username": "unconfirmed@deletion.example.test"}', now())`,
         ...sent("Остава", "unused@deletion.example.test").statements,
         "perform public.delete_old_accounts()",
       ],
@@ -313,12 +350,16 @@ describe("the daily deletion of accounts", () => {
         'left', (select jsonb_agg(split_part(email, '@', 1) order by email)
           from auth.users where email like '%@deletion.example.test'),
         'events', (select count(*) from public.event_submissions
-          where contact_email = 'unused@deletion.example.test')))`,
+          where contact_email = 'unused@deletion.example.test'),
+        'log', (select jsonb_agg(payload ->> 'age' order by created_at desc)
+          from auth.audit_log_entries
+          where payload ->> 'actor_username' like '%@deletion.example.test')))`,
     );
 
     expect(outcome).toEqual({
       left: ["just-typed", "used", "visited"],
       events: 1,
+      log: ["2 days", "29 days"],
     });
   });
 

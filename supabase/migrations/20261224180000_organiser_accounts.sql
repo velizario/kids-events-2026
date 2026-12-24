@@ -104,8 +104,32 @@ begin
 end
 $$;
 
+-- The sign-in service writes each address into a log of its own, and leaves it
+-- there when the account goes. This removes it, however the account is deleted.
+create function public.forget_deleted_account()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from auth.audit_log_entries as l
+  where old.id::text in (l.payload ->> 'actor_id', l.payload -> 'traits' ->> 'user_id')
+    or lower(old.email) in (
+      lower(l.payload ->> 'actor_username'),
+      lower(l.payload -> 'traits' ->> 'user_email')
+    );
+  return null;
+end
+$$;
+
+create trigger forget_deleted_account
+  after delete on auth.users
+  for each row execute function public.forget_deleted_account();
+
 -- Deletes accounts that weren't used for 24 months, and addresses that nobody
--- confirmed within a day. Events stay as they are.
+-- confirmed within a day. Events stay as they are. The sign-in service's own log
+-- is kept for 30 days: it also names people whose account is still there.
 create function public.delete_old_accounts()
 returns void
 language sql
@@ -120,7 +144,10 @@ as $$
     u.last_sign_in_at,
     -- It moves with every renewal of the session.
     (select max(s.updated_at) from auth.sessions as s where s.user_id = u.id)
-  ) <= now() - interval '24 months'
+  ) <= now() - interval '24 months';
+
+  delete from auth.audit_log_entries as l
+  where l.created_at <= now() - interval '30 days'
 $$;
 
 -- Supabase's default rights differ between projects, so each role is named.
@@ -128,6 +155,7 @@ revoke all on function
   public.organiser_email(),
   public.my_events(),
   public.delete_my_account(),
+  public.forget_deleted_account(),
   public.delete_old_accounts()
   from public, anon, authenticated, service_role;
 grant execute on function public.my_events(), public.delete_my_account()
