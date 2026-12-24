@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { parseEmailSettings } from "../app/domain/email-settings";
 import { SOURCES } from "../collector/sources";
@@ -57,7 +57,7 @@ function problemsWith(changed: Record<string, string | undefined>) {
 
 test("the Worker's name and host come from the address", () => {
   expect(readSettings(SETTINGS)).toEqual({
-    settings: { ...SETTINGS, host: HOST, name: NAME, hasAccounts: false },
+    settings: { ...SETTINGS, host: HOST, name: NAME, hasAccounts: false, isListed: false },
   });
 });
 
@@ -195,7 +195,7 @@ test("with all email settings, the site also gets its own address", () => {
       PREVIEW_URL,
       host: HOST,
       name: NAME,
-      hasAccounts: false,
+      hasAccounts: false, isListed: false,
       email: { ...EMAIL_SETTINGS, SITE_URL: `https://${HOST}` },
     },
   });
@@ -298,7 +298,7 @@ test("only the name and the address's switch differ from the build", () => {
     assets: { directory: "../client" },
   };
 
-  expect(publishedConfiguration(built, NAME)).toEqual({
+  expect(publishedConfiguration(built, { name: NAME, host: HOST })).toEqual({
     ...built,
     name: NAME,
     workers_dev: true,
@@ -306,7 +306,7 @@ test("only the name and the address's switch differ from the build", () => {
 });
 
 test("versions get no address of their own, whatever was built", () => {
-  const published = publishedConfiguration({ preview_urls: true }, NAME);
+  const published = publishedConfiguration({ preview_urls: true }, { name: NAME, host: HOST });
 
   expect(published.preview_urls).toBe(false);
 });
@@ -328,7 +328,7 @@ test("Cloudflare's logs don't keep what comes after the ? in an address", () => 
     /^ {2}"observability": \{ "enabled": true, "redact_query_string": true \},$/m,
   );
   const observability = { enabled: true, redact_query_string: true };
-  expect(publishedConfiguration({ observability }, NAME)).toMatchObject({
+  expect(publishedConfiguration({ observability }, { name: NAME, host: HOST })).toMatchObject({
     observability,
   });
 });
@@ -410,6 +410,7 @@ async function play({ env = {}, answers = {}, check = () => [] }: Played = {}) {
   // With the files that were in the command's folder.
   const commands: (Command & { line: string; files: string[] })[] = [];
   const checked: string[] = [];
+  const checkedAsListed: boolean[] = [];
   const printed: string[] = [];
   /** The files that exist only while the site is published. */
   let published = {
@@ -425,8 +426,9 @@ async function play({ env = {}, answers = {}, check = () => [] }: Played = {}) {
     root,
     env: { ...SETTINGS, ...env },
     print: (text) => printed.push(text),
-    checkSite: async (url) => {
+    checkSite: async (url, isListed) => {
       checked.push(url);
+      checkedAsListed.push(isListed);
       return check();
     },
     run: async (command) => {
@@ -458,6 +460,7 @@ async function play({ env = {}, answers = {}, check = () => [] }: Played = {}) {
     exitCode,
     commands,
     checked,
+    checkedAsListed,
     printed,
     log: printed.join("\n"),
     published,
@@ -589,6 +592,7 @@ test("the site is published with the secret name and its secrets", async () => {
     SUPABASE_PUBLISHABLE_KEY: SETTINGS.SUPABASE_PUBLISHABLE_KEY,
     ...NO_EMAIL_SETTINGS,
     ORGANISER_ACCOUNTS: "off",
+    SITE_LISTED: "off",
   });
   expect(published.file.startsWith(tmpdir())).toBe(true);
   // Windows has no such rights.
@@ -615,6 +619,7 @@ test("with all of them, the site gets them and the database the key's hash", asy
     ...EMAIL_SETTINGS,
     SITE_URL: `https://${HOST}`,
     ORGANISER_ACCOUNTS: "off",
+    SITE_LISTED: "off",
   });
   // After the migrations, which add the function, and before publishing.
   expect(commands.map(({ line }) => line.split(" --")[0])).toEqual([
@@ -689,6 +694,94 @@ test.each(["yes", "ON", "on\n", "true"])(
     ]);
   },
 );
+
+describe("a site that search engines may list", () => {
+  const LISTED = { ...EMAIL_SETTINGS, SITE_LISTED: "on" };
+
+  test("is published as listed, and the log says so", async () => {
+    const { exitCode, published, log, checkedAsListed } = await play({
+      env: LISTED,
+    });
+    expect(exitCode).toBe(0);
+    expect(published.secrets).toMatchObject({ SITE_LISTED: "on" });
+    expect(log).toContain("Search engines may list the site.");
+    expect(checkedAsListed).toEqual([true]);
+  });
+
+  test("Nothing set: it isn't listed, and the log says so", async () => {
+    const { published, log, checkedAsListed, commands } = await play({
+      env: { SITE_LISTED: "" },
+    });
+    expect(published.secrets).toMatchObject({ SITE_LISTED: "off" });
+    expect(log).toContain("Search engines are told not to list the site");
+    expect(checkedAsListed).toEqual([false]);
+    for (const { env } of commands) {
+      expect(env).not.toHaveProperty("SITE_LISTED");
+    }
+  });
+
+  test("Listed without emails, or an unclear value: refused", () => {
+    expect(problemsWith({ SITE_LISTED: "on" })).toEqual([
+      "SITE_LISTED can be on only with the email settings: reports about wrong events couldn't reach you",
+    ]);
+    expect(problemsWith({ SITE_LISTED: "yes" })).toEqual([
+      "SITE_LISTED must be on or off, in small letters and without spaces or line breaks",
+    ]);
+  });
+
+  test("Own domain: published there and nowhere else", async () => {
+    const { exitCode, published, log } = await play({
+      env: { ...LISTED, PREVIEW_URL: "https://kids.example.org" },
+    });
+    expect(exitCode).toBe(0);
+    expect(published.configuration).toMatchObject({
+      name: "kids-example-org",
+      workers_dev: false,
+      preview_urls: false,
+      routes: [{ pattern: "kids.example.org", custom_domain: true }],
+    });
+    expect(published.secrets).toMatchObject({
+      SITE_URL: "https://kids.example.org",
+    });
+    expect(log).not.toContain("example.org");
+    // An empty text to hide would put stars between all letters.
+    expect(log).toContain("Done: the new version is online and fine.");
+  });
+
+  test("a simple name at Cloudflare is accepted", () => {
+    expect(
+      readSettings({
+        ...SETTINGS,
+        ...LISTED,
+        PREVIEW_URL: "https://events.example.workers.dev",
+      }),
+    ).toMatchObject({
+      settings: { name: "events", host: "events.example.workers.dev" },
+    });
+  });
+
+  test.each([
+    "http://example.org",
+    "https://example.org/x",
+    "https://example",
+    "https://example.org:8443",
+    "https://Example.org",
+    "https://a.b.c.workers.dev",
+    "https://-a.example.org",
+    "https://example.org\n",
+  ])("the address %j is refused without repeating it", (address) => {
+    const problems = problemsWith({ ...LISTED, PREVIEW_URL: address });
+    expect(problems).toEqual([
+      "PREVIEW_URL must be https://<your domain> or https://<name>.<account>.workers.dev and nothing more, in small letters",
+    ]);
+  });
+
+  test("an own domain needs a listed site", () => {
+    expect(
+      problemsWith({ ...EMAIL_SETTINGS, PREVIEW_URL: "https://example.org" }),
+    ).toHaveLength(1);
+  });
+});
 
 test("secrets that are all `off` count as none", async () => {
   const { exitCode, commands, published, log } = await play({
@@ -1112,6 +1205,7 @@ const DEPLOY_STEP = [
   ),
   // Not a secret: GitHub would hide every "on" in the log.
   "          ORGANISER_ACCOUNTS: ${{ vars.ORGANISER_ACCOUNTS }}",
+  "          SITE_LISTED: ${{ vars.SITE_LISTED }}",
 ];
 
 // The one step of a collection with secrets, and only these two.

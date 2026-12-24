@@ -1,6 +1,6 @@
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { checkSite, checkSiteUntilFine } from "../scripts/check-site";
 import { safePort } from "./safe-port";
@@ -92,14 +92,59 @@ function expectNoAddress(problems: string[], address: string) {
   }
 }
 
-async function problemsOfSite() {
-  const problems = await checkSite(siteUrl);
+async function problemsOfSite(isListed = false) {
+  const problems = await checkSite(siteUrl, { isListed });
   expectNoAddress(problems, siteUrl);
   return problems;
 }
 
 test("a working site has nothing wrong", async () => {
   expect(await problemsOfSite()).toEqual([]);
+});
+
+describe("a listed site", () => {
+  const PUBLIC = { "Referrer-Policy": "strict-origin-when-cross-origin" };
+  const PRIVATE = { ...PUBLIC, "X-Robots-Tag": "noindex, nofollow" };
+  beforeEach(() => {
+    answers = {
+      ...answers,
+      "/": { body: HOME_HTML, headers: PUBLIC },
+      [EVENT]: { headers: PUBLIC },
+      "/health": { ...answers["/health"], headers: PRIVATE },
+      [UNKNOWN]: { status: 404, headers: PRIVATE },
+      "/robots.txt": { headers: PRIVATE, body: "Sitemap: https://x/sitemap.xml" },
+      "/sitemap.xml": { headers: PRIVATE, body: "<urlset></urlset>" },
+    };
+  });
+
+  test("a working one has nothing wrong", async () => {
+    expect(await problemsOfSite(true)).toEqual([]);
+  });
+
+  test("Listing doesn't work: pages that forbid it are reported", async () => {
+    answers["/"].headers = PRIVATE;
+    answers[EVENT].headers = PRIVATE;
+    expect(await problemsOfSite(true)).toEqual([
+      "The home page: search engines can't list it",
+      "The event page: search engines can't list it",
+    ]);
+  });
+
+  test("a missing or empty file for search engines is reported", async () => {
+    answers["/robots.txt"].body = "";
+    answers["/sitemap.xml"] = { status: 404, headers: PRIVATE };
+    expect(await problemsOfSite(true)).toEqual([
+      "The rules for search engines: don't name the list of events",
+      "The list of events for search engines: answered 404, not 200",
+    ]);
+  });
+
+  test("a private answer that may be listed is reported", async () => {
+    answers[UNKNOWN].headers = PUBLIC;
+    expect(await problemsOfSite(true)).toEqual([
+      "An unknown address: search engines may list it",
+    ]);
+  });
 });
 
 test("a site that can't reach its database is reported", async () => {

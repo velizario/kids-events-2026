@@ -1,0 +1,80 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+
+import { startApp } from "./app-server";
+import type { EventRow } from "./stand-in-database";
+
+let app: Awaited<ReturnType<typeof startApp>>;
+
+const ID = "5eed0000-0000-4000-8000-000000000001";
+const EVENT = `/events/${ID}`;
+const START = "2099-01-09T08:30:00Z";
+const event: EventRow = {
+  event_id: ID,
+  title: "Приказка",
+  category: "theatre",
+  area: null,
+  age_min: null,
+  age_max: null,
+  price_min: null,
+  price_max: null,
+  description: null,
+  venue: null,
+  address: null,
+  organiser: null,
+  organiser_url: "https://organiser.example.test/",
+  performances: [{ starts_at: START, ends_at: null }],
+  last_performance: { starts_at: START, ends_at: null },
+  checked_at: null,
+};
+
+beforeAll(async () => {
+  app = await startApp({ isListed: true });
+}, 60_000);
+beforeEach(() => {
+  app.reset();
+  app.database.answerWithEvents([event]);
+  app.database.answerWithRows([{ ...event, day: "2099-01-09" }]);
+});
+afterAll(async () => app?.stop());
+
+async function open(path: string) {
+  const response = await fetch(new URL(path, app.siteUrl));
+  return {
+    status: response.status,
+    robots: response.headers.get("x-robots-tag"),
+    referrer: response.headers.get("referrer-policy"),
+    body: await response.text(),
+  };
+}
+
+test("Event page: it may be listed, and others learn only the site", async () => {
+  for (const path of ["/", EVENT, `${EVENT}?fbclid=x`, "/privacy"]) {
+    expect(await open(path), path).toMatchObject({
+      status: 200,
+      robots: null,
+      referrer: "strict-origin-when-cross-origin",
+    });
+  }
+}, 60_000);
+
+test("Private pages, Filtered list: they must not be listed", async () => {
+  for (const [path, status] of [
+    ["/?age=4", 200],
+    ["/no-such-page", 404],
+    [`${EVENT}/calendar.ics`, 404],
+    ["/health", 200],
+  ] as const) {
+    expect(await open(path), path).toMatchObject({
+      status,
+      robots: "noindex, nofollow",
+    });
+  }
+}, 60_000);
+
+test("an event page that can't be loaded must not be listed", async () => {
+  const { status, robots } = await app.database.whileUnreachable(() =>
+    open(EVENT),
+  );
+  expect(status).toBe(503);
+  expect(robots).toBe("noindex, nofollow");
+});

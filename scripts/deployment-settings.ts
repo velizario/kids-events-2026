@@ -38,12 +38,14 @@ export const NO_EMAIL_SECRETS: EmailSecrets = {
 export type Environment = Record<string, string | undefined>;
 
 export type Settings = Record<(typeof NAMES)[number], string> & {
-  /** `<name>.<account>.workers.dev` */
+  /** `<name>.<account>.workers.dev`, or a domain of our own. */
   host: string;
   /** The Worker's name. */
   name: string;
   /** Organisers can sign in. */
   hasAccounts: boolean;
+  /** Search engines may list the site. */
+  isListed: boolean;
   /** Not there for a site without emails. */
   email?: EmailSecrets;
 };
@@ -52,6 +54,28 @@ export type Settings = Record<(typeof NAMES)[number], string> & {
 // break or the usual port.
 const ADDRESS =
   /^https:\/\/((?=[a-z0-9-]{16,63}\.)[a-z0-9][a-z0-9-]*\.[a-z0-9-]+\.workers\.dev)\/?$/;
+
+// What a listed site may use too. Its address needs no random part.
+const SIMPLE_ADDRESS =
+  /^https:\/\/([a-z0-9][a-z0-9-]{0,62}\.[a-z0-9-]+\.workers\.dev)\/?$/;
+// Not one that ends like Cloudflare's: above is what those look like.
+const OWN_DOMAIN =
+  /^https:\/\/((?=[a-z0-9.-]{4,63}\/?$)(?!.*\.workers\.dev\/?$)(?:[a-z0-9][a-z0-9-]*\.)+[a-z][a-z0-9-]+)\/?$/;
+const isOwnDomain = (host: string) => !host.endsWith(".workers.dev");
+
+/** A setting that is `on` or `off`, which it also is if it isn't set. */
+function readSwitch(env: Environment, name: string) {
+  const value = env[name]?.trim() ? env[name] : "off";
+  return {
+    isOn: value === "on",
+    problems:
+      value === "on" || value === "off"
+        ? []
+        : [
+            `${name} must be on or off, in small letters and without spaces or line breaks`,
+          ],
+  };
+}
 
 /** What is wrong with a project's reference, or null. */
 export function problemWithProjectRef(value: string): string | null {
@@ -105,6 +129,16 @@ function readEmailSettings(
   return { email, problems };
 }
 
+/** The host in the address and the Worker's name, or both empty. */
+function readAddress(address: string, isListed: boolean) {
+  const host = isListed
+    ? (SIMPLE_ADDRESS.exec(address) ?? OWN_DOMAIN.exec(address))?.[1]
+    : ADDRESS.exec(address)?.[1];
+  if (!host) return { host: "", name: "" };
+  if (!isOwnDomain(host)) return { host, name: host.split(".")[0] };
+  return { host, name: host.replaceAll(".", "-") };
+}
+
 /** The settings, or everything that is wrong with them. */
 export function readSettings(
   env: Environment,
@@ -114,12 +148,21 @@ export function readSettings(
     NAMES.map((name) => [name, env[name]?.trim() ? env[name] : ""]),
   ) as Record<(typeof NAMES)[number], string>;
 
-  const host = ADDRESS.exec(values.PREVIEW_URL)?.[1] ?? "";
-  const name = host.split(".")[0];
+  const accounts = readSwitch(env, "ORGANISER_ACCOUNTS");
+  const listed = readSwitch(env, "SITE_LISTED");
+
+  const { host, name } = readAddress(values.PREVIEW_URL, listed.isOn);
 
   const problems = NAMES.flatMap((setting) => {
     const value = values[setting];
     if (value === "") return [`${setting} isn't set`];
+    if (setting === "PREVIEW_URL" && listed.isOn) {
+      return host
+        ? []
+        : [
+            `${setting} must be https://<your domain> or https://<name>.<account>.workers.dev and nothing more, in small letters`,
+          ];
+    }
     if (setting === "PREVIEW_URL" && !endsRandomly(name)) {
       return [
         `${setting} must be https://<name>.<account>.workers.dev and nothing more. The name has at most 63 small letters, digits and dashes, and ends in at least 16 random characters (0-9 and a-f, at least 6 different ones)`,
@@ -145,12 +188,10 @@ export function readSettings(
   const { email, problems: emailProblems } = readEmailSettings(env, host);
   problems.push(...emailProblems);
 
-  const accounts = env.ORGANISER_ACCOUNTS?.trim()
-    ? env.ORGANISER_ACCOUNTS
-    : "off";
-  if (accounts !== "on" && accounts !== "off") {
+  problems.push(...accounts.problems, ...listed.problems);
+  if (listed.isOn && !email) {
     problems.push(
-      "ORGANISER_ACCOUNTS must be on or off, in small letters and without spaces or line breaks",
+      "SITE_LISTED can be on only with the email settings: reports about wrong events couldn't reach you",
     );
   }
 
@@ -161,7 +202,8 @@ export function readSettings(
           ...values,
           host,
           name,
-          hasAccounts: accounts === "on",
+          hasAccounts: accounts.isOn,
+          isListed: listed.isOn,
           email,
         },
       };
@@ -170,8 +212,15 @@ export function readSettings(
 /** The built configuration, changed so that it publishes at the address. */
 export function publishedConfiguration(
   built: Record<string, unknown>,
-  name: string,
+  { name, host }: Pick<Settings, "name" | "host">,
 ): Record<string, unknown> {
   // `preview_urls` would give every version an address of its own.
-  return { ...built, name, workers_dev: true, preview_urls: false };
+  const changed = { ...built, name, preview_urls: false };
+  return isOwnDomain(host)
+    ? {
+        ...changed,
+        workers_dev: false,
+        routes: [{ pattern: host, custom_domain: true }],
+      }
+    : { ...changed, workers_dev: true };
 }

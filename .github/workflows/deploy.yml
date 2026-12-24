@@ -58,3 +58,5 @@ jobs:
           # `on` once the emails with codes are set up at Supabase. Not a secret:
           # GitHub would hide every "on" in the log.
           ORGANISER_ACCOUNTS: ${{ vars.ORGANISER_ACCOUNTS }}
+          # `on` at the launch: search engines may then list the site.
+          SITE_LISTED: ${{ vars.SITE_LISTED }}

@@ -21,11 +21,13 @@ export async function startApp({
   databaseUrl = "",
   emailSettings = {},
   hasAccounts = false,
+  isListed = false,
   database: given,
 }: {
   databaseUrl?: string;
   emailSettings?: Partial<Record<EmailSettingName, string>>;
   hasAccounts?: boolean;
+  isListed?: boolean;
   database?: StandInDatabase;
 } = {}) {
   if (Object.keys(emailSettings).length > 0 && !emailSettings.EMAIL_API_URL) {
@@ -40,6 +42,7 @@ export async function startApp({
     process.env[name] = emailSettings[name] || " ";
   }
   process.env.ORGANISER_ACCOUNTS = hasAccounts ? "on" : " ";
+  process.env.SITE_LISTED = isListed ? "on" : " ";
 
   const logged: string[] = [];
   const logger = createLogger("info");
