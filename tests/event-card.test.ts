@@ -111,6 +111,18 @@ describe("event card", () => {
     expect(price(8, null)).toBe("от 8 €");
   });
 
+  test("writes only a price that is stated in large letters", () => {
+    const lastFact = (changes: Partial<EventCard>) =>
+      render(changes).match(/<span class="([^"]*)">[^<]*<\/span><\/p>/)![1];
+
+    expect(lastFact({})).toContain("font-heading");
+    // Only a highest price isn't shown as a price.
+    expect(price(null, 10)).toBe("цена: не е посочена");
+    expect(lastFact({ priceMin: null, priceMax: 10 })).not.toContain(
+      "font-heading",
+    );
+  });
+
   test("says free only when both prices are zero", () => {
     expect(price(0, 0)).toBe("Безплатно");
     expect(price(0, null)).toBe("от 0 €");

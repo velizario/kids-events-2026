@@ -5,7 +5,10 @@ import { CalendarPage } from "../components/calendar-page";
 import { CARD_CORNERS, EventCardView } from "../components/event-card";
 import { EventFilterPanel } from "../components/event-filters";
 import { EventListEnd } from "../components/event-list-end";
+import { HomeFoot } from "../components/home-foot";
+import { HomeOpening } from "../components/home-opening";
 import { ListRefresh } from "../components/list-refresh";
+import { SIDES } from "../components/page-sides";
 import {
   type EventFilters,
   filterQuery,
@@ -41,7 +44,6 @@ import { useEventList } from "../lib/use-event-list";
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { useFilterChanges } from "../lib/use-filter-changes";
 import { useListRefresh } from "../lib/use-list-refresh";
-import { accountTexts } from "../texts/accounts-bg";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
@@ -77,13 +79,6 @@ export async function loader({
     openedCard: null,
   };
 }
-
-/**
- * The sides of a part as wide as the screen. They keep its content in line with
- * the others, at most 1096 pixels wide.
- */
-const SIDES =
-  "px-[max(1.125rem,calc(50%-34.25rem))] min-[47.5rem]:px-[max(2rem,calc(50%-34.25rem))]";
 
 const dayBackgrounds: Record<DayColour, string> = {
   sky: "bg-day-sky",
@@ -159,11 +154,13 @@ function useFilters(): EventFilters {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
   const filters = useFilters();
-  const hasAccounts = useHasAccounts();
   const { search } = useLocation();
   const { applyFilters, clearFilters } = useFilterChanges();
+  const hasAccounts = useHasAccounts();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
+  const [firstCard] = loaderData.cards;
+  const startsWithDay = firstCard !== undefined && !firstCard.unsure;
   const { refreshing, refresh } = useListRefresh(asOf, startAtTop === true || failed);
 
   useEffect(() => {
@@ -177,50 +174,42 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   }, [startAtTop, asOf]);
 
   return (
-    <main className="py-6">
+    <div className="flex min-h-svh flex-col">
       {isWholeList(new URLSearchParams(search)) && <PageAddress path="/" />}
-      <div className={`pb-8 ${SIDES}`}>
-        <h1 className="text-3xl font-bold">{texts.siteName}</h1>
-        <a href="/submit-event" className="mt-1 inline-block py-2 underline">
-          {texts.submitTitle}
-        </a>
-        {hasAccounts && (
-          <a href="/my-events" className="block w-fit py-2 underline">
-            {accountTexts.forOrganisers}
-          </a>
-        )}
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="mt-2 text-xl font-bold outline-hidden"
+      <HomeOpening hasAccounts={hasAccounts} />
+      <main className="grow pb-6">
+        {/* The filters stand on the first day's colour, if a day follows them. */}
+        <div
+          className={`pt-6 ${startsWithDay ? dayBackgrounds[dayColour(0)] : "pb-8"} ${SIDES}`}
         >
-          {texts.upcomingEvents}
-        </h2>
-        {/* Made anew when the filters change: closed, with the current choice. */}
-        <EventFilterPanel
-          key={filterQuery(filters)}
+          {/* Only heard: it gets the focus with each new list. */}
+          <h2 ref={headingRef} tabIndex={-1} className="sr-only outline-hidden">
+            {texts.upcomingEvents}
+          </h2>
+          {/* Made anew when the filters change: closed, with the current choice. */}
+          <EventFilterPanel
+            key={filterQuery(filters)}
+            filters={filters}
+            onApply={applyFilters}
+            onClear={clearFilters}
+          />
+        </div>
+        {/* A new list starts afresh, without what the old one was doing. */}
+        <UpcomingEvents
+          key={asOf}
+          loaded={loaderData}
           filters={filters}
-          onApply={applyFilters}
-          onClear={clearFilters}
+          hasNotice={failed}
         />
-      </div>
-      {/* A new list starts afresh, without what the old one was doing. */}
-      <UpcomingEvents key={asOf} loaded={loaderData} filters={filters} />
-      <ListRefresh
-        result={failed ? "failed" : startAtTop ? "refreshed" : null}
-        attempt={refreshFailedAt ?? asOf}
-        refreshing={refreshing}
-        onTryAgain={refresh}
-      />
-      <p className={`mt-8 flex flex-wrap gap-x-4 text-muted ${SIDES}`}>
-        <a href="/terms" className="py-2 underline">
-          {texts.toTerms}
-        </a>
-        <a href="/privacy" className="py-2 underline">
-          {texts.toPrivacy}
-        </a>
-      </p>
-    </main>
+        <ListRefresh
+          result={failed ? "failed" : startAtTop ? "refreshed" : null}
+          attempt={refreshFailedAt ?? asOf}
+          refreshing={refreshing}
+          onTryAgain={refresh}
+        />
+      </main>
+      <HomeFoot hasAccounts={hasAccounts} />
+    </div>
   );
 }
 
@@ -228,9 +217,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 function UpcomingEvents({
   loaded,
   filters,
+  hasNotice,
 }: {
   loaded: SavedList;
   filters: EventFilters;
+  /** Whether the notice of `ListRefresh` lies over the page. */
+  hasNotice: boolean;
 }) {
   const { firstPage, asOf, openedCard: returnedFrom } = loaded;
   const { list, addedCount, endRef, tryAgain } = useEventList(loaded, filters);
@@ -312,7 +304,9 @@ function UpcomingEvents({
 
   return (
     // What gets the focus must not end up behind the notice.
-    <div className="isolate [&_a]:scroll-mb-40 [&_button]:scroll-mb-40">
+    <div
+      className={`isolate ${hasNotice ? "[&_a]:scroll-mb-40 [&_button]:scroll-mb-40" : ""}`}
+    >
       {renderDays("day", matchDays)}
       {unsureDays.length > 0 && (
         <>

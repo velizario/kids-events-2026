@@ -80,6 +80,22 @@ function addEvents(app: App) {
   );
 }
 
+for (const [part, role, width] of [
+  ["at the foot of the page on a phone", "contentinfo", 390],
+  ["at the top on a wide screen", "banner", 1280],
+] as const) {
+  test(`the link for organisers is there once, ${part}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+
+    const name = "За организатори: моите събития";
+    await expect(page.getByRole("link", { name })).toHaveCount(1);
+    const link = page.getByRole(role).getByRole("link", { name });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", "/my-events");
+  });
+}
+
 test.describe("with scripts", () => {
   test("signing in: the focus follows each step", async ({ page, app }) => {
     await page.goto("/");

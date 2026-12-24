@@ -687,6 +687,129 @@ test("More cards on the same day: what is shown keeps its colours", async ({
   expect(await colours(page, "article")).toEqual(allCards);
 });
 
+const opening = (page: Page) => page.getByRole("banner");
+const headline = (page: Page) => opening(page).getByText("Къде с децата?");
+
+test("First screen of a phone: it reaches the first event's picture", async ({
+  app,
+  page,
+}) => {
+  await openList(app, page);
+
+  for (const part of [
+    pageTitle(page),
+    headline(page),
+    page.getByRole("link", { name: "Изпратете събитие" }),
+    page.locator("summary"),
+    days(page).first().locator("h2"),
+    cards(page).first().locator("img"),
+  ]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate("scrollY")).toBe(0);
+});
+
+test("Screen reader: the site's name is the main heading, without the scene", async ({
+  app,
+  page,
+}) => {
+  await openList(app, page);
+  await expect(opening(page).locator("img")).toBeVisible();
+
+  const devtools = await page.context().newCDPSession(page);
+  // What the browser itself tells a screen reader.
+  const { nodes } = await devtools.send("Accessibility.getFullAXTree");
+  const heard = nodes.filter((node) => !node.ignored);
+  const headings = heard.filter((node) => node.role?.value === "heading");
+  expect(headings.slice(0, 2).map((node) => node.name?.value)).toEqual([
+    "Детски събития в София",
+    "Предстоящи събития",
+  ]);
+  expect(
+    heard.filter((node) => /image|img|graphics/i.test(node.role?.value ?? "")),
+  ).toEqual([]);
+});
+
+test("No events: the opening is there as before, with the message below", async ({
+  app,
+  page,
+}) => {
+  await openList(app, page);
+  const place = await opening(page).boundingBox();
+
+  app.database.answerWithRows([]);
+  for (const [address, text] of [
+    ["/", "В момента няма предстоящи събития."],
+    ["/?age=5", "Няма събития за избраните филтри."],
+  ]) {
+    await page.goto(address);
+    await expect(headline(page)).toBeInViewport({ ratio: 1 });
+    expect(await opening(page).boundingBox()).toEqual(place);
+    const { y } = (await message(page, text).boundingBox())!;
+    expect(y).toBeGreaterThan(place!.y + place!.height);
+  }
+});
+
+for (const width of [320, 390, 480, 768, 1280, 1920]) {
+  test(`the scene is whole on a screen ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+
+    const scene = opening(page).locator("img");
+    await expect
+      .poll(() =>
+        scene.evaluate((img: { naturalWidth: number }) => img.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+    const box = (await scene.boundingBox())!;
+    expect(box.x).toBe(0);
+    expect(box.width).toBe(width);
+    // The drawing is 4800 x 326. Its sun ends 460 to the right of its middle.
+    expect(box.width / box.height).toBeGreaterThanOrEqual(920 / 326);
+    expect(box.width / box.height).toBeLessThan(4800 / 326);
+    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(
+      width,
+    );
+  });
+}
+
+/** How much of the height of the first card's drawing is seen. */
+async function seenOfDrawing(page: Page) {
+  const box = (await cards(page).first().locator("img").boundingBox())!;
+  // The drawings are 160 x 100, and fill the width.
+  return box.height / (box.width * (100 / 160));
+}
+
+for (const width of [320, 390, 479, 600, 759, 899, 1087, 1280]) {
+  test(`the drawing on a card keeps its head on a screen ${width} pixels wide`, async ({
+    app,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    app.database.answerWithRows(cardRows(3));
+    await page.goto("/");
+
+    expect(await seenOfDrawing(page)).toBeGreaterThan(0.8);
+  });
+}
+
+for (const width of [390, 759, 1280]) {
+  test(`the price has a line of its own on a screen ${width} pixels wide`, async ({
+    app,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    app.database.answerWithRows(cardRows(1));
+    await page.goto("/");
+
+    const place = (text: string) =>
+      cards(page).getByText(text).last().boundingBox();
+    const area = (await place("Център"))!;
+    const price = (await place("8 €"))!;
+    expect(price.y).toBeGreaterThanOrEqual(area.y + area.height);
+  });
+}
+
 const places = async (page: Page) =>
   Promise.all(
     (await cards(page).all()).map(async (card) => (await card.boundingBox())!),

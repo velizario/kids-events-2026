@@ -22,11 +22,11 @@ const backgrounds: Record<CardColour, string> = {
 export const CARD_CORNERS = "rounded-[1.375rem] rounded-br-[4.75rem]";
 
 /**
- * Higher where one card fills a middle-sized screen: the drawing fills the
- * width, so it would lose its top and bottom.
+ * The height follows the width, which the drawing fills: with a fixed one it
+ * would lose its top and bottom on a wide card.
  */
 const PICTURE =
-  "h-43 rounded-[0.8125rem] rounded-br-[3.875rem] min-[30rem]:h-65 min-[47.5rem]:h-43";
+  "aspect-[1.9] min-h-43 w-full rounded-[0.8125rem] rounded-br-[3.875rem]";
 
 export function EventCardView({
   card,
@@ -39,7 +39,8 @@ export function EventCardView({
   linkRef?: Ref<HTMLAnchorElement>;
   onOpen?: () => void;
 }) {
-  const hasPrice = card.priceMin !== null || card.priceMax !== null;
+  // As `formatPrice` sees it.
+  const hasPrice = card.priceMin !== null;
   return (
     <article
       className={`relative h-full p-3.25 pb-6 outline-action has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 ${backgrounds[colour]} ${CARD_CORNERS}`}
@@ -85,9 +86,7 @@ export function EventCardView({
             </span>
           </span>
           <span
-            className={
-              hasPrice ? "font-heading text-[1.5625rem]/7 font-black" : ""
-            }
+            className={`w-full ${hasPrice ? "font-heading text-[1.5625rem]/7 font-black" : ""}`}
           >
             {formatPrice(card.priceMin, card.priceMax)}
           </span>

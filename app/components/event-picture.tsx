@@ -64,7 +64,7 @@ const drawings: Record<EventCategory, { file: string; colour: string }[]> = {
   ],
 };
 
-/** `size` holds the classes for the height, and for corners if it has any. */
+/** `size` holds the classes for the size, and for corners if it has any. */
 export function EventPicture({
   category,
   eventId,

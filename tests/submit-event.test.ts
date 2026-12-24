@@ -526,7 +526,8 @@ describe("the preview", () => {
       "Упътване (отваря се в нов раздел)",
       "Към сайта на организатора (отваря се в нов раздел)",
     ]);
-    // Coming back from another site could give an empty form.
+    // Coming back from another site could give an empty form. The link home in
+    // the header is the one that opens in the same tab.
     expect(
       page.querySelectorAll("a").map((link) => link.getAttribute("target")),
     ).toEqual([undefined, "_blank", "_blank"]);

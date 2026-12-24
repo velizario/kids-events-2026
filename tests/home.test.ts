@@ -205,6 +205,41 @@ test.each([
   expect(textsOf(form.html, "h1")).toEqual(["Изпратете събитие"]);
 }, 30_000);
 
+test.each([
+  ["with events", "/", 30],
+  ["No events", "/", 0],
+  ["on a later page", "/?page=2", 30],
+  ["with filters", "/?age=5", 3],
+  ["No events, with filters", "/?age=5", 0],
+])("the page opens with what it is for, %s", async (_, address, count) => {
+  database.answerWithRows(rows(count));
+
+  const { html } = await open(address);
+
+  const page = parse(html);
+  const opening = page.querySelector("header")!;
+  expect(opening.querySelector("h1")!.text).toBe("Детски събития в София");
+  expect(opening.querySelectorAll("p").map(({ text }) => text)).toEqual([
+    "Къде с децата?",
+  ]);
+  // Decoration, and there at once.
+  const [scene, ...others] = opening.querySelectorAll("img");
+  expect(others).toEqual([]);
+  expect(scene.getAttribute("alt")).toBe("");
+  expect(scene.hasAttribute("loading")).toBe(false);
+  expect(html.indexOf("</header>")).toBeLessThan(html.indexOf("<main"));
+  expect(
+    page.querySelectorAll("footer a").map((link) => link.getAttribute("href")),
+  ).toEqual(["/terms", "/privacy"]);
+}, 30_000);
+
+test("the error page has the small header, not the opening", async () => {
+  const { html } = await open("/?page=0");
+
+  expect(textsOf(html, "header")).toEqual(["Детски събития в София"]);
+  expect(html).not.toContain("Къде с децата?");
+}, 30_000);
+
 test("a page after the last one says so and links to the start", async () => {
   database.answerWithRows(rows(5));
 

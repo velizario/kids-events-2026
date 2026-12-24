@@ -179,6 +179,22 @@ test("the drawings are files of the site that can be kept for a year", async () 
   }
 });
 
+test("the scene of the home page is a small file with shapes only", async () => {
+  const { body } = await get("/");
+  const scenes = parse(body).querySelectorAll("header img");
+  expect(scenes).toHaveLength(1);
+  const address = scenes[0].getAttribute("src")!;
+  expect(address).toMatch(/^\/assets\/sofia-[^/]+\.svg$/);
+
+  const { status, headers, body: scene } = await get(address);
+  expect(status).toBe(200);
+  expect(headers.get("content-type")).toContain("image/svg+xml");
+  expect(scene.length).toBeLessThan(4_000);
+  expect(scene.replace(/ xmlns="[^"]*"/, "")).not.toMatch(
+    /https?:|\bid=|href|url\(|<(?:text|script|style|image|metadata|!)|data:/,
+  );
+});
+
 test.each(["/", `/events/${EVENT_ID}`])(
   "No other site is contacted: the page %s names only files of the site",
   async (path) => {

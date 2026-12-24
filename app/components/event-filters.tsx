@@ -48,7 +48,7 @@ export function EventFilterPanel({
       {/* A parent can open it before the scripts run. It then stays open. */}
       <details
         suppressHydrationWarning
-        className="mt-4 max-w-xl rounded-2xl border border-ink bg-white"
+        className="max-w-xl rounded-2xl border border-ink bg-white"
       >
         <summary className="cursor-pointer rounded-2xl px-4 py-3 font-bold">
           {texts.filters}

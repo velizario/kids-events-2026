@@ -10,6 +10,7 @@ import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
   siteName: "Детски събития в София",
+  headline: "Къде с децата?",
   siteDescription: "Събития за деца в София на едно място.",
   upcomingEvents: "Предстоящи събития",
   moreEvents: "Още събития",

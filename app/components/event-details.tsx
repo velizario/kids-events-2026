@@ -52,7 +52,7 @@ export function EventDetailsView({
       <EventPicture
         category={event.category}
         eventId={event.eventId ?? drawingOf}
-        size="h-52 min-[30rem]:h-85"
+        size="aspect-[1.75] min-h-52 w-full"
       />
       <div className="px-4 py-4">
         <h1
