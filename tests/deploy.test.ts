@@ -213,7 +213,7 @@ test("the service and the address of emails can't be set apart", () => {
 test.each(Object.keys(EMAIL_SETTINGS))(
   "when only %s is missing, it is named",
   (name) => {
-    for (const value of ["", "  ", undefined]) {
+    for (const value of ["", "  ", undefined, "off"]) {
       expect(problemsWith({ ...EMAIL_SETTINGS, [name]: value })).toEqual([
         `${name} isn't set, but other email settings are. Set all four, or none for a site without emails`,
       ]);
@@ -351,11 +351,11 @@ const BUILT_FILE = "build/server/wrangler.json";
 const BUILT = { name: "kids-events", main: "index.js", workers_dev: false };
 
 const NO_EMAIL_SETTINGS = {
-  SITE_KEY: "",
-  RESEND_API_KEY: "",
-  EMAIL_FROM: "",
-  ADMIN_EMAIL: "",
-  SITE_URL: "",
+  SITE_KEY: "off",
+  RESEND_API_KEY: "off",
+  EMAIL_FROM: "off",
+  ADMIN_EMAIL: "off",
+  SITE_URL: "off",
 };
 
 const DATABASE_FILES = [
@@ -629,6 +629,19 @@ test("with all of them, the site gets them and the database the key's hash", asy
   expectNothingLeft({ published });
 });
 
+test("secrets that are all `off` count as none", async () => {
+  const { exitCode, commands, published, log } = await play({
+    env: Object.fromEntries(
+      Object.keys(EMAIL_SETTINGS).map((name) => [name, "off"]),
+    ),
+  });
+
+  expect(exitCode).toBe(0);
+  expect(log).toContain("The site will send no emails");
+  expect(published.secrets).toMatchObject(NO_EMAIL_SETTINGS);
+  expect(commands[1].args.at(-1)).toBe(REMOVE_KEY);
+});
+
 test("a replaced key gives the database another hash", async () => {
   const { commands } = await play({
     env: {
@@ -643,7 +656,7 @@ test("a replaced key gives the database another hash", async () => {
 });
 
 test("removed email settings also leave the site, and the key the database", async () => {
-  // Wrangler keeps a secret that isn't in the file, so each gets an empty value.
+  // Wrangler keeps a secret that isn't in the file, so each is switched off.
   const { commands, published } = await play({
     env: Object.fromEntries(
       Object.keys(EMAIL_SETTINGS).map((name) => [name, ""]),

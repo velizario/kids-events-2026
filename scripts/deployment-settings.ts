@@ -1,6 +1,9 @@
 // The settings of a deployment. They are secrets, the address too, so no
 // message repeats a value.
-import { parseEmailSettings } from "../app/domain/email-settings.ts";
+import {
+  emailSettingValue,
+  parseEmailSettings,
+} from "../app/domain/email-settings.ts";
 
 const NAMES = [
   "PREVIEW_URL",
@@ -23,13 +26,13 @@ type EmailName = (typeof EMAIL_NAMES)[number];
 /** What the site needs for emails. Its own address is the one it's put at. */
 export type EmailSecrets = Record<EmailName | "SITE_URL", string>;
 
-/** As not set for the site. */
+/** The site takes each of these as not set. */
 export const NO_EMAIL_SECRETS: EmailSecrets = {
-  SITE_KEY: "",
-  RESEND_API_KEY: "",
-  EMAIL_FROM: "",
-  ADMIN_EMAIL: "",
-  SITE_URL: "",
+  SITE_KEY: "off",
+  RESEND_API_KEY: "off",
+  EMAIL_FROM: "off",
+  ADMIN_EMAIL: "off",
+  SITE_URL: "off",
 };
 
 export type Environment = Record<string, string | undefined>;
@@ -75,7 +78,7 @@ function readEmailSettings(
   env: Environment,
   host: string,
 ): { email?: EmailSecrets; problems: string[] } {
-  const valueOf = (name: EmailName) => (env[name]?.trim() ? env[name] : "");
+  const valueOf = (name: EmailName) => emailSettingValue(env[name]);
   if (EMAIL_NAMES.every((name) => valueOf(name) === "")) {
     return { problems: [] };
   }

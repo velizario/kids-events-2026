@@ -223,8 +223,8 @@ async function publish(
         JSON.stringify({
           SUPABASE_URL: `https://${settings.SUPABASE_PROJECT_REF}.supabase.co`,
           SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
-          // Wrangler keeps a secret that isn't in the file. Only an empty value
-          // stops an old one from being used.
+          // Wrangler keeps a secret that isn't in the file, so without emails
+          // each is replaced.
           ...(settings.email ?? NO_EMAIL_SECRETS),
         }),
         { mode: 0o600 },

@@ -378,11 +378,17 @@ If the site sends emails, the sender gets the result of this too.
    | `not_found` | Nobody sent an event with this ID: check the ID. |
 
 4. If you published it, open your address with `/events/` and the ID after it, and look at the page.
-5. If the site sends no emails, tell the sender the result yourself. Then remove the email that waits for them, as described next.
+5. If the site sends no emails, tell the sender the result yourself. If you may set up emails later, also [remove the email](#remove-an-email-that-waits) that waits for them: otherwise it goes out then.
 
 ### Remove an email that waits
 
-The database plans an email to the sender for each decision, also when the site can't send any. It waits there, the [daily check](#read-a-red-daily-check) stays red because of it, and it would still go out if you set up emails later. Do this when you have told the sender yourself, or when an email can't be delivered:
+The database plans an email to the sender for each decision, also when the site can't send any, and keeps it until it is sent or the sender's address is deleted. You need this in three cases:
+
+- **In the first stage**, while Resend delivers only to you: results for senders wait, and the [daily check](#read-a-red-daily-check) is red because of them. Remove one when you have told the sender yourself. If you leave it, it goes out once your domain works.
+- **When an email can't be delivered**, because the sender mistyped their address.
+- **When the site sends no emails**, you have told the sender yourself, and you may set up emails later.
+
+How to do it:
 
 1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` with the event's ID:
 
@@ -531,12 +537,12 @@ Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, *
 
 | The line says | What to do |
 |---|---|
-| `Emails waiting for more than 6 hours` | If the site sends emails, see the steps below. If it doesn't, these are the emails that it would have sent: [decide](#decide-in-supabase) on the events that wait, and [remove the emails](#remove-an-email-that-waits) to the senders you have told yourself. |
+| `Emails waiting for more than 6 hours` | See the steps below. If you have [switched emails off](#stop-sending-emails) since, [remove those](#remove-an-email-that-waits) to senders, and [decide](#decide-in-supabase) on the events that wait. |
 | `Sent events waiting for your decision` | The site has sent no email yet, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
 | `Failed: checking the settings.` | It names the secret that is missing or wrong: `SUPABASE_PROJECT_REF` or `SUPABASE_COLLECTOR_KEY`. Correct it: [Replace a secret](#replace-a-secret). |
 | Something else, with `error` | The check couldn't ask the database. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the collection key was deleted. |
 
-If emails are stuck on a site that sends them:
+If emails are stuck:
 
 1. See which ones, and why. In Supabase, run this in the **SQL Editor**:
 
@@ -555,7 +561,7 @@ If emails are stuck on a site that sends them:
    |---|---|
    | nothing, and `attempts` is 0 | The site doesn't try. Look whether all four secrets are on GitHub, then start a deployment by hand. |
    | `status_401` | Resend refuses the key: [replace it](#replace-the-sites-key). |
-   | `status_403` | Resend has switched off the key, or may not send to this address, or from yours. In the first stage this is normal for senders. Otherwise look whether your domain is still verified at Resend. |
+   | `status_403` | Resend has switched off the key, or may not send to this address, or from yours. In the first stage this is normal for senders: [remove the email](#remove-an-email-that-waits) or leave it until your domain works. Otherwise look whether your domain is still verified at Resend. |
    | `status_400` or `status_422` | Resend probably doesn't accept an address. Compare `EMAIL_FROM` and `ADMIN_EMAIL`. If they are right, the sender mistyped theirs: [remove the email](#remove-an-email-that-waits). |
    | `status_429` | Too many emails for today. The site tries again by itself. |
    | `no_answer`, or `status_` with 500 or more | Resend has a problem. The site tries again by itself. |

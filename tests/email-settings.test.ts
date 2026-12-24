@@ -49,6 +49,30 @@ describe("email settings", () => {
     });
   });
 
+  const OFF = Object.fromEntries(
+    Object.keys(COMPLETE).map((name) => [name, "off"]),
+  );
+
+  test.each([OFF, { ...OFF, SITE_KEY: "", ADMIN_EMAIL: undefined }])(
+    "switched off with `off`: nothing is wrong, and there are no settings",
+    (values) => {
+      expect(parseEmailSettings(values)).toEqual({ settings: null, wrong: [] });
+    },
+  );
+
+  test.each(Object.keys(COMPLETE))("`off` for only %s: it is missing", (name) => {
+    expect(parseEmailSettings({ ...COMPLETE, [name]: "off" })).toEqual({
+      settings: null,
+      wrong: [name],
+    });
+  });
+
+  test.each(["OFF", " off", "off\n"])("%j doesn't switch off", (value) => {
+    expect(parseEmailSettings({ ADMIN_EMAIL: value }).wrong).toContain(
+      "ADMIN_EMAIL",
+    );
+  });
+
   test("everything that is missing is named at once", () => {
     expect(parseEmailSettings({ SITE_KEY: KEY }).wrong).toEqual([
       "SITE_URL",

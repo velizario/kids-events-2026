@@ -453,6 +453,36 @@ test("with only some settings nothing is sent, and the log names the others", as
   }
 }, 60_000);
 
+test("a site whose settings are all `off` works like one without them", async () => {
+  app = await startApp({
+    database,
+    emailSettings: {
+      SITE_KEY: "off",
+      SITE_URL: "off",
+      RESEND_API_KEY: "off",
+      EMAIL_FROM: "off",
+      ADMIN_EMAIL: "off",
+      EMAIL_API_URL: "off",
+    },
+  });
+  try {
+    app.reset();
+    service.requests.length = 0;
+    database.calls.length = 0;
+
+    expect((await sendEvent("Ателие за шапки")).status).toBe(303);
+    expect(await confirmation()).not.toMatch(/имейл/i);
+    await runOnSchedule();
+
+    // Only the event was stored.
+    expect(database.calls).toHaveLength(1);
+    expect(service.requests).toEqual([]);
+    await entries(0);
+  } finally {
+    await app.stop();
+  }
+}, 60_000);
+
 test("an event sent without settings is emailed once they are added", async () => {
   app = await startApp({ database });
   try {

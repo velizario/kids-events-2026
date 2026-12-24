@@ -36,6 +36,14 @@ export type EmailSettingName = keyof typeof CHECKS;
 export const EMAIL_SETTING_NAMES = Object.keys(CHECKS) as EmailSettingName[];
 
 /**
+ * The value, or an empty one if it isn't set. The deployment publishes `off` to
+ * switch a setting off, because it can't remove one from the site.
+ */
+export function emailSettingValue(given: string | undefined): string {
+  return given?.trim() && given !== "off" ? given : "";
+}
+
+/**
  * All settings, or null together with the names of those that are missing or
  * wrong. A site where none is set has nothing wrong.
  */
@@ -43,11 +51,7 @@ export function parseEmailSettings(
   given: Partial<Record<EmailSettingName, string>>,
 ): { settings: EmailSettings | null; wrong: EmailSettingName[] } {
   const values = Object.fromEntries(
-    // A setting that isn't set can also come as an empty value.
-    EMAIL_SETTING_NAMES.map((name) => [
-      name,
-      given[name]?.trim() ? given[name] : "",
-    ]),
+    EMAIL_SETTING_NAMES.map((name) => [name, emailSettingValue(given[name])]),
   ) as Record<EmailSettingName, string>;
   if (EMAIL_SETTING_NAMES.every((name) => values[name] === "")) {
     return { settings: null, wrong: [] };

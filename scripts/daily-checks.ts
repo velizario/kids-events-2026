@@ -94,19 +94,18 @@ async function findStuckEmails(
     throw new Error(`HTTP ${status}: no numbers of what is waiting`);
   }
 
-  const problems: string[] = [];
-  if (row.emails_waiting > 0) {
-    problems.push(
-      `Emails waiting for more than 6 hours: ${row.emails_waiting}. What to do: "Read a red daily check" in docs/deployment.md.`,
-    );
-  }
-  // Without an email, only this tells the owner about them.
-  if (!row.any_email_sent && row.events_waiting > 0) {
-    problems.push(
+  // A site that never sent an email probably has no settings for it. Nobody
+  // expects its emails then, but only this tells the owner about the events.
+  if (!row.any_email_sent) {
+    if (row.events_waiting === 0) return [];
+    return [
       `Sent events waiting for your decision for more than 6 hours: ${row.events_waiting}. The site has sent no email about them. What to do: "Decide in Supabase" in docs/deployment.md.`,
-    );
+    ];
   }
-  return problems;
+  if (row.emails_waiting === 0) return [];
+  return [
+    `Emails waiting for more than 6 hours: ${row.emails_waiting}. What to do: "Read a red daily check" in docs/deployment.md.`,
+  ];
 }
 
 type Waiting = {

@@ -124,17 +124,20 @@ test("undecided events fail on a site that never sent an email", async () => {
   ]);
 });
 
-test("emails and events that wait are both named", async () => {
+test("on such a site only the events count, not the emails it can't send", async () => {
   database.answerWith(waiting(4, 2, false));
 
   const { exitCode, log } = await run();
 
   expect(exitCode).toBe(1);
-  expect(log[0].problems).toHaveLength(2);
+  expect(log[0].problems).toEqual([
+    expect.stringMatching(/^Sent events waiting for your decision/),
+  ]);
 });
 
-test("a site without emails and without waiting events passes", async () => {
-  database.answerWith(waiting(0, 0, false));
+test("a site that never sent an email passes once every event is decided", async () => {
+  // Each decision plans an email to the sender, which nobody expects here.
+  database.answerWith(waiting(4, 0, false));
 
   expect((await run()).exitCode).toBe(0);
 });
