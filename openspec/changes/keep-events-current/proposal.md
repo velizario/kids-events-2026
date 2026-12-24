@@ -41,6 +41,7 @@ None.
 - **Code:** the event card and page, the scheduled run of the site, the daily checks, texts, sample events.
 - **Database contract:** additive for callers. `upcoming_event_cards()` and `event_details()` return one more column. The first one no longer returns collected events that are out of date, also to the version that is online. New: two private tables and three functions. No event is changed or deleted.
 - **Dependencies:** none.
+- **Pipeline:** only the comment at the top of `.github/workflows/daily-checks.yml`, which says what the checks look for.
 - **Baseline:** not needed; all touched areas have living specs.
 - **Existing tests that must change:** those that store collected events with an old `checked_at` and expect them in the list or without a warning, those that list the columns of the two functions, and those of the emails sent in a scheduled run where they count database calls.
 - **Documents:** `docs/architecture.md`, `docs/deployment.md`, `AGENTS.md`.

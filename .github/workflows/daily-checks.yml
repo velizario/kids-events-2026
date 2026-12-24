@@ -1,6 +1,6 @@
 # Looks every day whether emails about sent events are stuck and whether every
-# source is still collected. GitHub sends an email when a scheduled run fails. Apart from collect.yml, so that stopping the
-# collection doesn't stop this.
+# source is still collected. GitHub sends an email when a scheduled run fails.
+# Apart from collect.yml, so that stopping the collection doesn't stop this.
 name: Daily checks
 on:
   schedule:

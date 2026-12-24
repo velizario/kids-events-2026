@@ -199,6 +199,23 @@ describe("when a source is quiet", () => {
     expect(second[0].id).not.toBe(first[0].id);
   });
 
+  test("Stopped on purpose: no more emails, and not quiet", async () => {
+    const [before, after, quiet] = await runs(
+      collectedAgo("2 days"),
+      take,
+      // As the guide says.
+      `delete from public.collection_sources where name = '${SOURCE}'`,
+      take,
+      `runs := runs || jsonb_build_array((
+        select coalesce(jsonb_agg(q), '[]') from public.quiet_sources() as q
+        where q.source = '${SOURCE}'))`,
+    );
+
+    expect(before).toHaveLength(1);
+    expect(after).toEqual([]);
+    expect(quiet).toEqual([]);
+  });
+
   test("each source has its own email", async () => {
     const [run] = await runs(
       collectedAgo("2 days"),
