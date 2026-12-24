@@ -118,6 +118,8 @@ function OutsideLink({
     <a
       href={address}
       target={inNewTab ? "_blank" : undefined}
+      // A page with a preview can have an address that is a secret.
+      rel={inNewTab ? "noreferrer" : undefined}
       className="inline-block py-1 underline"
     >
       {children}

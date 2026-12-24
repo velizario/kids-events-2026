@@ -28,6 +28,7 @@ import type {
   SubmissionNotice,
   SubmissionStep,
 } from "../domain/submission-step";
+import { sendDueEmailsAfterAnswer } from "../lib/send-emails.server";
 import { sendSubmission } from "../lib/send-submission.server";
 import { readSubmissionRequest } from "../lib/submission-request.server";
 import { moveFocus, useSubmissionSteps } from "../lib/use-submission-steps";
@@ -129,6 +130,7 @@ async function send(request: Request, form: SubmissionForm) {
 
   switch (await sendSubmission(request, submission)) {
     case "received":
+      sendDueEmailsAfterAnswer();
       // In the preview's place in the history, so Back shows an empty form.
       return replace("/submit-event/sent", {
         status: 303,

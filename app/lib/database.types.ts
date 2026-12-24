@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "event_performances": {
+            "event_emails": {
+                  Row: {
+                    "attempts": number,"created_at": string,"event_id": string,"id": string,"kind": string,"last_problem": string | null,"next_attempt_at": string,"sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"event_id": string,"id"?: string,"kind": string,"last_problem"?: string | null,"next_attempt_at"?: string,"sent_at"?: string | null
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"event_id"?: string,"id"?: string,"kind"?: string,"last_problem"?: string | null,"next_attempt_at"?: string,"sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_emails_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "event_submissions"
+      referencedColumns: ["event_id"]
+    }
+                  ]
+                },"event_performances": {
                   Row: {
                     "ends_at": string | null,"event_id": string,"id": string,"starts_at": string
                   }
@@ -27,14 +47,14 @@ isOneToOne: false
                   ]
                 },"event_submissions": {
                   Row: {
-                    "contact_email": string,"event_id": string,"fingerprint": string,"submitted_at": string
+                    "contact_email": string,"decided_at": string | null,"decision": string | null,"event_id": string,"fingerprint": string,"refusal_reason": string | null,"submitted_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact_email": string,"event_id": string,"fingerprint": string,"submitted_at"?: string
+                    "contact_email": string,"decided_at"?: string | null,"decision"?: string | null,"event_id": string,"fingerprint": string,"refusal_reason"?: string | null,"submitted_at"?: string
                   }
                   Update: {
-                    "contact_email"?: string,"event_id"?: string,"fingerprint"?: string,"submitted_at"?: string
+                    "contact_email"?: string,"decided_at"?: string | null,"decision"?: string | null,"event_id"?: string,"fingerprint"?: string,"refusal_reason"?: string | null,"submitted_at"?: string
                   }
                   Relationships: [
                     {
@@ -59,13 +79,36 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"site_keys": {
+                  Row: {
+                    "is_only": boolean,"key_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "is_only"?: boolean,"key_hash": string
+                  }
+                  Update: {
+                    "is_only"?: boolean,"key_hash"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "delete_old_submissions":
+            "check_site_key":
+{ Args: { "site_key": string }; Returns: undefined
+                           },
+"decide_submission":
+{ Args: { "reason": string,"site_key": string,"verdict": string,"wanted_id": string }; Returns: string
+                           },
+"decide_submission_as_admin":
+{ Args: { "reason": string,"verdict": string,"wanted_id": string }; Returns: string
+                           },
+"delete_old_submissions":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "event_details":
@@ -73,18 +116,41 @@ isOneToOne: true
               "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
             }[]
                            },
+"event_is_over":
+{ Args: { "wanted_id": string }; Returns: boolean
+                           },
+"event_is_waiting":
+{ Args: { "wanted_id": string }; Returns: boolean
+                           },
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"record_email_result":
+{ Args: { "email_id": string,"problem": string,"site_key": string,"was_sent": boolean }; Returns: undefined
+                           },
+"set_site_key":
+{ Args: { "key_hash": string }; Returns: undefined
                            },
 "store_collection":
 { Args: { "accept_fewer"?: boolean,"collected_events": Json,"collected_source": string,"from_day": string,"until_day": string }; Returns: Json
                            },
+"submission_for_review":
+{ Args: { "site_key": string,"wanted_id": string }; Returns: Json
+                           },
 "submit_event":
 { Args: { "submission": Json }; Returns: string
+                           },
+"take_due_emails":
+{ Args: { "site_key": string }; Returns: Json
                            },
 "upcoming_event_cards":
 { Args: { "as_of": string,"at_times"?: (string)[],"for_age"?: number,"in_area"?: string,"in_categories"?: (string)[],"on_weekdays"?: (number)[],"page_offset": number,"page_size": number,"price_limit"?: number }; Returns: {
               "age_max": number,"age_min": number,"area": string,"category": string,"day": string,"event_id": string,"is_match": boolean,"performances": Json,"price_max": number,"price_min": number,"title": string
+            }[]
+                           },
+"waiting_too_long":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "emails_waiting": number,"events_waiting": number,"has_site_key": boolean
             }[]
                            }
           }

@@ -11,8 +11,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { parseEnv } from "node:util";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { parseEmailSettings } from "../app/domain/email-settings";
 import { SOURCES } from "../collector/sources";
 import {
   type Command,
@@ -36,6 +38,16 @@ const SETTINGS = {
   SUPABASE_ACCESS_TOKEN: "made-up-supabase-token",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_made-up_key",
 };
+
+const EMAIL_SETTINGS = {
+  SITE_KEY: "made-up-site-key-0123456789-abcdefghij",
+  RESEND_API_KEY: "re_made_up_key",
+  EMAIL_FROM: "events@mail.example.test",
+  ADMIN_EMAIL: "owner@example.test",
+};
+// Worked out apart from the script, with `openssl dgst -sha256`.
+const KEY_HASH =
+  "f23fd08c922fdf5f987e67886962732ed046f9e1d26b67266404fbc5073f675d";
 
 function problemsWith(changed: Record<string, string | undefined>) {
   const result = readSettings({ ...SETTINGS, ...changed });
@@ -170,6 +182,96 @@ test.each([
   expect(problems[0]).not.toContain(value.trim());
 });
 
+test("with all email settings, the site also gets its own address", () => {
+  // A slash at the end would double the one in the links.
+  const PREVIEW_URL = `https://${HOST}/`;
+
+  expect(
+    readSettings({ ...SETTINGS, ...EMAIL_SETTINGS, PREVIEW_URL }),
+  ).toEqual({
+    settings: {
+      ...SETTINGS,
+      PREVIEW_URL,
+      host: HOST,
+      name: NAME,
+      email: { ...EMAIL_SETTINGS, SITE_URL: `https://${HOST}` },
+    },
+  });
+});
+
+test("the service and the address of emails can't be set apart", () => {
+  const result = readSettings({
+    ...SETTINGS,
+    ...EMAIL_SETTINGS,
+    SITE_URL: "https://elsewhere.example.test",
+    EMAIL_API_URL: "https://elsewhere.example.test",
+  });
+
+  expect(JSON.stringify(result)).not.toContain("elsewhere");
+});
+
+test.each(Object.keys(EMAIL_SETTINGS))(
+  "when only %s is missing, it is named",
+  (name) => {
+    for (const value of ["", "  ", undefined, "off"]) {
+      expect(problemsWith({ ...EMAIL_SETTINGS, [name]: value })).toEqual([
+        `${name} isn't set, but other email settings are. Set all four, or none for a site without emails`,
+      ]);
+    }
+  },
+);
+
+test("missing, invalid and other settings are reported together", () => {
+  const problems = problemsWith({
+    PREVIEW_URL: "",
+    SITE_KEY: "short",
+    ADMIN_EMAIL: EMAIL_SETTINGS.ADMIN_EMAIL,
+  });
+
+  expect(problems.map((problem) => problem.split(" ")[0])).toEqual([
+    "PREVIEW_URL",
+    "SITE_KEY",
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+  ]);
+});
+
+test.each([
+  ["SITE_KEY", "x7".repeat(15)],
+  ["SITE_KEY", `${EMAIL_SETTINGS.SITE_KEY}\n`],
+  ["SITE_KEY", "another-local-only-key-0123456789-0123456789"],
+  ["RESEND_API_KEY", "sk_made_up_key"],
+  ["RESEND_API_KEY", `${EMAIL_SETTINGS.RESEND_API_KEY}\n`],
+  ["EMAIL_FROM", "Someone <events@mail.example.test>"],
+  ["EMAIL_FROM", "mail.example.test"],
+  ["ADMIN_EMAIL", "owner@example.test, other@example.test"],
+  ["ADMIN_EMAIL", `${EMAIL_SETTINGS.ADMIN_EMAIL}\n`],
+])("a wrong %s is refused without repeating it: %j", (name, value) => {
+  const problems = problemsWith({ ...EMAIL_SETTINGS, [name]: value });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0].startsWith(`${name} must`)).toBe(true);
+  expect(problems[0]).not.toContain(value.trim());
+  expect(problems[0]).not.toContain("example.test");
+});
+
+test("only the beginning of a key isn't a key for emails", () => {
+  const problems = problemsWith({ ...EMAIL_SETTINGS, RESEND_API_KEY: "re_" });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^RESEND_API_KEY must/);
+});
+
+test("the site's key for local development is refused: it is public", () => {
+  const { SITE_KEY } = parseEnv(readFileSync(".env.example", "utf8"));
+
+  const problems = problemsWith({ ...EMAIL_SETTINGS, SITE_KEY });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^SITE_KEY must/);
+  expect(problems[0]).not.toContain(SITE_KEY);
+});
+
 // A tool would drop the line break, and what it then prints wouldn't be found
 // when the log is searched for the value.
 test.each([
@@ -233,12 +335,28 @@ test("Cloudflare's logs don't keep what comes after the ? in an address", () => 
 
 const PROJECT = SETTINGS.SUPABASE_PROJECT_REF;
 const REMOTE = `--remote=${PROJECT}`;
-const SECRET_TEXTS = [...Object.values(SETTINGS), HOST, NAME];
+const SECRET_TEXTS = [
+  ...Object.values(SETTINGS),
+  HOST,
+  NAME,
+  ...Object.values(EMAIL_SETTINGS),
+  KEY_HASH,
+];
 const DATABASE_CHANGES = "db push";
+const SITE_KEY_CHANGE = "db query";
+const REMOVE_KEY = "delete from public.site_keys";
 const PUBLISHING = "deploy --config";
 
 const BUILT_FILE = "build/server/wrangler.json";
 const BUILT = { name: "kids-events", main: "index.js", workers_dev: false };
+
+const NO_EMAIL_SETTINGS = {
+  SITE_KEY: "off",
+  RESEND_API_KEY: "off",
+  EMAIL_FROM: "off",
+  ADMIN_EMAIL: "off",
+  SITE_URL: "off",
+};
 
 const DATABASE_FILES = [
   "supabase/config.jsonc",
@@ -367,6 +485,7 @@ test("database changes, site and check follow in this order", async () => {
   expect(exitCode).toBe(0);
   expect(commands.map(({ args }) => args.slice(1))).toEqual([
     ["db", "push", "--yes", REMOTE],
+    ["db", "query", "--yes", REMOTE, REMOVE_KEY],
     [
       "deploy",
       "--config",
@@ -385,7 +504,8 @@ test("the tools are the installed ones", async () => {
 
   const tools = commands.map(({ args }) => args[0].replaceAll("\\", "/"));
   expect(tools[0]).toMatch(/node_modules\/supabase\/dist\/supabase\.js$/);
-  expect(tools[1]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
+  expect(tools[1]).toBe(tools[0]);
+  expect(tools[2]).toMatch(/node_modules\/wrangler\/bin\/wrangler\.js$/);
   expect(tools.every((tool) => existsSync(tool))).toBe(true);
 });
 
@@ -393,16 +513,17 @@ test("the tools are the installed ones", async () => {
 test("the database tool works on a copy without .env files", async () => {
   const { commands } = await play();
 
-  const { cwd, files } = commands[0];
-  expect(files).toEqual(DATABASE_FILES);
-  expect(existsSync(cwd)).toBe(false);
+  for (const { cwd, files } of commands.slice(0, 2)) {
+    expect(files).toEqual(DATABASE_FILES);
+    expect(existsSync(cwd)).toBe(false);
+  }
 });
 
 test("Wrangler gets an empty file instead of the .env files", async () => {
   const { commands, published } = await play();
 
-  expect(commands[1].cwd).toBe(root);
-  expect(commands[1].args.at(-2)).toBe("--env-file");
+  expect(commands[2].cwd).toBe(root);
+  expect(commands[2].args.at(-2)).toBe("--env-file");
   expect(published.envFile).toBe("");
 });
 
@@ -414,15 +535,20 @@ test("each tool gets only the secrets that it needs", async () => {
       WRANGLER_CI_OVERRIDE_NAME: "kids-events",
       CLOUDFLARE_API_BASE_URL: "https://example.com",
       SUPABASE_DB_PASSWORD: "made-up-password",
+      ...EMAIL_SETTINGS,
+      SITE_URL: "https://example.com",
+      EMAIL_API_URL: "https://example.com",
     },
   });
 
+  const forDatabase = {
+    PATH: "/usr/bin",
+    DO_NOT_TRACK: "1",
+    SUPABASE_ACCESS_TOKEN: SETTINGS.SUPABASE_ACCESS_TOKEN,
+  };
   expect(commands.map(({ env }) => env)).toEqual([
-    {
-      PATH: "/usr/bin",
-      DO_NOT_TRACK: "1",
-      SUPABASE_ACCESS_TOKEN: SETTINGS.SUPABASE_ACCESS_TOKEN,
-    },
+    forDatabase,
+    forDatabase,
     {
       PATH: "/usr/bin",
       DO_NOT_TRACK: "1",
@@ -433,17 +559,19 @@ test("each tool gets only the secrets that it needs", async () => {
   ]);
 });
 
-test("only the project's ID is ever an argument", async () => {
-  const { commands } = await play();
+test("only the project's ID and the hash of the key are ever arguments", async () => {
+  const { commands } = await play({ env: EMAIL_SETTINGS });
 
   const lines = commands.map(({ line }) => line).join("\n");
-  for (const secret of SECRET_TEXTS.filter((text) => text !== PROJECT)) {
+  const allowed = [PROJECT, KEY_HASH];
+  for (const secret of SECRET_TEXTS.filter((text) => !allowed.includes(text))) {
     expect(lines).not.toContain(secret);
   }
-  expect(commands[1].line).not.toContain(PROJECT);
+  expect(commands[2].line).not.toContain(KEY_HASH);
+  expect(commands[2].line).not.toContain(PROJECT);
 });
 
-test("the site is published with the secret name and its two secrets", async () => {
+test("the site is published with the secret name and its secrets", async () => {
   const { published, secretsMode } = await play();
 
   expect(published.folder).toBe(join(root, "build/server"));
@@ -456,11 +584,131 @@ test("the site is published with the secret name and its two secrets", async () 
   expect(published.secrets).toEqual({
     SUPABASE_URL: `https://${PROJECT}.supabase.co`,
     SUPABASE_PUBLISHABLE_KEY: SETTINGS.SUPABASE_PUBLISHABLE_KEY,
+    ...NO_EMAIL_SETTINGS,
   });
   expect(published.file.startsWith(tmpdir())).toBe(true);
   // Windows has no such rights.
   if (process.platform !== "win32") expect(secretsMode).toBe(0o600);
   expectNothingLeft({ published });
+});
+
+test("without email settings the site is published, and the log says so", async () => {
+  const { exitCode, log } = await play();
+
+  expect(exitCode).toBe(0);
+  expect(log).toContain("The site will send no emails");
+});
+
+test("with all of them, the site gets them and the database the key's hash", async () => {
+  const { exitCode, commands, published, log } = await play({
+    env: EMAIL_SETTINGS,
+  });
+
+  expect(exitCode).toBe(0);
+  expect(published.secrets).toEqual({
+    SUPABASE_URL: `https://${PROJECT}.supabase.co`,
+    SUPABASE_PUBLISHABLE_KEY: SETTINGS.SUPABASE_PUBLISHABLE_KEY,
+    ...EMAIL_SETTINGS,
+    SITE_URL: `https://${HOST}`,
+  });
+  // After the migrations, which add the function, and before publishing.
+  expect(commands.map(({ line }) => line.split(" --")[0])).toEqual([
+    DATABASE_CHANGES,
+    SITE_KEY_CHANGE,
+    "deploy",
+  ]);
+  expect(commands[1].args.slice(1)).toEqual([
+    "db",
+    "query",
+    "--yes",
+    REMOTE,
+    `select public.set_site_key('${KEY_HASH}')`,
+  ]);
+  expect(log).toContain("The site will send emails");
+  for (const secret of SECRET_TEXTS) expect(log).not.toContain(secret);
+  expectNothingLeft({ published });
+});
+
+test("secrets that are all `off` count as none", async () => {
+  const { exitCode, commands, published, log } = await play({
+    env: Object.fromEntries(
+      Object.keys(EMAIL_SETTINGS).map((name) => [name, "off"]),
+    ),
+  });
+
+  expect(exitCode).toBe(0);
+  expect(log).toContain("The site will send no emails");
+  expect(published.secrets).toMatchObject(NO_EMAIL_SETTINGS);
+  expect(commands[1].args.at(-1)).toBe(REMOVE_KEY);
+});
+
+test("a replaced key gives the database another hash", async () => {
+  const { commands } = await play({
+    env: {
+      ...EMAIL_SETTINGS,
+      SITE_KEY: "another-made-up-site-key-0123456789-ab",
+    },
+  });
+
+  expect(commands[1].args.at(-1)).toBe(
+    "select public.set_site_key('b485e334691db3531cffcc2fd309535dfb9ad93616b63ab2992888f60b77b7c2')",
+  );
+});
+
+test("removed email settings also leave the site, and the key the database", async () => {
+  // Wrangler keeps a secret that isn't in the file, so each is switched off.
+  const { commands, published } = await play({
+    env: Object.fromEntries(
+      Object.keys(EMAIL_SETTINGS).map((name) => [name, ""]),
+    ),
+  });
+
+  expect(published.secrets).toMatchObject(NO_EMAIL_SETTINGS);
+  expect(parseEmailSettings(published.secrets)).toEqual({
+    settings: null,
+    wrong: [],
+  });
+  expect(commands[1].args.at(-1)).toBe(REMOVE_KEY);
+});
+
+test("the published settings are complete for the site", async () => {
+  const { published } = await play({ env: EMAIL_SETTINGS });
+
+  expect(parseEmailSettings(published.secrets)).toMatchObject({
+    settings: { apiUrl: "https://api.resend.com/emails" },
+    wrong: [],
+  });
+});
+
+test("only some email settings stop it before anything runs", async () => {
+  const { exitCode, commands, log } = await play({
+    env: { ...EMAIL_SETTINGS, SITE_KEY: "too-short", EMAIL_FROM: "" },
+  });
+
+  expect(exitCode).toBe(1);
+  expect(commands).toEqual([]);
+  expect(log).toContain("Nothing online has changed");
+  expect(log).toContain("SITE_KEY must");
+  expect(log).toContain("EMAIL_FROM isn't set");
+  expect(log).not.toContain("too-short");
+  for (const secret of SECRET_TEXTS) expect(log).not.toContain(secret);
+});
+
+test.each([
+  ["stored", EMAIL_SETTINGS],
+  ["removed", {}],
+])("when the key can't be %s, the site isn't published", async (_, env) => {
+  const { exitCode, commands, checked, log } = await play({
+    env,
+    answers: { [SITE_KEY_CHANGE]: failing },
+  });
+
+  expect(exitCode).toBe(1);
+  expect(commands).toHaveLength(2);
+  expect(checked).toEqual([]);
+  expect(log).toContain("It broke");
+  expect(log).toContain("Failed: updating the site's key");
+  expect(log).toContain("The site online hasn't changed");
 });
 
 test("an unsafe or missing setting stops it before anything runs", async () => {
@@ -528,6 +776,19 @@ test.each([
 });
 
 test.each([
+  ["replaced", EMAIL_SETTINGS],
+  ["removed", {}],
+])("when publishing fails after the key was %s, the log says what that stops", async (_, env) => {
+  const { log } = await play({ env, answers: { [PUBLISHING]: failing } });
+
+  const line = log.split("\n").find((text) => text.startsWith("Failed:"));
+  expect(line).toContain("SITE_KEY");
+  expect(line).toContain(
+    "the old site can't send emails or take decisions until a deployment works",
+  );
+});
+
+test.each([
   ["secrets", /deployment-/, "wrangler.published.json"],
   ["configuration", /published/, "secrets.json"],
 ])(
@@ -587,7 +848,7 @@ test.each<[string, Played]>([
     "printed by the tools",
     {
       answers: Object.fromEntries(
-        [DATABASE_CHANGES, PUBLISHING].map((command) => [
+        [DATABASE_CHANGES, SITE_KEY_CHANGE, PUBLISHING].map((command) => [
           command,
           () => ({ exitCode: 0, output: REVEALING }),
         ]),
@@ -618,7 +879,7 @@ test.each<[string, Played]>([
   ],
   ["in what the check finds", { check: () => [REVEALING] }],
 ])("secrets %s don't reach the log", async (_, played) => {
-  const { log } = await play(played);
+  const { log } = await play({ env: EMAIL_SETTINGS, ...played });
 
   expect(log).toContain("before *** after");
   for (const secret of SECRET_TEXTS) expect(log).not.toContain(secret);
@@ -785,7 +1046,7 @@ const INSTALL = [
 const DEPLOY_STEP = [
   "      - run: node scripts/deploy.ts",
   "        env:",
-  ...Object.keys(SETTINGS).map(
+  ...Object.keys({ ...SETTINGS, ...EMAIL_SETTINGS }).map(
     (name) => `          ${name}: \${{ secrets.${name} }}`,
   ),
 ];
@@ -798,6 +1059,13 @@ const COLLECT_STEP = [
   "          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}",
   "          COLLECT_SOURCE: ${{ inputs.source || 'sofia-puppet-theatre' }}",
   "          COLLECT_ACCEPT_FEWER: ${{ inputs.accept_fewer || false }}",
+];
+
+const DAILY_CHECKS_STEP = [
+  "      - run: node scripts/daily-checks.ts",
+  "        env:",
+  "          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}",
+  "          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}",
 ];
 
 test("a deployment starts only on a push to main or by hand", () => {
@@ -958,9 +1226,35 @@ test("a collection runs only for main, with two secrets in its last step", () =>
   ]);
 });
 
-test("only two steps get secrets, and only the deployment deploys", () => {
+test("the daily checks start every day or by hand, only for main", () => {
+  const lines = workflow("daily-checks.yml");
+
+  expect(keysAt(lines, 0)).toEqual(["name", "on", "permissions", "jobs"]);
+  // The owner's guide uses this name.
+  expect(lines[0]).toBe("name: Daily checks");
+  expect(under(lines, "on")).toEqual([
+    "  schedule:",
+    '    - cron: "43 7 * * *"',
+    "  workflow_dispatch:",
+  ]);
+  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+  expect(keysAt(under(lines, "jobs"), 2)).toEqual(["check"]);
+  expect(job("daily-checks.yml", "check")).toEqual([
+    ONLY_MAIN,
+    "    runs-on: ubuntu-latest",
+    "    timeout-minutes: 10",
+    "    steps:",
+    ...INSTALL,
+    ...DAILY_CHECKS_STEP,
+  ]);
+});
+
+test("only three steps get secrets, and only the deployment deploys", () => {
   const names = new RegExp(
-    [...Object.keys(SETTINGS), "SUPABASE_COLLECTOR_KEY"].join("|"),
+    [
+      ...Object.keys({ ...SETTINGS, ...EMAIL_SETTINGS }),
+      "SUPABASE_COLLECTOR_KEY",
+    ].join("|"),
     "i",
   );
   const files = readdirSync(".github/workflows");
@@ -968,8 +1262,12 @@ test("only two steps get secrets, and only the deployment deploys", () => {
   for (const file of files) {
     if (file === "deploy.yml") continue;
     let text = workflow(file).join("\n");
-    if (file === "collect.yml") {
-      text = text.replace(COLLECT_STEP.join("\n"), "");
+    const step = {
+      "collect.yml": COLLECT_STEP,
+      "daily-checks.yml": DAILY_CHECKS_STEP,
+    }[file];
+    if (step) {
+      text = text.replace(step.join("\n"), "");
       expect(text, file).not.toMatch(/secrets/i);
     }
 

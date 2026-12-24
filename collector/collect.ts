@@ -10,6 +10,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import type { Environment } from "../scripts/deployment-settings.ts";
 import { readSettings, type Settings } from "./collection-settings.ts";
+import { reasonOf } from "./database-error.ts";
 import { createPageFetcher, type FetchPage } from "./fetch-page.ts";
 import {
   type CollectedEvent,
@@ -145,15 +146,7 @@ export function storeIn(client: SupabaseClient, timeoutMs = 30_000): Store {
           'Actions > Collect events > Run workflow on GitHub and tick "accept fewer performances".',
       );
     }
-    if (error.code) throw new Error(`${error.message} (${error.code})`);
-    if (status > 0) {
-      // Not from the database itself, so it can be anything.
-      const answer = error.message ?? JSON.stringify(error);
-      throw new Error(`HTTP ${status}: ${answer.replace(/\s+/g, " ")}`);
-    }
-    // No answer came, and only the details say why.
-    const cause = /Caused by: .*/.exec(error.details)?.[0];
-    throw new Error(cause ? `${error.message} (${cause})` : error.message);
+    throw new Error(reasonOf(error, status));
   };
 }
 

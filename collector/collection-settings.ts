@@ -5,24 +5,25 @@ import {
 } from "../scripts/deployment-settings.ts";
 import { type Source, SOURCES } from "./sources.ts";
 
-export type Settings = {
-  projectRef: string;
-  key: string;
+/** What the jobs on GitHub need to reach our database. */
+export type DatabaseAccess = { projectRef: string; key: string };
+
+export type Settings = DatabaseAccess & {
   source: Source;
   acceptFewer: boolean;
 };
 
-/** The settings, or everything that is wrong with them. */
-export function readSettings(
-  env: Environment,
-): { settings: Settings } | { problems: string[] } {
-  // GitHub gives an empty value for a secret or an input that isn't set.
-  const valueOf = (name: string) => (env[name]?.trim() ? env[name] : "");
+// GitHub gives an empty value for a secret or an input that isn't set.
+const valueIn = (env: Environment, name: string) =>
+  env[name]?.trim() ? env[name] : "";
 
-  const projectRef = valueOf("SUPABASE_PROJECT_REF");
-  const key = valueOf("SUPABASE_COLLECTOR_KEY");
-  const sourceName = valueOf("COLLECT_SOURCE") || SOURCES[0].name;
-  const acceptFewer = valueOf("COLLECT_ACCEPT_FEWER") || "false";
+/** The access, to be used only if nothing is wrong with it. */
+export function readDatabaseAccess(env: Environment): {
+  access: DatabaseAccess;
+  problems: string[];
+} {
+  const projectRef = valueIn(env, "SUPABASE_PROJECT_REF");
+  const key = valueIn(env, "SUPABASE_COLLECTOR_KEY");
 
   const problems: string[] = [];
   if (projectRef === "") {
@@ -38,6 +39,17 @@ export function readSettings(
       "SUPABASE_COLLECTOR_KEY must start with sb_secret_ and have only letters, digits, - and _ after it",
     );
   }
+  return { access: { projectRef, key }, problems };
+}
+
+/** The settings, or everything that is wrong with them. */
+export function readSettings(
+  env: Environment,
+): { settings: Settings } | { problems: string[] } {
+  const { access, problems } = readDatabaseAccess(env);
+  const sourceName = valueIn(env, "COLLECT_SOURCE") || SOURCES[0].name;
+  const acceptFewer = valueIn(env, "COLLECT_ACCEPT_FEWER") || "false";
+
   const source = SOURCES.find(({ name }) => name === sourceName);
   if (!source) {
     const names = SOURCES.map(({ name }) => name).join(", ");
@@ -51,8 +63,7 @@ export function readSettings(
     ? { problems }
     : {
         settings: {
-          projectRef,
-          key,
+          ...access,
           source,
           acceptFewer: acceptFewer === "true",
         },

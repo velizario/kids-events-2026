@@ -5,6 +5,7 @@ import type {
   DateRow,
   FieldMistakes,
 } from "../domain/submission";
+import type { ReasonMistake, ReviewNotice, Verdict } from "../domain/review";
 import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
@@ -100,6 +101,7 @@ export const texts = {
   sentTitle: "Получихме събитието",
   sentDetails:
     "Благодарим ви! Ще го прегледаме. Събитието става публично едва след като го одобрим.",
+  resultByEmail: "Ще ви изпратим имейл с резултата.",
   sendAnother: "Изпратете друго събитие",
 };
 
@@ -245,6 +247,8 @@ export const fieldMistakes: {
     missing: "Напишете имейла си.",
     invalid:
       "Проверете имейла си. Той трябва да е като ime@example.com. Ако сте го поставили, напишете го на ръка.",
+    notLatin:
+      "Напишете имейла си само с латински букви, без ударения. Букви като „а“, „е“ и „о“ изглеждат еднакво на кирилица и на латиница, затова го напишете отново.",
     tooLong: "Напишете по-кратък имейл, до 254 знака.",
     unreadable:
       "В имейла има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
@@ -265,6 +269,60 @@ export const dateMistakes: Record<DateMistake, string> = {
   endNotAfterStart: "Изберете край след началото, в същия ден.",
   tooLong: "Изберете край най-много 24 часа след началото.",
 };
+
+/** The page on which the admin decides on a sent event. */
+export const reviewTexts = {
+  title: "Преглед на изпратено събитие",
+  decidedTitle: "Вече е решено",
+  heading: "Решете дали да публикувате събитието",
+  overHeading: "Събитието вече е минало",
+  details:
+    "Изпратено е през сайта и още не е публично. Ето как ще изглежда страницата му. Решавате под него.",
+  senderEmail: "Имейл на човека, който го изпрати",
+  firstStands: "Първото решение остава и не може да се промени тук.",
+  toEvent: "Вижте страницата на събитието",
+  eventNotShown: "В момента не можем да покажем събитието.",
+  publishHeading: "Публикуване на събитието",
+  publishDetails:
+    "Събитието веднага ще стане публично. Човекът, който го изпрати, ще получи имейл.",
+  publish: "Публикувайте събитието",
+  refuseHeading: "Отказване на събитието",
+  refuseDetails:
+    "Събитието няма да стане публично. Човекът, който го изпрати, ще получи имейл. Ако напишете причина, тя ще е в него.",
+  refuse: "Откажете събитието",
+  reason: "Причина",
+  reasonHint: "До 500 знака.",
+};
+
+/** Why nothing was decided, and what to do. */
+export const reviewNotices: Record<ReviewNotice, string> = {
+  noAnswer:
+    "Не получихме отговор от сайта. Проверете връзката с интернет и опитайте отново. Ако решението вече е записано, ще го видите тук.",
+  notConfirmed:
+    "Не можем да потвърдим, че решението е записано. Опитайте отново след малко. Ако вече е записано, ще го видите тук.",
+  over: "Всички дати на събитието вече са минали. Затова не може да го публикувате, а само да го откажете.",
+};
+
+/** What to do about each mistake in the reason. */
+export const reviewMistakes: Record<ReasonMistake, string> = {
+  tooLong: "Съкратете причината до 500 знака.",
+  unreadable:
+    "В причината има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+};
+
+export function formatDecision(decision: Verdict, isPublic: boolean): string {
+  const result =
+    decision === "refused"
+      ? "отказано"
+      : isPublic
+        ? "публикувано"
+        : "одобрено, но сега не е публично";
+  return `Вече е решено: събитието е ${result}.`;
+}
+
+export function formatRefusalReason(reason: string | null): string {
+  return reason === null ? "Не е посочена причина." : `Причина: ${reason}`;
+}
 
 // Written out by hand where possible: the server and every browser must render
 // the same text, and their locale data differs.
@@ -321,18 +379,20 @@ const sofiaYear = new Intl.DateTimeFormat("en-GB", {
 
 /**
  * A YYYY-MM-DD date. It has the year unless that is the current one in Sofia at
- * `now`, an ISO 8601 moment.
+ * `now`, an ISO 8601 moment. Without `now` it always has it.
  */
-function formatDate(day: string, now: string): string {
+function formatDate(day: string, now: string | null): string {
   // A date without a time is midnight in UTC, so only UTC gives it back.
   const date = new Date(day);
   const year = String(date.getUTCFullYear());
   const text = `${date.getUTCDate()} ${months[date.getUTCMonth()]}`;
-  return year === sofiaYear.format(new Date(now)) ? text : `${text} ${year} г.`;
+  return now !== null && year === sofiaYear.format(new Date(now))
+    ? text
+    : `${text} ${year} г.`;
 }
 
 /** The same date as a heading, with its weekday. */
-export function formatDay(day: string, now: string): string {
+export function formatDay(day: string, now: string | null): string {
   return `${weekdays[new Date(day).getUTCDay()]}, ${formatDate(day, now)}`;
 }
 

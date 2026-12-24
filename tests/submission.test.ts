@@ -273,7 +273,6 @@ describe("texts", () => {
   test.each([
     "a@b.c",
     "first.last+events@mail.example.test",
-    "иван@пример.тест",
   ])("the email %s is accepted", (contactEmail) => {
     expect(accepted({ contactEmail }).contact_email).toBe(contactEmail);
   });
@@ -290,8 +289,21 @@ describe("texts", () => {
     "sender\u0085@example.test",
     "sender@exam\u200Bple.test",
     "sender@example.test\u001C",
+    "a,b@example.test",
+    "sender@example..test",
   ])("the email %j is refused", (contactEmail) => {
     expect(refused({ contactEmail })).toEqual({ contactEmail: "invalid" });
+  });
+
+  test.each([
+    // The first letter is Cyrillic and looks the same.
+    "\u0430nna@example.test",
+    "sender@ex\u0430mple.test",
+    "иван@пример.тест",
+    "иван",
+    "josé@example.test",
+  ])("the email %s has to be in Latin letters", (contactEmail) => {
+    expect(refused({ contactEmail })).toEqual({ contactEmail: "notLatin" });
   });
 
   test("the organiser's link can be http, or only space", () => {
@@ -606,4 +618,5 @@ test("every mistake has a sentence of its own in Bulgarian", () => {
   for (const field of ["organiserUrl", "contactEmail"] as const) {
     expect(fieldMistakes[field].invalid).toContain("напишете го на ръка");
   }
+  expect(fieldMistakes.contactEmail.notLatin).toContain("с латински букви");
 });

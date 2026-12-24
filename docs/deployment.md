@@ -2,13 +2,14 @@
 
 A guide for the owner. You need no experience with Cloudflare, Supabase or GitHub secrets. The setup takes about half an hour, once. After that, every change merged to `main` goes online by itself.
 
-The menu names were checked on 2026-12-22, those for collecting events on 2026-12-23. Only those for the daily deletion (**Cron**) weren't: they come from Supabase's documentation. If a name has changed, look for the nearest one, or open the linked page.
+The menu names were checked on 2026-12-22, those for collecting events on 2026-12-23. Two groups weren't checked, because they come only from the services' documentation: those for the daily deletion (**Cron**) at Supabase, and all those at Resend. If a name has changed, look for the nearest one, or open the linked page.
 
-**Keep these values private.** You will collect seven values and a database password. The seven values go **only into GitHub's secrets**. Never put any of them into a chat, an email or a file in the repository, and don't give them to an AI assistant.
+**Keep these values private.** You will collect seven values and a database password, and four more values if the site should send emails. All values but the password go **only into GitHub's secrets**. Never put any of them into a chat, an email or a file in the repository, and don't give them to an AI assistant.
 
 - The two **tokens** and the **collection key** are like passwords: whoever has one can change your site or your database.
+- The **site's key** and the **Resend key** are like passwords too: whoever has one can decide on events that people send, or send emails in your name.
 - The **address** is secret too, because anyone who has it can open the site. Share it only with people who may see the trial version.
-- Save the address, the tokens, the collection key and the database password in a password manager. GitHub never shows you a saved secret again.
+- Save the address, the tokens, all keys and the database password in a password manager. GitHub never shows you a saved secret again.
 
 ## What you need and what it costs
 
@@ -17,6 +18,7 @@ The menu names were checked on 2026-12-22, those for collecting events on 2026-1
 | [GitHub](https://github.com) | keeps the code, checks it and puts it online | Free. The free plan includes a monthly amount of running time for a private repository. If it is used up and there is no payment method, nothing runs until it is renewed. |
 | [Supabase](https://supabase.com) | the database | Free, for up to two active projects. A project with little use is paused after about a week: see [Resume a paused database](#resume-a-paused-database). |
 | [Cloudflare](https://dash.cloudflare.com) | runs the site and gives it an address | Free, up to 100,000 requests a day. |
+| [Resend](https://resend.com) | sends the site's emails about events that people send. You can add it later | Free, up to 100 emails a day. Emails to other people also need a domain of your own, which costs a yearly fee. |
 
 You need an account at each. None of the steps below needs a paid plan.
 
@@ -151,7 +153,7 @@ Do this **before** you merge the change that adds the collection. ([API keys](ht
 3. Copy the key and save it in your password manager. It starts with `sb_secret_`.
 4. Put it into GitHub as in [step 6 of the setup](#6-put-the-six-values-into-github), with the name `SUPABASE_COLLECTOR_KEY`.
 
-In our events, this key can only store a collection. It could also manage login accounts, so keep it as safe as a password.
+In our events, this key can only store a collection and count what waits for too long, which the [daily check](#read-a-red-daily-check) does. It could also manage login accounts, so keep it as safe as a password.
 
 ### 2. Start the first collection
 
@@ -207,13 +209,111 @@ Do this at once if the theatre withdraws its permission.
 
 The events that are already online stay until their dates have passed. To remove them too, ask for a change that hides them. **Enable workflow** starts the daily collection again.
 
+## Emails about sent events
+
+When someone sends an event, the site can email you its details and a link for deciding, and then email the result to the sender. The site also works without this: you then look for new events yourself and [decide in Supabase](#decide-in-supabase).
+
+You need four values, all or none. With only some of them, the deployment stops before it changes anything.
+
+There are two stages:
+
+- **First, only you get emails.** Without a domain of your own, Resend delivers only to the address of your own Resend account. You can already decide by email. The senders get nothing yet: the emails to them wait, and are sent once your domain works, if the event is still stored.
+- **Then the senders get theirs too**, from an address at your own domain.
+
+### 1. Create the Resend account and its key
+
+The names of menus and buttons at Resend come from its documentation and weren't checked. ([API keys](https://resend.com/docs/create-an-api-key))
+
+1. Open <https://resend.com> and create an account, **with the email address at which you want to decide on events**. In the first stage, Resend delivers only to this address.
+2. Open **API keys** and select **Create API Key**.
+3. Name it, for example `kids-events`.
+4. As the permission, choose **Sending access**. Such a key can send emails and nothing else. Don't choose full access.
+5. Create the key and copy it at once: it is shown only once. It starts with `re_`. Save it as `RESEND_API_KEY`.
+
+### 2. Make the site's key
+
+With this key the site proves to the database that it may decide on events. The links in your emails are made from it too.
+
+1. Open PowerShell or Git Bash, as for [the address](#5-make-the-address).
+2. Run this command:
+
+   ```sh
+   node -p "require('node:crypto').randomBytes(32).toString('hex')"
+   ```
+
+3. It prints 64 random characters. Don't shorten or change them. Save them as `SITE_KEY`.
+
+Never use the key from the file `.env.example`: everyone who sees the code knows it, and the deployment refuses it.
+
+### 3. Put the four values into GitHub
+
+Add them as in [step 6 of the setup](#6-put-the-six-values-into-github):
+
+| Name | Value |
+|---|---|
+| `SITE_KEY` | step 2: the 64 characters |
+| `RESEND_API_KEY` | step 1: the key that starts with `re_` |
+| `EMAIL_FROM` | the address from which the site sends. In the first stage: `onboarding@resend.dev`, Resend's address for testing |
+| `ADMIN_EMAIL` | your address, to which the emails about new events go. In the first stage: the address of your Resend account |
+
+Write only the address, without a name and without `<` or `>`.
+
+### 4. Try it
+
+1. [Start a deployment by hand](#start-a-deployment-by-hand), and wait until it is green. Its log says `The site will send emails about sent events.`
+2. Send a made-up event through the form on your site. If older events wait for a decision, you get an email for each of them too.
+3. Wait for the email. It should come within a minute. If it doesn't, wait 10 minutes, and look in the spam folder.
+4. Open the link, refuse the event and [delete it](#delete-a-sent-event).
+
+If no email comes, open the list of emails at Resend. If the email isn't there, the site couldn't hand it over: compare the four values with the table above, then start a deployment again.
+
+From now on, a [daily check](#read-a-red-daily-check) looks whether emails are stuck. In the first stage it also turns red for emails to senders, because Resend doesn't deliver them yet: [remove them](#remove-an-email-that-waits), or it stays red until your domain works.
+
+### 5. Send from your own domain
+
+Do this before you tell people about the form. ([Add a domain](https://resend.com/docs/add-a-domain))
+
+1. Buy a domain from any seller of domains, if you have none.
+2. At Resend, open **Domains** and select **Add Domain**.
+3. Type a part of your domain that is used only for these emails, for example `mail.` and then your domain.
+4. As the region, choose **Ireland** (`eu-west-1`). ([Regions](https://resend.com/docs/dashboard/domains/regions))
+5. Resend shows a list of records under **Records**. Open the settings of your domain where you bought it, look for **DNS**, and add each record exactly as it is shown.
+6. Wait until Resend shows the domain as verified. It often takes 15 minutes, but can take up to 3 days.
+7. [Replace the secret](#replace-a-secret) `EMAIL_FROM` with an address at exactly this domain, for example `events@mail.` and then your domain. It needs no mailbox: the emails tell people to write to your contact address.
+8. When the deployment is green, send a made-up event with a second address of yours, refuse it, and see that the result arrives there. Then delete the event.
+
+### Stop sending emails
+
+1. [Find the events that wait](#find-sent-events), and decide on all of them now. Later their links stop working, and the senders get no result by email. Wait 10 minutes, so that these results still go out.
+2. On GitHub, delete all four secrets: `SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` and `ADMIN_EMAIL`.
+3. Start a deployment by hand. Its log says `The site will send no emails`. From then on, the links in older emails don't work.
+4. Delete the key at Resend, on the **API keys** page.
+
+New events still wait in the database. The [daily check](#read-a-red-daily-check) now reminds you: it is red while an event has waited for more than 6 hours, also one about which you once got an email. Then [decide in Supabase](#decide-in-supabase). It no longer counts emails that wait.
+
 ## Events that people send
 
-Anyone can send an event with the form on the site. It becomes public only when you publish it. Nobody tells you yet that a new one has come, so look every few days.
+Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. The [daily check](#read-a-red-daily-check) then looks only whether emails are stuck, not whether you have decided. If the site sends no emails, the check reminds you: it is red while an event has waited for more than 6 hours.
 
-You do this in Supabase, by pasting a ready text and running it. Open your project, then **SQL Editor**, and start a new query. Use only the texts from this guide: this page can change and delete everything in the database.
+### Decide by email
 
-The texts for publishing, hiding and deleting work only while the sender's email is stored: until 30 days after the event's last date. If you want to hide or delete a published event after that, ask for a change.
+1. Read the details in the email. Everything in them was typed by the sender, so be careful with links.
+2. If there is a link to the organiser, compare the title, dates, place, age and price with it. Look for personal data, above all about children.
+3. Open the link for deciding. The page shows the event as parents will see it, with the sender's address. Opening it changes nothing, so you can come back later.
+4. Choose one:
+   - **Publish:** the event is public at once.
+   - **Refuse:** the event stays hidden. You can write a reason, and the sender gets it. Write no personal data in it.
+5. The sender gets the result by email. If they reply, label the conversation: see [Delete your emails about an event](#delete-your-emails-about-an-event). **Your first decision stands**: the page can't change it. In Supabase you can [hide a published event](#hide-a-published-event) or [publish a refused one](#publish-an-event-that-was-refused-by-mistake).
+
+Don't forward the email: whoever has the link can decide on this event. When its last date has passed, [delete the email](#delete-your-emails-about-an-event).
+
+If the page isn't found, the event was deleted or the site's key was [replaced](#replace-the-sites-key). In the second case, decide in Supabase.
+
+### Work in Supabase
+
+You need this when the site sends no emails, and for everything that the page behind the link can't do. You paste a ready text and run it. Open your project, then **SQL Editor**, and start a new query. Use only the texts from this guide: this page can change and delete everything in the database. Never paste a key or a token there.
+
+The texts for deciding, hiding and deleting work only while the sender's email is stored: until 30 days after the event's last date. If you want to hide or delete a published event after that, ask for a change.
 
 The results show the senders' emails. Use them only for questions about the event, and don't copy them into a chat, a file or an AI assistant.
 
@@ -223,7 +323,12 @@ The results show the senders' emails. Use them only for questions about the even
 
    ```sql
    select
-     case when e.is_published then 'public' else 'waiting' end as state,
+     case
+       when e.is_published then 'public'
+       when s.decision = 'refused' then 'refused'
+       when s.decision = 'approved' then 'hidden'
+       else 'waiting'
+     end as state,
      e.id, s.contact_email, s.submitted_at, e.title, e.category, e.description,
      (
        select string_agg(
@@ -239,33 +344,109 @@ The results show the senders' emails. Use them only for questions about the even
      e.organiser, e.organiser_url
    from events e
    join event_submissions s on s.event_id = e.id
-   order by e.is_published, s.submitted_at;
+   order by e.is_published or s.decision is not null, s.submitted_at;
    ```
 
-2. Each row is one event. Those with `waiting` come first, the oldest at the top. No rows means that there is nothing to look at.
+2. Each row is one event. Those with `waiting` come first, the oldest at the top. `hidden` means that you published the event and hid it again. No rows means that there is nothing to look at.
 3. Read all of its details. `NULL` means that the sender didn't state it. A price of 0 means free.
-4. If there is a link to the organiser, open it and compare the title, dates, place, age and price. Look for personal data, above all about children. If something is unclear, write to the sender. Put the event's title and its last date in the subject, and give the conversation a label in Gmail, the same one for all, for example `Изпратени събития`. You need both to [delete these emails](#delete-your-emails-with-a-sender) later.
-5. Copy the event's `id`. You need it to publish or delete the event.
+4. If there is a link to the organiser, open it and compare the title, dates, place, age and price. Look for personal data, above all about children. If something is unclear, write to the sender. Put the event's title and its last date in the subject, and give the conversation a label in Gmail, the same one for all, for example `Изпратени събития`. You need both to [delete these emails](#delete-your-emails-about-an-event) later.
+5. Copy the event's `id`. You need it for everything below.
 
-### Publish a sent event
+### Decide in Supabase
 
-1. In a new query, paste this. Replace `PASTE-THE-ID-HERE` with the ID and leave the quotes around it:
+If the site sends emails, the sender gets the result of this too.
+
+1. **To publish**, paste this in a new query. Replace `PASTE-THE-ID-HERE` with the ID and leave the quotes around it:
 
    ```sql
-   update events set is_published = true
+   select decide_submission_as_admin('PASTE-THE-ID-HERE', 'approved', null) as result;
+   ```
+
+2. **To refuse**, paste this instead. Replace `WRITE-THE-REASON-HERE` with at most 500 characters for the sender, and leave the `$$` on both sides. If you want to give no reason, leave nothing between them:
+
+   ```sql
+   select decide_submission_as_admin('PASTE-THE-ID-HERE', 'refused', $$WRITE-THE-REASON-HERE$$) as result;
+   ```
+
+3. Select **Run**, and look at the result:
+
+   | Result | Meaning |
+   |---|---|
+   | `decided` | Your decision is stored. |
+   | `already_approved` or `already_refused` | Someone decided before, and that stands. Nothing has changed. |
+   | `over` | All dates have passed, so the event can't be published any more. |
+   | `not_found` | Nobody sent an event with this ID: check the ID. |
+
+4. If you published it, open your address with `/events/` and the ID after it, and look at the page.
+5. If the site sends no emails, tell the sender the result yourself. If you may set up emails later, also [remove the email](#remove-an-email-that-waits) that waits for them: otherwise it goes out then.
+
+### Remove an email that waits
+
+The database plans an email to the sender for each decision, also when the site can't send any, and keeps it until it is sent or the sender's address is deleted. You need this in three cases:
+
+- **In the first stage**, while Resend delivers only to you: results for senders wait, and the [daily check](#read-a-red-daily-check) is red because of them. Remove one when you have told the sender yourself. If you leave it, it goes out once your domain works.
+- **When an email can't be delivered**, because the sender mistyped their address.
+- **When the site sends no emails**, you have told the sender yourself, and you may set up emails later.
+
+How to do it:
+
+1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` with the event's ID:
+
+   ```sql
+   delete from event_emails
+   where event_id = 'PASTE-THE-ID-HERE' and kind <> 'review' and sent_at is null
+   returning kind;
+   ```
+
+2. Select **Run**. If Supabase warns you that the query deletes something, check the ID once more, then confirm. The event and your decision stay.
+3. The result shows what was removed: `approved` or `refused`. No row means that no email to the sender was waiting.
+
+### Publish an event that was refused by mistake
+
+**No email about this goes out.** The sender has probably already got the refusal, so write to them yourself.
+
+1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` as above:
+
+   ```sql
+   with published as (
+     update events set is_published = true
+     where id = 'PASTE-THE-ID-HERE'
+       and id in (select event_id from event_submissions where decision = 'refused')
+     returning id, title
+   ), not_sent_yet as (
+     delete from event_emails
+     where kind = 'refused' and sent_at is null
+       and event_id in (select id from published)
+   )
+   update event_submissions as s
+   set decision = 'approved', decided_at = now(), refusal_reason = null
+   from published as p
+   where s.event_id = p.id
+   returning p.title;
+   ```
+
+2. Select **Run**. If Supabase warns you that the query deletes something, check the ID once more, then confirm: only a refusal that wasn't sent yet is deleted.
+3. The result shows the title of the event that is now public. If it shows no row, nothing has changed: the ID is wrong, or the event wasn't refused.
+4. Open your address with `/events/` and the ID after it, and look at the page.
+
+### Hide a published event
+
+1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` as above:
+
+   ```sql
+   update events set is_published = false
    where id = 'PASTE-THE-ID-HERE'
      and id in (select event_id from event_submissions)
    returning title;
    ```
 
-2. Select **Run**. The result shows the title of the event that is now public. If it shows no row, nothing has changed: check the ID.
-3. Open your address with `/events/` and the ID after it, and look at the page.
+2. Select **Run**. The result shows the title of the event that is now hidden. If it shows no row, nothing has changed: check the ID.
 
-To hide the event again, run the same text with `false` instead of `true`. A hidden event counts as not published, so the [daily deletion](#see-that-old-emails-are-deleted) removes it for good 30 days after its last date.
+To show the event again, run the same text with `true` instead of `false`. No email goes out in either case. A hidden event counts as not published, so the [daily deletion](#see-that-old-emails-are-deleted) removes it for good 30 days after its last date.
 
 ### Delete a sent event
 
-Do this when you don't accept an event, or when the sender asks for it. **Deleting the event deletes its dates and the sender's email too, at once. You can't undo it.** If the event was public, its page stops working. If the sender asked for it, also [delete your emails with them](#delete-your-emails-with-a-sender) at once.
+Do this when you don't accept an event, or when the sender asks for it. **Deleting the event deletes its dates and the sender's email too, at once. You can't undo it.** If the event was public, its page stops working. If the sender asked for it, also [delete your emails about the event](#delete-your-emails-about-an-event) at once.
 
 1. In a new query, paste this, and replace `PASTE-THE-ID-HERE` as above:
 
@@ -281,16 +462,21 @@ Do this when you don't accept an event, or when the sender asks for it. **Deleti
 
 This text can delete only events whose sender's email is still stored. Collected events are safe from it.
 
-### Delete your emails with a sender
+### Delete your emails about an event
 
-The privacy notice promises that emails between you and a sender are deleted too. **Nothing does this automatically: the database can't reach your Gmail.**
+The privacy notice promises that emails between you and a sender are deleted too, and also the emails in which the site told you about a new event. **Nothing does this automatically: the database can't reach your Gmail.**
 
-- **When:** 30 days after the event's last date, and at once when a sender asks for deletion. When you write to a sender, put a reminder in your calendar for that day, with the event's title and not the sender's address.
-- **How:** in Gmail, open the label that you gave these conversations, and look for events whose last date is more than 30 days ago, or for the event of the sender who asked. Don't rely on the sender's address: by then the database has deleted it. Delete the emails you received and those you sent. Then open the trash and delete them there too.
+- **When:** at the latest 31 days after the event's last date, and at once when a sender asks for deletion. Do it once a month, always on the same day from the 1st to the 28th, because not every month has the days after it, for all events whose last date has passed. Put a reminder that repeats every month in your calendar.
+- **Label every conversation with a sender** as soon as it starts, also when the sender starts it, for example by replying to the email with the result. Use the same label for all, for example `Изпратени събития`. If the subject doesn't have the event's last date, write the title and the last date in your calendar, not the sender's address: later you may not find the date any more. If the last date has already passed when they write, don't wait for the next monthly round: delete the conversation when it is finished, at the latest 30 days after the last date, and put that day in your calendar. If those 30 days are over, delete it as soon as you have answered.
+- **Emails from the site:** in Gmail, search for `subject:"Ново събитие за преглед"`. The title is in the subject, and the dates are in the email. Delete those of events whose last date has passed, and the one of a sender who asked.
+- **Emails with senders:** open the label that you gave these conversations, and look for events whose last date has passed, or for the event of the sender who asked. Don't rely on the sender's address: by then the database has deleted it. Delete the emails you received and those you sent.
+- **Then open the trash** and delete them there too.
+
+Resend deletes its copies by itself after 30 days.
 
 ### See that old emails are deleted
 
-The database does this by itself every day at 02:30 UTC, which is 04:30 in Sofia in winter and 05:30 in summer. 30 days after an event's last date it deletes the sender's email from the database, but not [your emails with them](#delete-your-emails-with-a-sender). If the event isn't public by then, it deletes the event too.
+The database does this by itself every day at 02:30 UTC, which is 04:30 in Sofia in winter and 05:30 in summer. 30 days after an event's last date it deletes the sender's email from the database, but not [your emails about the event](#delete-your-emails-about-an-event). If the event isn't public by then, it deletes the event too.
 
 Look at this on the day after the first deployment with the form, and then about once a month:
 
@@ -333,7 +519,8 @@ Secret values appear as `***`.
 | `Failed: checking the settings.` | Nothing has changed. | The lines below name each secret that is missing or wrong. Correct it: [Replace a secret](#replace-a-secret). |
 | `Failed: finding the built site.` | Nothing has changed. | A problem in the code or the pipeline, not in your settings. |
 | `Failed: applying the database changes.` | The old site. The database may have some of the changes. | See if the [database is paused](#resume-a-paused-database) or the Supabase token has [expired](#replace-an-expired-token). If the message names a missing permission, create a new token that has it too. If it names `pg_cron`, open **Integrations > Cron** in Supabase, switch it on and start again. Otherwise the change itself needs a fix. |
-| `Failed: publishing the site.` | Usually the old site. Cloudflare shows which version is in use: **Workers & Pages**, the site, **Deployments**. | See if the Cloudflare token has [expired](#replace-an-expired-token). For a permission error at a new address, see [The first deployment](#the-first-deployment). |
+| `Failed: updating the site's key.` | The old site, with the database changes. If you have just replaced or removed `SITE_KEY`, the old site may already be unable to send emails and take decisions. Nothing is lost: emails wait. | See if the [database is paused](#resume-a-paused-database) or the Supabase token has [expired](#replace-an-expired-token), and if the token may read and write the database. Then start again. |
+| `Failed: publishing the site.` | Usually the old site. Cloudflare shows which version is in use: **Workers & Pages**, the site, **Deployments**. If you have just replaced or removed `SITE_KEY`, the old site can't send emails or take decisions until a deployment is green. | See if the Cloudflare token has [expired](#replace-an-expired-token). For a permission error at a new address, see [The first deployment](#the-first-deployment). |
 | `Failed: checking the site online.` | **The new version.** | The lines below say what is wrong: see the next table. |
 
 | What is wrong with the site online | What it usually means |
@@ -341,6 +528,52 @@ Secret values appear as `***`.
 | Almost everything has `no answer`, or `answered 404, not 200` together with `search engines may list it` | Your site isn't what answers at this address. A new address can take a few minutes: start again. If it stays, compare the subdomain in `PREVIEW_URL` with **Your subdomain** in Cloudflare. |
 | `the site can't reach its database` | The database is paused, the publishable key is wrong, or the Data API is off. |
 | Anything else | A problem in the code. If the site is unusable, [go back to the previous version](#go-back-to-the-previous-version). |
+
+### Read a red daily check
+
+Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, **Daily checks** on GitHub looks whether emails about sent events are stuck. It changes nothing. A red run means that you have something to do, and GitHub emails you, in the same way as for a [failed collection](#3-check-that-you-get-emails). It stays red every day until it is done.
+
+1. On GitHub, open **Actions**, then **Daily checks**, then the run with the red mark, and in it the failed step.
+2. Look for the line with `Failed:`. Its `problems` or `error` gives the reason.
+
+| The line says | What to do |
+|---|---|
+| `Emails waiting for more than 6 hours` | See the steps below. |
+| `Sent events waiting for your decision` | The site has no email settings, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
+| `Failed: checking the settings.` | It names the secret that is missing or wrong: `SUPABASE_PROJECT_REF` or `SUPABASE_COLLECTOR_KEY`. Correct it: [Replace a secret](#replace-a-secret). |
+| Something else, with `error` | The check couldn't ask the database. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the collection key was deleted. |
+
+If emails are stuck:
+
+1. See which ones, and why. In Supabase, run this in the **SQL Editor**:
+
+   ```sql
+   select m.event_id, m.kind, m.attempts, m.last_problem, m.next_attempt_at, e.title
+   from event_emails m
+   join events e on e.id = m.event_id
+   where m.sent_at is null
+   order by m.created_at;
+   ```
+
+   `review` is an email to you, `approved` and `refused` are results for a sender.
+2. Look at `last_problem`:
+
+   | Problem | What it usually means |
+   |---|---|
+   | nothing, and `attempts` is 0 | The site doesn't try. Look whether all four secrets are on GitHub, then start a deployment by hand. If you wanted to [switch emails off](#stop-sending-emails), delete all four and do the same. |
+   | nothing, and `attempts` is above 0 | The site stopped before it could store the result, so the email may have gone out. It tries again by itself, and Resend drops a repeat within 24 hours. |
+   | `status_401` | Resend refuses the key: [replace it](#replace-the-resend-key). |
+   | `status_403` | Resend may not send to this address, or from yours, or has switched off the [key](#replace-the-resend-key). In the first stage this is normal for senders: [remove the email](#remove-an-email-that-waits) or leave it until your domain works. Otherwise look whether your domain is still verified at Resend. |
+   | `status_400` or `status_422` | Resend probably doesn't accept an address. Compare `EMAIL_FROM` and `ADMIN_EMAIL`. If they are right, the sender mistyped theirs: [remove the email](#remove-an-email-that-waits). |
+   | `status_409` | Resend already got this email within the last 24 hours, and either still works on it or got it with other content, for example before you changed `EMAIL_FROM`. It has probably gone out. The site tries again by itself, and after 24 hours Resend takes it as new, so it may arrive twice. If it stays for more than two days, it is a problem in the code. |
+   | `status_429` | Too many emails for today. The site tries again by itself. |
+   | `no_answer`, or `status_` with 500 or more | Resend has a problem. The site tries again by itself. |
+   | `broken_answer` or `not_written` | A problem in the code. |
+
+3. The site tries again by itself, but after several failures only once a day. So the check can stay red for a day after you have corrected the reason.
+4. Don't let the events wait meanwhile: you can always [decide in Supabase](#decide-in-supabase).
+
+To start the check by hand, open **Actions > Daily checks > Run workflow**, as for a [deployment](#start-a-deployment-by-hand).
 
 ### Start again
 
@@ -372,6 +605,8 @@ The quick way, in Cloudflare ([Rollbacks](https://developers.cloudflare.com/work
 2. Open **Deployments**.
 3. Select the three dots beside the version you want, then **Rollback**.
 
+If `SITE_KEY` was replaced since that version, the site can't send emails or take decisions until the next deployment. Emails wait, and you can [decide in Supabase](#decide-in-supabase).
+
 This lasts only **until the next deployment**, which puts the newest code from `main` online again. So the problem must also be corrected on `main`, through a pull request.
 
 Going back doesn't undo database changes. If you undo a pull request that contained a file in `supabase/migrations/`, that file has to stay. Without it, the next deployment stops at "applying the database changes". Don't undo the pull request that started collecting events: the old deployment would load the made-up events again, beside the real ones.
@@ -392,7 +627,7 @@ Going back doesn't undo database changes. If you undo a pull request that contai
 1. Open the list of secrets, as in [step 6 of the setup](#6-put-the-six-values-into-github).
 2. Beside the secret's name, look for the button to edit it. If you don't find one, delete the secret and add it again under the same name.
 3. Paste the new value and save.
-4. Start a deployment by hand. A new value is used only from the next deployment on. For `SUPABASE_COLLECTOR_KEY`, start a collection instead.
+4. Start a deployment by hand. A new value is used only from the next deployment on. For `SUPABASE_COLLECTOR_KEY`, start a collection instead; the daily checks use the new key by themselves.
 
 ### Replace an expired token
 
@@ -405,9 +640,28 @@ The site stays online when a token expires. Only new deployments fail.
 
 Do the same at once, and delete the old token **first**, if somebody else may have seen it. The collection key doesn't expire, but the same goes for it: delete it at Supabase, then [create a new one](#1-create-the-key).
 
+### Replace the site's key
+
+Do this at once if somebody else may have seen `SITE_KEY`: with it they can read who sent the events that are stored, and decide on those that wait. **All links in emails you have already got stop working.**
+
+1. Make a new key, as in [step 2 of the emails](#2-make-the-sites-key).
+2. Replace the secret `SITE_KEY` with it.
+3. Start a deployment by hand, and wait until it is green. From then on only the new key works.
+4. For events that still wait, you get no second email. [Find them](#find-sent-events) and decide in Supabase.
+
+### Replace the Resend key
+
+Do this when Resend refuses the key, or when somebody else may have seen `RESEND_API_KEY`. In the second case, do point 5 **first**. The links in earlier emails keep working, and emails wait in the meantime.
+
+1. At Resend, create a new key with **Sending access**, as in [step 1 of the emails](#1-create-the-resend-account-and-its-key), points 2 to 5.
+2. [Replace the secret](#replace-a-secret) `RESEND_API_KEY` with it.
+3. Start a deployment by hand, and wait until it is green.
+4. Emails that waited go out by themselves, after several failures within a day.
+5. Delete the old key at Resend, on the **API keys** page.
+
 ### Change the address
 
-Do this when the address has reached people who shouldn't have it. **All old links stop working**, also links to events that you or others have shared.
+Do this when the address has reached people who shouldn't have it. **All old links stop working**, also links to events that you or others have shared, and those in emails.
 
 1. Make a new address, as in [step 5 of the setup](#5-make-the-address).
 2. Replace the secret `PREVIEW_URL` with it. Keep the old address at hand for point 6.

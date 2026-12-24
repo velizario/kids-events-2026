@@ -1,5 +1,5 @@
 import type { Submission } from "../domain/submission";
-import { logFailure } from "./log.server";
+import { codeForLog, logFailure } from "./log.server";
 import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
 
 type Outcome = "received" | "tooMany" | "failed";
@@ -57,9 +57,9 @@ function safeCauseOf(
   error: { code?: unknown; message: string } | null,
   status: number,
 ) {
-  const code = typeof error?.code === "string" ? error.code : "";
+  const code = codeForLog(error?.code);
   return {
-    code: /^[0-9A-Z]{5,8}$/.test(code) ? code : undefined,
+    code,
     reason:
       error && (status === 0 || code === REFUSED)
         ? error.message

@@ -1,19 +1,41 @@
 import { createLogger, createServer } from "vite";
 
+import {
+  EMAIL_SETTING_NAMES,
+  type EmailSettingName,
+} from "../app/domain/email-settings";
 import { safePort } from "./safe-port";
 import { startStandInDatabase } from "./stand-in-database";
+
+type StandInDatabase = Awaited<ReturnType<typeof startStandInDatabase>>;
 
 /**
  * Starts the real app against a stand-in database, and keeps what the app
  * logs. `reset` forgets the log and the database calls, and removes the events,
  * also those that were sent. Another `databaseUrl` is for an app whose settings
- * are wrong; an empty one would be filled in from `.env`.
+ * are wrong; an empty one would be filled in from `.env`. The app sends emails
+ * only with `emailSettings`. A `database` that a test brings is left running.
  */
-export async function startApp({ databaseUrl = "" } = {}) {
-  const database = await startStandInDatabase();
+export async function startApp({
+  databaseUrl = "",
+  emailSettings = {},
+  database: given,
+}: {
+  databaseUrl?: string;
+  emailSettings?: Partial<Record<EmailSettingName, string>>;
+  database?: StandInDatabase;
+} = {}) {
+  if (Object.keys(emailSettings).length > 0 && !emailSettings.EMAIL_API_URL) {
+    throw new Error("Name a stand-in: the app would send to the real service.");
+  }
+  const database = given ?? (await startStandInDatabase());
   process.env.CLOUDFLARE_INCLUDE_PROCESS_ENV = "true";
   process.env.SUPABASE_URL = databaseUrl || database.url;
   process.env.SUPABASE_PUBLISHABLE_KEY = "test-key";
+  for (const name of EMAIL_SETTING_NAMES) {
+    // Blank counts as not set, and keeps out what is in `.env`.
+    process.env[name] = emailSettings[name] || " ";
+  }
 
   const logged: string[] = [];
   const logger = createLogger("info");
@@ -35,6 +57,8 @@ export async function startApp({ databaseUrl = "" } = {}) {
       logged.length = 0;
       database.calls.length = 0;
       database.submissions.length = 0;
+      database.reviews.length = 0;
+      database.emails.length = 0;
       database.answerWithRows([]);
       database.answerWithEvents([]);
     },
@@ -47,7 +71,7 @@ export async function startApp({ databaseUrl = "" } = {}) {
       ),
     async stop() {
       await server.close();
-      await database.stop();
+      if (!given) await database.stop();
     },
   };
 }

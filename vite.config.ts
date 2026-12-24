@@ -3,13 +3,27 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
-export default defineConfig({
+import { EMAIL_SETTING_NAMES } from "./app/domain/email-settings";
+import { localInbox } from "./scripts/local-inbox";
+
+// Only settings that are named reach the Worker from .env. These are named here
+// and not as required in wrangler.jsonc, because the site works without them.
+const noEmailSettings = Object.fromEntries(
+  EMAIL_SETTING_NAMES.map((name) => [name, ""]),
+);
+
+export default defineConfig(({ command }) => ({
   plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    localInbox(),
+    cloudflare({
+      viteEnvironment: { name: "ssr" },
+      // Not in a build, which would publish them as empty.
+      config: command === "serve" ? { vars: noEmailSettings } : {},
+    }),
     tailwindcss(),
     reactRouter(),
   ],
   resolve: {
     tsconfigPaths: true,
   },
-});
+}));

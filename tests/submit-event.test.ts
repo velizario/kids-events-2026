@@ -287,6 +287,26 @@ describe("the empty form", () => {
 });
 
 describe("mistakes", () => {
+  test.each([
+    ["preview", "invalid", "a,b@example.test"],
+    ["send", "invalid", "a,b@example.test"],
+    // The first letter is Cyrillic and looks the same.
+    ["preview", "notLatin", "\u0430nna@example.test"],
+  ] as const)(
+    "an email that nothing can be sent to is refused: %s, %s",
+    async (intent, mistake, contactEmail) => {
+      const changes = { ...EVERYTHING, contactEmail };
+      const { status, page } = await post(intent, changes);
+
+      expect(status).toBe(422);
+      expect(listed(page)).toEqual([
+        [fieldMistakes.contactEmail[mistake], "contactEmail"],
+      ]);
+      expect(carried(page)).toEqual(changes);
+      expect(app.database.calls).toEqual([]);
+    },
+  );
+
   test("two mistakes are explained, and everything else is kept", async () => {
     const changes = { ...EVERYTHING, title: "", contactEmail: "sender@" };
     const { status, page } = await post("preview", changes);

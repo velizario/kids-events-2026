@@ -18,7 +18,11 @@ The notice SHALL name who is responsible and how to reach them, which data the f
 
 #### Scenario: Sender reads the notice
 - **WHEN** someone wants to know what happens to their email
-- **THEN** the notice says that it isn't published, is used only to check the event, to contact them about it and to recognise a repeat, and is deleted at most 31 days after the event's last date, together with any emails exchanged about it
+- **THEN** the notice says that it isn't published, is used only to check the event, to contact them about it, to tell them the result and to recognise a repeat, and is deleted at most 31 days after the event's last date, together with any emails exchanged about it
+
+#### Scenario: Who delivers the emails
+- **WHEN** a sender reads who processes their data
+- **THEN** the notice names Resend, says that it keeps emails in the United States for up to 30 days, and says what they hold
 
 #### Scenario: Responsible person
 - **WHEN** a visitor looks for whom to contact

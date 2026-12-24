@@ -16,7 +16,7 @@ import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
 
 // What the function really returns; the generated types say that nothing in it
 // is ever null.
-type DetailsRow = FactsRow & {
+export type DetailsRow = FactsRow & {
   description: string | null;
   venue: string | null;
   address: string | null;
@@ -74,7 +74,7 @@ async function fetchEventDetails(
   return row ? toDetails(row) : null;
 }
 
-function toDetails(row: DetailsRow): EventDetails {
+export function toDetails(row: DetailsRow): EventDetails {
   return {
     ...toFacts(row),
     description: row.description,

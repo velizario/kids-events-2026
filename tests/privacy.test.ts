@@ -48,7 +48,7 @@ test("anyone can read the notice, with the date of its last change", () => {
     "Лични данни",
   ]);
   expect(page.querySelector("main")!.text).toContain(
-    "Последна промяна: 23 декември 2026 г.",
+    "Последна промяна: 24 декември 2026 г.",
   );
   expect(page.querySelectorAll("main h2").map(({ text }) => text)).toEqual([
     "Кой отговаря за данните ви",
@@ -70,7 +70,10 @@ test("a sender learns what happens to their email", () => {
     "Пазим имейла ви, часа на изпращане и код, изчислен от всичко изпратено, включително имейла.",
   );
   expect(sending).toContain(
-    "Използваме имейла само за да проверим събитието, да се свържем с вас за него и да разпознаем, ако е изпратено два пъти.",
+    "Използваме имейла само за да проверим събитието, да се свържем с вас за него, да ви съобщим резултата и да разпознаем, ако е изпратено два пъти.",
+  );
+  expect(sending).toContain(
+    "Пазим и какво сме решили, кога и причината, ако има такава. Причината за отказ не публикуваме, а изпращаме само на вас.",
   );
   expect(sending).toContain(
     "Часът и кодът ни помагат да спираме спама и повторенията.",
@@ -84,6 +87,7 @@ test("a sender learns what happens to their email", () => {
   );
   const basis = under("На какво основание");
   expect(basis).toContain("законен интерес да проверяваме събитията");
+  expect(basis).toContain("да ви съобщаваме резултата");
   expect(basis).toContain("и да пазим сайта от спам (чл. 6, пар. 1, буква „е“");
   const until = under("Докога");
   expect(until).toContain(
@@ -93,12 +97,33 @@ test("a sender learns what happens to their email", () => {
     "Ако събитието не е публикувано дотогава, изтриваме и него.",
   );
   expect(until).toContain(
-    "Ако си пишем с вас, писмата са в Gmail на Google. Изтриваме и тях в същия срок.",
+    "Ако си пишем с вас, писмата са в Gmail на Google. Там получаваме и данните за новите събития. Изтриваме всичко това в същия срок.",
   );
+  expect(until).toContain("В същия срок изтриваме и решението с причината.");
   const processors = under("Кой обработва данните вместо нас");
   expect(processors).toContain("Supabase пази базата данни във Франкфурт");
   expect(processors).toContain(
-    "Google пази писмата ни с вас в Gmail. Трите фирми може да обработват данни и извън ЕС.",
+    "Google пази писмата ни с вас и данните за новите събития в Gmail.",
+  );
+  expect(processors).toContain(
+    "Четирите фирми може да обработват данни и извън ЕС.",
+  );
+});
+
+test("a sender learns who delivers the emails, what is in them and for how long", () => {
+  const processors = under("Кой обработва данните вместо нас");
+  expect(processors).toContain(
+    "Resend доставя имейлите, които сайтът изпраща, и ги пази в САЩ до 30 дни.",
+  );
+  expect(processors).toContain(
+    "В имейла до вас са имейл адресът ви, заглавието на събитието, резултатът и причината, ако има такава.",
+  );
+  expect(processors).toContain(
+    "В имейла до нас са данните за събитието, но не и вашият имейл адрес.",
+  );
+  // They can outlive what the site itself keeps.
+  expect(under("Докога")).toContain(
+    "Копията при Resend се изтриват до 30 дни след изпращането на всеки имейл, затова може да останат и след този срок.",
   );
 });
 

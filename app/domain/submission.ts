@@ -1,6 +1,7 @@
 // What a visitor types to send an event for approval, and its rules. The
 // database checks everything again in `submit_event()`: whatever is accepted
 // here has to be accepted there too, so a rule changes in both places.
+import { hasOtherLetters, isEmailAddress } from "./email-address";
 import type { EventCategory } from "./event-card";
 import { sofiaDay } from "./event-details";
 import { AGES, AREA_NAMES, AREAS, CATEGORIES } from "./event-filters";
@@ -129,7 +130,7 @@ export type FieldMistakes = {
   priceMax: "invalid" | "tooHigh" | "belowLowest";
   organiser: TextMistake;
   organiserUrl: "invalid" | "tooLong" | "unreadable";
-  contactEmail: TextMistake | "invalid";
+  contactEmail: TextMistake | "invalid" | "notLatin";
 };
 
 /** What can be wrong with one row of dates. */
@@ -154,8 +155,7 @@ export type SubmissionMistakes = {
 
 // Space, control characters and invisible ones. That is more than the database
 // sees as space, which depends on its version and language.
-const VISIBLE = /[^\s\p{Cc}\p{Cf}]/u;
-const EMAIL = /^[^\s\p{Cc}\p{Cf}@]+@[^\s\p{Cc}\p{Cf}@]+\.[^\s\p{Cc}\p{Cf}@]+$/u;
+export const VISIBLE = /[^\s\p{Cc}\p{Cf}]/u;
 const WEB_ADDRESS = /^https?:\/\/[^\s\p{Cc}\p{Cf}]+$/u;
 /** Half of a character, such as half an emoji. */
 const LONE_SURROGATE = /\p{Cs}/u;
@@ -183,8 +183,10 @@ export function parseSubmission(
       : blankMistake(texts[field]);
     if (mistake) fields[field] = mistake;
   }
-  if (!fields.contactEmail && !EMAIL.test(texts.contactEmail)) {
-    fields.contactEmail = "invalid";
+  if (!fields.contactEmail && !isEmailAddress(texts.contactEmail)) {
+    fields.contactEmail = hasOtherLetters(texts.contactEmail)
+      ? "notLatin"
+      : "invalid";
   }
 
   const organiserUrl = clean(form.organiserUrl);
@@ -272,7 +274,7 @@ export function isEmptyRow({ day, start, end }: DateRow): boolean {
  * Browsers send line breaks as CRLF. All CRs before an LF go, or the database
  * would still find a CRLF in what is left of CR CR LF.
  */
-function clean(typed: string): string {
+export function clean(typed: string): string {
   return typed.replace(/\r+\n/g, "\n").trim();
 }
 
@@ -284,7 +286,7 @@ function blankMistake(text: string): "missing" | "unreadable" {
   return isUnreadable(text) ? "unreadable" : "missing";
 }
 
-function textMistake(
+export function textMistake(
   text: string,
   limit: number,
 ): "tooLong" | "unreadable" | null {
