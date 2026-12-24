@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type RequestListener } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +11,10 @@ import {
   type Collection,
   type Store,
   storeIn,
+  switchIn,
 } from "../collector/collect";
+import type { Source } from "../collector/source";
+import { SOURCES } from "../collector/sources";
 import { createPageFetcher } from "../collector/fetch-page";
 import { safePort } from "./safe-port";
 import { savedPage, savedPageAt } from "./saved-pages";
@@ -347,12 +350,16 @@ async function run({
   now = "2026-12-01T03:17:00Z",
   pageAt = savedPageAt,
   store = async () => NUMBERS,
+  isEnabled = async () => true,
+  sources,
   root,
 }: {
   env?: Record<string, string | undefined>;
   now?: string;
   pageAt?: (url: string) => string;
   store?: Store;
+  isEnabled?: (source: string) => Promise<boolean>;
+  sources?: Source[];
   root?: string;
 } = {}) {
   const requested: string[] = [];
@@ -364,10 +371,12 @@ async function run({
       requested.push(url);
       return pageAt(url);
     },
+    openSwitch: () => isEnabled,
     openStore: () => (collection) => {
       collections.push(collection);
       return store(collection);
     },
+    sources,
     now: () => new Date(now),
     print: (line) => lines.push(line),
     root,
@@ -557,6 +566,70 @@ describe("a collection", () => {
     expect(collections).toMatchObject([
       { source: "sofia-puppet-theatre", acceptFewer },
     ]);
+  });
+});
+
+describe("the switch and the permission of a source", () => {
+  const notAllowed = [{ ...SOURCES[0], permittedOn: null }];
+
+  test("Daily run of a source that is off: reads nothing, and is no failure", async () => {
+    const asked: string[] = [];
+    const { exitCode, requested, collections, log } = await run({
+      isEnabled: async (source) => {
+        asked.push(source);
+        return false;
+      },
+      // Nobody needs to hear of this while the source is off.
+      sources: notAllowed,
+    });
+
+    expect(exitCode).toBe(0);
+    expect(asked).toEqual(["sofia-puppet-theatre"]);
+    expect(requested).toEqual([]);
+    expect(collections).toEqual([]);
+    expect(log).toEqual([
+      {
+        run: expect.any(String),
+        message: "The source is switched off. Nothing was read.",
+        source: "sofia-puppet-theatre",
+      },
+    ]);
+  });
+
+  test("Permission still open: fails before any request", async () => {
+    const { exitCode, requested, collections, log } = await run({
+      sources: notAllowed,
+    });
+
+    expect(exitCode).toBe(1);
+    expect(requested).toEqual([]);
+    expect(collections).toEqual([]);
+    expect(log.at(-1)).toMatchObject({
+      message: "Failed: checking the source's permission. Nothing has changed.",
+      error: expect.stringContaining("docs/sources/sofia-puppet-theatre.md"),
+    });
+  });
+
+  test("fails before any request when the database can't be asked", async () => {
+    const { exitCode, requested, log } = await run({
+      isEnabled: () => Promise.reject(new Error("made-up failure")),
+    });
+
+    expect(exitCode).toBe(1);
+    expect(requested).toEqual([]);
+    expect(log.at(-1)).toMatchObject({
+      message:
+        "Failed: asking whether the source is switched on. Nothing has changed.",
+      error: "made-up failure",
+    });
+  });
+
+  test("a permission is a day, and its record says so too", () => {
+    for (const { permittedOn, record } of SOURCES) {
+      const text = readFileSync(record, "utf8");
+      if (permittedOn === null) expect(text).toContain("**Not given yet.**");
+      else expect(text).toMatch(new RegExp(`agreed in writing on ${permittedOn}`));
+    }
   });
 });
 
@@ -779,7 +852,11 @@ describe("storing in the database", () => {
     const client = createClient(database.url, SETTINGS.SUPABASE_COLLECTOR_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    return { database, store: storeIn(client, timeoutMs) };
+    return {
+      database,
+      store: storeIn(client, timeoutMs),
+      isEnabled: switchIn(client, timeoutMs),
+    };
   }
 
   const answer =
@@ -908,6 +985,46 @@ describe("storing in the database", () => {
 
     expect(output).toContain("HTTP 502: ***");
     expect(output).not.toContain(ref.slice(0, 5));
+  });
+
+  test.each([
+    [200, true, true],
+    [200, false, false],
+  ])("asks whether the source is on: %i %j", async (status, body, expected) => {
+    const { database, isEnabled } = await startDatabase();
+    database.answerWith(answer(status, body));
+
+    expect(await isEnabled("sofia-puppet-theatre")).toBe(expected);
+    expect(database.calls).toEqual([
+      {
+        path: "/rest/v1/rpc/source_is_enabled",
+        body: { source: "sofia-puppet-theatre" },
+      },
+    ]);
+  });
+
+  test.each([
+    [200, null, /^HTTP 200: not an answer/],
+    [200, "yes", /^HTTP 200: not an answer/],
+    [403, { code: "42501", message: "permission denied" }, /^permission denied/],
+  ])("a switch that answers %i %j is a failure", async (status, body, expected) => {
+    const { database, isEnabled } = await startDatabase();
+    database.answerWith(answer(status, body));
+
+    await expect(isEnabled("sofia-puppet-theatre")).rejects.toThrow(expected);
+  });
+
+  test("says that nothing changed when the source was switched off meanwhile", async () => {
+    const { database, store } = await startDatabase();
+    const message = 'The source "sofia-puppet-theatre" is switched off';
+    database.answerWith(
+      answer(400, { code: "KE002", message, details: null, hint: null }),
+    );
+
+    const { exitCode, log } = await run({ store });
+
+    expect(exitCode).toBe(1);
+    expect(log.at(-1)).toMatchObject({ error: `${message} (KE002)` });
   });
 
   test("says what to do when more than half would disappear", async () => {

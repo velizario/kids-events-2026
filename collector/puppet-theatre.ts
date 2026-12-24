@@ -4,8 +4,24 @@
 
 import { type HTMLElement, type Node, NodeType, parse } from "node-html-parser";
 
-/** `month` is 1 to 12. */
-export type Month = { year: number; month: number };
+import {
+  collapsed,
+  nameOf,
+  OLDEST_AGE,
+  only,
+  quoted,
+  textOf,
+  timeOn,
+  twoDigits,
+} from "./page.ts";
+import {
+  type CollectedEvent,
+  type Log,
+  logSkipped,
+  type Month,
+  type Reading,
+  type Skipped,
+} from "./source.ts";
 
 export type Hall = "gurko" | "sakazov";
 
@@ -17,9 +33,6 @@ export type ProgrammeEntry = {
   hall: Hall;
   startsAt: string;
 };
-
-/** Something that is on the page but not for our site. */
-export type Skipped = { title: string; reason: string; startsAt?: string };
 
 /**
  * `unreadableAge` is what the age badge says when that isn't a plain age. Such
@@ -34,49 +47,8 @@ export type Show = {
   whyNoDescription?: "no text" | "too long" | "credits";
 };
 
-/** One show in one hall, as `store_collection` in the database takes it. */
-export type CollectedEvent = {
-  key: string;
-  title: string;
-  category: "theatre" | "workshop";
-  area: null;
-  age_min: number | null;
-  description: string | null;
-  venue: string;
-  address: string;
-  organiser: string;
-  organiser_url: string;
-  performances: string[];
-};
-
 const SITE = "https://sofiapuppet.com";
 export const HOSTS = ["sofiapuppet.com", "www.sofiapuppet.com"];
-
-const MONTHS = [
-  "Януари",
-  "Февруари",
-  "Март",
-  "Април",
-  "Май",
-  "Юни",
-  "Юли",
-  "Август",
-  "Септември",
-  "Октомври",
-  "Ноември",
-  "Декември",
-];
-
-/** In the order of Date's getUTCDay(). */
-const WEEKDAYS = [
-  "неделя",
-  "понеделник",
-  "вторник",
-  "сряда",
-  "четвъртък",
-  "петък",
-  "събота",
-];
 
 /** The headings of the three blocks, exactly as the theatre writes them. */
 const BLOCKS = new Map<string, Hall | "elsewhere">([
@@ -102,7 +74,8 @@ const PLACES: Record<Hall, { venue: string; address: string }> = {
   },
 };
 
-const OLDEST_AGE = 12;
+/** With fewer shows it can be chance that all of them lack something. */
+const ENOUGH_SHOWS = 5;
 const LONGEST_DESCRIPTION = 1500;
 
 /** Elements that start and end a line. */
@@ -171,6 +144,80 @@ const CREDIT_AND_NAME = new RegExp(
   "iu",
 );
 
+/** Reads the months and then each show in them once. */
+export async function readEvents({
+  read,
+  months,
+  startedAt,
+  log,
+}: Reading): Promise<CollectedEvent[]> {
+  const skipped: Skipped[] = [];
+  const events: CollectedEvent[] = [];
+  const shows = new Map<string, Show>();
+  const entriesByShow = new Map<string, ProgrammeEntry[]>();
+  for (const month of months) {
+    const programme = await read(programmeUrl(month), (html) =>
+      readProgramme(html, month),
+    );
+    skipped.push(...programme.skipped);
+    for (const entry of programme.entries) {
+      // Both are Sofia times written the same way.
+      if (entry.startsAt <= startedAt) continue;
+      const entries = entriesByShow.get(entry.showId);
+      if (entries) entries.push(entry);
+      else entriesByShow.set(entry.showId, [entry]);
+    }
+  }
+
+  try {
+    for (const [showId, entries] of entriesByShow) {
+      shows.set(showId, await read(entries[0].url, readShow));
+      const found = toEvents(entries, shows);
+      events.push(...found.events);
+      // It names a show once, and the log counts performances.
+      for (const show of found.skipped) {
+        skipped.push(...entries.map(() => show));
+      }
+    }
+  } finally {
+    // Also when a page fails: it helps to find out why.
+    logSkipped(skipped, log);
+  }
+  checkShows([...shows.values()], log);
+  return events;
+}
+
+/**
+ * Logs what the shows lack. Fails if all of them lack the same part: the pages
+ * still look right then, but parents would lose that part everywhere.
+ */
+function checkShows(shows: Show[], log: Log) {
+  for (const { title, whyNoDescription } of shows) {
+    if (whyNoDescription) {
+      log("Show without a description", { title, reason: whyNoDescription });
+    }
+  }
+
+  if (shows.length === 0) return;
+  const parts = [
+    { name: "an age", isThere: ({ ageMin }: Show) => ageMin !== null },
+    {
+      name: "a text about the show",
+      isThere: ({ whyNoDescription }: Show) => whyNoDescription !== "no text",
+    },
+  ];
+  for (const { name, isThere } of parts) {
+    if (shows.some(isThere)) continue;
+    const finding = `None of the ${shows.length} shows has ${name}`;
+    if (shows.length >= ENOUGH_SHOWS) {
+      throw new Error(
+        `${finding}. The source has probably renamed that part of its pages.`,
+      );
+    }
+    log(finding);
+  }
+}
+
 export function programmeUrl({ year, month }: Month): string {
   return `${SITE}/programa.php?year=${year}&month=${twoDigits(month)}`;
 }
@@ -183,7 +230,7 @@ export function readProgramme(
   const where = `programme ${month.year}-${twoDigits(month.month)}`;
 
   const heading = only(page, "h1.repertoire-season", "headings", where);
-  const expected = `Програма ${MONTHS[month.month - 1]} ${month.year}`;
+  const expected = `Програма ${capitalised(nameOf(month))} ${month.year}`;
   if (textOf(heading) !== expected) {
     throw new Error(`${where}: unexpected heading ${quoted(heading.text)}`);
   }
@@ -360,23 +407,18 @@ function readItem(item: HTMLElement, month: Month, where: string) {
 }
 
 /** Reads "10 Януари, неделя, от 11:00 часа". Null if anything is off. */
-function readDate(written: string, { year, month }: Month): string | null {
+function readDate(written: string, month: Month): string | null {
   const parts =
     /^(\d{1,2}) (\p{L}+), (\p{L}+), от (\d{1,2}):(\d{2}) часа$/u.exec(written);
   if (!parts) return null;
 
   const [, day, monthName, weekday, hour, minute] = parts;
-  const date = new Date(Date.UTC(year, month - 1, Number(day)));
-  const isRight =
-    monthName === MONTHS[month - 1] &&
-    // Date moves 32 January on to February instead of refusing it.
-    date.getUTCDate() === Number(day) &&
-    weekday === WEEKDAYS[date.getUTCDay()] &&
-    Number(hour) <= 23 &&
-    Number(minute) <= 59;
-  if (!isRight) return null;
+  if (monthName !== capitalised(nameOf(month))) return null;
+  return timeOn(month, day, weekday, `${hour}:${minute}`);
+}
 
-  return `${year}-${twoDigits(month)}-${twoDigits(day)}T${twoDigits(hour)}:${minute}`;
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** The show that a link leads to. Null if it isn't a show of the theatre. */
@@ -459,37 +501,4 @@ function withLineBreaks(node: Node): string {
   if (/^br$/i.test(rawTagName)) return "\n";
   const text = node.childNodes.map(withLineBreaks).join("");
   return BLOCK_TAG.test(rawTagName) ? `\n${text}\n` : text;
-}
-
-/** The one element that matches. None or several are an error. */
-function only(
-  parent: HTMLElement,
-  selector: string,
-  kind: string,
-  where: string,
-): HTMLElement {
-  const found = parent.querySelectorAll(selector);
-  if (found.length !== 1) {
-    throw new Error(`${where}: ${found.length} ${kind} instead of 1`);
-  }
-  return found[0];
-}
-
-function textOf(element: HTMLElement): string {
-  return collapsed(element.text);
-}
-
-/** On one line, with single spaces. `\s` includes `&nbsp;`. */
-function collapsed(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
-}
-
-/** A part of a page in a message, short enough for one log line. */
-function quoted(text: string): string {
-  const line = collapsed(text);
-  return `"${line.length > 100 ? `${line.slice(0, 100)}…` : line}"`;
-}
-
-function twoDigits(value: number | string): string {
-  return String(value).padStart(2, "0");
 }

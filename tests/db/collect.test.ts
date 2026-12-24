@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { collect, storeIn } from "../../collector/collect";
+import { collect, storeIn, switchIn } from "../../collector/collect";
 import { savedPageAt } from "../saved-pages";
 import { jobClient, runSql, visitorClient } from "./database";
 
@@ -20,11 +20,18 @@ const moveYears = (text: string, by: number) =>
 /** After the first performance on the pages, and before all the others. */
 const NOW = new Date("2082-12-10T03:17:00Z");
 
-beforeAll(() => runSql(...removeTestEvents));
+beforeAll(() =>
+  runSql(
+    ...removeTestEvents,
+    `insert into public.collection_sources (name, is_enabled)
+      values ('${SOURCE}', true)`,
+  ),
+);
 afterAll(() => runSql(...removeTestEvents));
 
 async function collectSavedPages() {
-  const store = storeIn(await jobClient());
+  const client = await jobClient();
+  const store = storeIn(client);
   const log: Record<string, unknown>[] = [];
   const exitCode = await collect({
     // Only the form of these two counts: the store has the local key.
@@ -34,6 +41,8 @@ async function collectSavedPages() {
     },
     openSource: () => async (url) =>
       moveYears(savedPageAt(moveYears(url, -YEARS_LATER)), YEARS_LATER),
+    openSwitch: () => (source) =>
+      switchIn(client)(source.replace("sofia-puppet-theatre", SOURCE)),
     openStore: () => (collection) => store({ ...collection, source: SOURCE }),
     now: () => NOW,
     print: (line) => log.push(JSON.parse(line)),

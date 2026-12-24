@@ -1,5 +1,6 @@
 # Collects the events of our sources every day. GitHub sends an email when a
-# scheduled run fails. To stop collecting, disable this workflow on GitHub.
+# scheduled run fails. A source that is switched off in the database is not read.
+# To stop collecting altogether, disable this workflow on GitHub.
 name: Collect events
 on:
   schedule:
@@ -12,6 +13,8 @@ on:
         type: choice
         options:
           - sofia-puppet-theatre
+          - sofia-opera
+          - sofia-theatre
       accept_fewer:
         description: "Accept fewer performances. Tick this only after a run failed because more than half would disappear, and you saw on the source's own site that they are really gone"
         type: boolean
@@ -29,6 +32,12 @@ jobs:
     runs-on: ubuntu-latest
     # About 30 slow pages can take 17 minutes.
     timeout-minutes: 25
+    # Every source in a job of its own, or the one chosen by hand. A scheduled run
+    # has no inputs. One that fails doesn't stop the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        source: ${{ fromJSON(inputs.source && format('["{0}"]', inputs.source) || '["sofia-puppet-theatre","sofia-opera","sofia-theatre"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,10 +45,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # The only step with secrets. A scheduled run has no inputs.
+      # The only step with secrets.
       - run: node collector/collect.ts
         env:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
           SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}
-          COLLECT_SOURCE: ${{ inputs.source || 'sofia-puppet-theatre' }}
+          COLLECT_SOURCE: ${{ matrix.source }}
           COLLECT_ACCEPT_FEWER: ${{ inputs.accept_fewer || false }}

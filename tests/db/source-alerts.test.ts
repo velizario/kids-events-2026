@@ -54,8 +54,9 @@ afterAll(async () => {
 
 /** SQL that sets when a source was last collected. */
 const collectedAgo = (ago: string, source = SOURCE) =>
-  `insert into public.collection_sources (name, last_success_at)
-    values ('${source}', now() - interval '${ago}')
+  `insert into public.collection_sources
+    (name, last_success_at, is_enabled, enabled_at)
+    values ('${source}', now() - interval '${ago}', true, '2020-01-01')
     on conflict (name) do update set last_success_at = excluded.last_success_at`;
 
 type Alert = {
@@ -101,8 +102,9 @@ describe("when a source is quiet", () => {
 
   test("the site gets the source and its last collection in UTC", async () => {
     const [run] = await runs(
-      `insert into public.collection_sources (name, last_success_at)
-        values ('${SOURCE}', '2026-01-10 05:17+02')`,
+      `insert into public.collection_sources
+        (name, last_success_at, is_enabled, enabled_at)
+        values ('${SOURCE}', '2026-01-10 05:17+02', true, '2020-01-01')`,
       "set local time zone 'Asia/Tokyo'",
       take,
     );
@@ -321,6 +323,7 @@ describe("a collection", () => {
 
   test("Nothing new: counts, also with an empty programme", async () => {
     try {
+      await runSql(collectedAgo("2 days"));
       expect((await collect([])).error).toBeNull();
       expect(await lastSuccess()).toMatchObject({ is_new: true });
 
@@ -335,6 +338,7 @@ describe("a collection", () => {
 
   test("Refused as suspicious: doesn't count", async () => {
     try {
+      await runSql(collectedAgo("2 days"));
       expect((await collect([show(10, 11, 12)])).error).toBeNull();
       await runSql(collectedAgo("2 days"));
       const before = await lastSuccess();

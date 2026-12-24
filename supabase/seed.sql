@@ -21,6 +21,10 @@ begin
   into working, weekend
   from generate_series(1, 42) as n;
 
+  -- Nothing is collected here, so nobody should be reminded of it.
+  update public.collection_sources set is_enabled = false
+    where name = 'sofia-puppet-theatre';
+
   -- Sample IDs all start like this. Performances go with their events.
   delete from public.events where id::text like '5eed0000-0000-4000-8000-%';
 
@@ -77,7 +81,11 @@ begin
       (22, 'Непубликувана репетиция на куклите', 'theatre', 'Оборище',
         4, 8, 8, 8, '{12:00}', 60, '{1}', '{1}', false),
       (23, 'Лисицата, която забрави часа', 'theatre', 'Оборище',
-        4, 9, 9, 9, '{11:00}', 50, '{5}', '{3}', true)
+        4, 9, 9, 9, '{11:00}', 50, '{5}', '{3}', true),
+      -- The first one again, as if a visitor had sent it too. The list shows
+      -- only the first.
+      (24, 'ТАРАЛЕЖЪТ, който търсеше есента', 'theatre', null,
+        3, null, 10, 10, '{11:00}', null, '{}', '{1}', true)
   ),
   -- Where and by whom, all invented. A sample left out here has none of it.
   details (
@@ -140,7 +148,9 @@ begin
         'Клуб „Любопитната молекула“', 'https://example.org/zvezdi'),
       (22, 'Куклите още си учат репликите и малко се притесняват.',
         'Куклен театър „Шареният таралеж“', 'ул. „Примерна“ 1',
-        'Трупа „Бодливите приятели“', 'https://example.org/repetitsia')
+        'Трупа „Бодливите приятели“', 'https://example.org/repetitsia'),
+      (24, 'Ходихме миналата година и много се смяхме.',
+        'Шареният таралеж', 'гр. София, ул. Примерна 1', null, null)
   ),
   -- As if collected from made-up sources: one works, one is quiet, so its event
   -- is marked, and one was quiet for so long that its event left the list.
@@ -151,9 +161,18 @@ begin
       (23, 'sample-lost-source', 11)
   ),
   collected as (
-    insert into public.collection_sources (name, last_success_at)
-      select source, now() - make_interval(days => days_ago) from checks
-      on conflict (name) do update set last_success_at = excluded.last_success_at
+    insert into public.collection_sources (
+      name, is_enabled, enabled_at, last_success_at
+    )
+      select source, true, moment, moment
+      from checks
+      cross join lateral (
+        select now() - make_interval(days => days_ago) as moment
+      ) as c
+      on conflict (name) do update set
+        is_enabled = true,
+        enabled_at = excluded.enabled_at,
+        last_success_at = excluded.last_success_at
   ),
   identified as (
     select

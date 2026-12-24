@@ -140,9 +140,15 @@ The address has a random part, so that nobody can guess it.
 
 ## Collecting events
 
-Every morning, a job on GitHub reads the programme of the Sofia Puppet Theatre for this month and the next two. It publishes performances for children and families, and removes those that the theatre has removed. What it may collect and why is in [the record of the source](sources/sofia-puppet-theatre.md).
+Every morning, a job on GitHub reads the programme of each source that is switched on, for this month and the next two. It publishes performances for children and families, and removes those that the source has removed.
 
-It skips shows for adults, and performances on other stages, whose place isn't stated.
+| Source | Name in the database | At the start |
+|---|---|---|
+| [Sofia Puppet Theatre](sources/sofia-puppet-theatre.md) | `sofia-puppet-theatre` | on |
+| [Sofia Opera and Ballet](sources/sofia-opera.md) | `sofia-opera` | off, no permission yet |
+| [Theatre Sofia](sources/sofia-theatre.md) | `sofia-theatre` | off, no permission yet |
+
+The linked records say what may be collected and what is left out. For a source that is off, the job reads nothing and its run is green.
 
 ### 1. Create the key
 
@@ -162,9 +168,9 @@ Merge the change in the morning or during the day, so that you can start the fir
 When the deployment is green:
 
 1. On GitHub, open **Actions** and select **Collect events** on the left.
-2. Select **Run workflow**. Leave the branch **main** and the source as they are, and leave the box for fewer performances empty.
+2. Select **Run workflow**. Leave the branch **main** as it is, choose the source, and leave the box for fewer performances empty.
 3. Select the green **Run workflow** button. A run takes a few minutes, because the job waits five seconds between pages.
-4. When the run is green, open your site and compare five events with <https://sofiapuppet.com/programa.php>: title, day, time, hall and age.
+4. When the run is green, open your site and compare five events with the source's own programme: title, day, time, hall and age.
 
 ### 3. Check that you get emails
 
@@ -180,13 +186,15 @@ GitHub can start a scheduled run late or, when it is very busy, not at all, and 
 
 ### Read a failed collection
 
-Open **Actions**, then **Collect events**, then the run with the red mark, and in it the failed step. Each line is one message. Look for the one with `Failed:`; its `error` or `problems` gives the reason. If there is none, the run stopped before or during the job: start it again.
+Open **Actions**, then **Collect events**, then the run with the red mark. It has a job for each source; open the red one, and in it the failed step. Each line is one message. Look for the one with `Failed:`; its `error` or `problems` gives the reason. If there is none, the run stopped before or during the job: start it again.
 
 | The line says | What to do |
 |---|---|
 | `Failed: checking the settings.` | It names the secret that is missing or wrong. Correct it: [Replace a secret](#replace-a-secret). |
 | `Failed: checking the source's record.` | A problem in the code. |
-| `Failed: reading the source.` | Open the page that the line names, or the theatre's programme if it names none. If the theatre's site is down, wait for the next day. If the site refused us, don't try to get around it: ask the theatre to allow the name `KidsEventsSofia`. If the page looks different than before, or has a new kind of note, the job must be adapted to it. |
+| `Failed: asking whether the source is switched on.` | The database didn't answer. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the key was deleted. |
+| `Failed: checking the source's permission.` | The source is on, but the code doesn't have its permission. [Switch it off](#switch-a-source-on-or-off), and follow [When a source gives its permission](#when-a-source-gives-its-permission). |
+| `Failed: reading the source.` | Open the page that the line names, or the source's programme if it names none. If its site is down, wait for the next day. If the site refused us, don't try to get around it: ask the source to allow the name `KidsEventsSofia`. If the page looks different than before, or has a new kind of note, the job must be adapted to it. |
 | `Failed: storing the collection.` with "more than half" | See [Accept fewer performances](#accept-fewer-performances). |
 | `Failed: storing the collection.` with another reason | See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the key was deleted. Then start the collection again: repeating is safe. |
 
@@ -215,30 +223,47 @@ What to do:
 
 After the next successful collection all of this ends by itself, and the events come back.
 
-If you stopped collecting on purpose, end the reminders as in [Stop collecting](#stop-collecting).
+If you want no more events from the source, [switch it off](#switch-a-source-on-or-off). That ends the reminders too.
 
 ### Accept fewer performances
 
-The job stops when more than half of the coming performances would disappear, because then the theatre's page is more likely broken than the shows cancelled.
+The job stops when more than half of a source's coming performances would disappear, because then its page is more likely broken than the shows cancelled.
 
-1. Compare our site with the theatre's programme.
-2. If the performances are really gone, start a collection by hand and tick the box **Accept fewer performances**. This counts only for that run.
-3. If they are still in the theatre's programme, don't tick it. The job must be corrected.
+1. Compare our site with the source's programme.
+2. If the performances are really gone, start a collection of that source by hand and tick the box **Accept fewer performances**. This counts only for that run.
+3. If they are still in the source's programme, don't tick it. The job must be corrected.
+
+### Switch a source on or off
+
+Switch a source off **at once** if it withdraws its permission, or if its events are wrong.
+
+1. In Supabase, open **Table Editor** and the table `collection_sources`.
+2. In the row of the source, change `is_enabled` to **FALSE** and save.
+
+From that moment, all events of the source are gone from the list, and their pages say that they weren't found. Nothing is deleted. The daily job doesn't read the source any more, and there are no reminders about it.
+
+To switch it on, change `is_enabled` to **TRUE** and [start a collection by hand](#2-start-the-first-collection). The old events are back at once, and the collection brings them up to date. Never switch on a source that hasn't given its permission: the job would refuse to read it.
+
+### When a source gives its permission
+
+Drafts of the requests are in [`sources/permission-requests-bg.md`](sources/permission-requests-bg.md). Send them yourself, because the answer has to come to you.
+
+When a source agrees in writing:
+
+1. Keep its letter.
+2. Ask for a change that writes the day and what is allowed into the source's record, and sets `permittedOn` in `collector/sources.ts`. Forward what the source wrote about its texts and photos, and for Theatre Sofia where the children's shows are played.
+3. Merge that change, and wait until the deployment is green.
+4. [Switch the source on](#switch-a-source-on-or-off) and start a collection of it by hand.
+5. Compare its events with its own programme. If something is wrong, switch it off again.
 
 ### Stop collecting
 
-Do this at once if the theatre withdraws its permission.
+This stops the daily job for all sources, for example while something is being repaired. If a source withdraws its permission, [switch it off](#switch-a-source-on-or-off) instead.
 
 1. On GitHub, open **Actions** and select **Collect events**.
 2. Select the button with the three dots, then **Disable workflow**. ([Disable a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows))
 
-3. End the reminders about the [quiet source](#a-source-is-quiet). In Supabase, run this in the **SQL Editor**:
-
-   ```sql
-   delete from collection_sources where name = 'sofia-puppet-theatre';
-   ```
-
-The events that are already online get a warning after 3 days and leave the list after 10, but their pages stay. To remove them at once, ask for a change that hides them. **Enable workflow** starts the daily collection again, and the reminders with it.
+The events that are already online get a warning after 3 days and leave the list after 10, but their pages stay. You also get the reminders about [quiet sources](#a-source-is-quiet). **Enable workflow** starts the daily collection again.
 
 ## Emails about sent events
 
@@ -570,7 +595,7 @@ Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, *
 | The line says | What to do |
 |---|---|
 | `Emails waiting for more than 6 hours` | See the steps below. |
-| `was last collected at`, with a time in UTC | See [A source is quiet](#a-source-is-quiet). |
+| `was last collected at` with a time in UTC, or that a source was never collected | See [A source is quiet](#a-source-is-quiet). |
 | `Sent events waiting for your decision` | The site has no email settings, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
 | `Failed: checking the settings.` | It names the secret that is missing or wrong: `SUPABASE_PROJECT_REF` or `SUPABASE_COLLECTOR_KEY`. Correct it: [Replace a secret](#replace-a-secret). |
 | Something else, with `error` | The check couldn't ask the database. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the collection key was deleted. |
@@ -625,7 +650,7 @@ Supabase pauses a free project that had little use for seven days. It sends one 
 
 ### The list is empty
 
-This is right when the theatre has no performances for children in the coming weeks, for example at the start of January. Compare with its programme. If it has some, no collection may have worked for more than 10 days: see [A source is quiet](#a-source-is-quiet).
+This is right when no source has performances for children in the coming weeks, for example at the start of January. Compare with their programmes, and see if the [sources are switched on](#switch-a-source-on-or-off). If there are some, no collection may have worked for more than 10 days: see [A source is quiet](#a-source-is-quiet).
 
 ### Go back to the previous version
 

@@ -126,19 +126,23 @@ async function findQuietSources(
   }
 
   return data.map(({ source, last_success_at }) => {
-    const since = new Date(last_success_at).toISOString().slice(0, 16);
-    return `${source} was last collected at ${since}Z. What to do: "A source is quiet" in docs/deployment.md.`;
+    const state =
+      last_success_at === null
+        ? "is switched on but was never collected"
+        : `was last collected at ${new Date(last_success_at).toISOString().slice(0, 16)}Z`;
+    return `${source} ${state}. What to do: "A source is quiet" in docs/deployment.md.`;
   });
 }
 
-type QuietSource = { source: string; last_success_at: string };
+type QuietSource = { source: string; last_success_at: string | null };
 
 function isQuietSource(row: unknown): row is QuietSource {
   const given = row as Partial<QuietSource> | null;
   return (
     typeof given?.source === "string" &&
-    typeof given.last_success_at === "string" &&
-    !Number.isNaN(Date.parse(given.last_success_at))
+    (given.last_success_at === null ||
+      (typeof given.last_success_at === "string" &&
+        !Number.isNaN(Date.parse(given.last_success_at))))
   );
 }
 

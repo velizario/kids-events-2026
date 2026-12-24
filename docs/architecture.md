@@ -89,10 +89,10 @@ official sources ──► collection job (GitHub, daily) ┤
 2. It answers 200 if the database replied within 3 seconds, otherwise 503. A failure is logged with its cause and a request ID.
 
 ### Flow 10: collect events
-1. `.github/workflows/collect.yml` runs `collector/collect.ts` every day, or by hand. Reading comes first and storing last, so a failure while reading changes nothing.
-2. The job stops before any request if a setting is wrong or the source has no record in `docs/sources/`.
+1. `.github/workflows/collect.yml` runs `collector/collect.ts` every day for each source in a job of its own, or by hand for one. Reading comes first and storing last, so a failure while reading changes nothing.
+2. The job stops before any request if a setting is wrong or the source has no record in `docs/sources/`. It asks the database whether the source is on: if not, it ends without reading anything. If it is on but has no permission in the code (`permittedOn`), it fails.
 3. `collector/fetch-page.ts` gets one page at a time, five seconds apart, under the name `KidsEventsSofia`. Anything but a proper page from the source's own site ends the run; nothing is tried twice.
-4. `collector/puppet-theatre.ts` turns pages into records with fixed rules, without AI. A page that doesn't look as expected ends the run. An entry that isn't for us is skipped and logged.
+4. The source's own reader (`puppet-theatre.ts`, `opera.ts` or `theatre-sofia.ts` in `collector/`) chooses the pages and turns them into records with fixed rules, without AI. A page that doesn't look as expected ends the run. An entry that isn't for us is skipped and logged.
 5. The database function `store_collection()` stores everything in one step or nothing. It refuses to remove more than half of the coming performances, unless the owner allows it for that run.
 6. Each line of the log is JSON with the run's ID. A failed run is red on GitHub, which emails the owner.
 
@@ -156,11 +156,12 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |
-| `collector/collect.ts` | One collection: which months and shows, skipping, storing and the log; only the pipeline runs it |
-| `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records |
+| `collector/collect.ts` | One collection: the checks before it, which months, storing and the log; only the pipeline runs it |
+| `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records and permissions |
+| `collector/source.ts`, `collector/page.ts` | What every reader gets and gives, and what they share for reading pages, dates, ages and addresses |
 | `collector/database-error.ts` | Puts into words why a call to the database failed, for the jobs on GitHub |
 | `collector/fetch-page.ts` | Gets a source's pages slowly and honestly |
-| `collector/puppet-theatre.ts` | Reads the puppet theatre's pages |
+| `collector/puppet-theatre.ts`, `collector/opera.ts`, `collector/theatre-sofia.ts` | Read the pages of one source each |
 | `scripts/deploy.ts` | Puts the database changes and the site online, step by step; only the pipeline runs it |
 | `scripts/deployment-settings.ts` | Checks the deployment's settings, and makes the configuration that is published |
 | `scripts/daily-checks.ts` | The daily checks for the owner; only the pipeline runs it |
@@ -171,7 +172,7 @@ official sources ──► collection job (GitHub, daily) ┤
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: when each source was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `quiet_sources()`, `take_due_alerts()` and `record_alert_result()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: whether each source is on, since when, and when it was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `title_key()`, `match_key()`, `source_is_shown()`, `source_is_enabled()`, `quiet_sources()`, `take_due_alerts()` and `record_alert_result()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -215,7 +216,11 @@ A collected event that wasn't checked for more than 3 days is marked: `upcoming_
 - Both need the site's key, like the functions above.
 - `waiting_too_long()` says how many emails and how many undecided events have waited for more than 6 hours, and whether the site's key is stored. Only the role of Supabase's secret keys may call it.
 
-A source is quiet when its last successful collection was more than 36 hours ago. `quiet_sources()` lists such sources, for the role of Supabase's secret keys only. `take_due_alerts(site_key)` plans and gives the site the emails about them: `quiet`, and `hidden` when 10 days have passed and the events left the list. Each is sent once for the same last collection, and dropped when the source is collected again. The pauses, the key and `record_alert_result()` are as for `event_emails`. No role of the public interface can reach the two tables. To end the reminders for a source that is no longer collected, the administrator deletes its row in `collection_sources`.
+When events of two origins (a source, or the form) have the same title, start and address (or venue, if an address is missing), `upcoming_event_cards()` leaves out that performance of all but one: collected before sent, then the older record. `title_key()` compares titles without capitals and punctuation; `match_key()` compares places and also drops words like "ул.". It is decided while reading, so nothing is stored, and the other one appears when the first isn't public any more.
+
+Each source has a switch, `is_enabled` in `collection_sources`, which only the administrator can change, in Supabase's Table Editor. While it is off, the access rule for events treats the source's events as unpublished, `store_collection()` refuses it (`KE002`), and nobody is reminded of it. The rule asks `source_is_shown()`, which is true for a source without a row. New sources start switched off.
+
+A source that is on is quiet when its last successful collection, or being switched on if that was later, was more than 36 hours ago. `quiet_sources()` lists such sources, for the role of Supabase's secret keys only. `take_due_alerts(site_key)` plans and gives the site the emails about them: `quiet`, and `hidden` when 10 days have passed and the events left the list. Each is sent once for the same last collection, and dropped when the source is collected again. The pauses, the key and `record_alert_result()` are as for `event_emails`. No role of the public interface can reach the two tables.
 
 `delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
 
