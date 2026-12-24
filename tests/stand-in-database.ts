@@ -7,6 +7,7 @@ import {
 import type { AddressInfo } from "node:net";
 
 import { standInAccounts } from "./stand-in-accounts";
+import { standInAdmin } from "./stand-in-admin";
 
 /** A row as the database function `upcoming_event_cards` returns it. */
 export type CardRow = {
@@ -127,9 +128,15 @@ export async function startStandInDatabase() {
   };
   const alerts: StoredAlert[] = [];
   const accounts = standInAccounts();
+  const { admin, functions: forAdmin } = standInAdmin(reviews);
 
   /** Only for an organiser who is signed in; each gets the address, too. */
-  const forOrganisers = ["my_events", "delete_my_account"];
+  const forOrganisers = [
+    "my_events",
+    "delete_my_account",
+    "is_admin",
+    ...Object.keys(forAdmin),
+  ];
   const sentFrom = (organiser: string) =>
     reviews.filter(
       ({ contact_email }) => contact_email.toLowerCase() === organiser,
@@ -208,6 +215,8 @@ export async function startStandInDatabase() {
       accounts.endAll();
       return null;
     },
+    is_admin: (_asked, organiser) => organiser === admin.email,
+    ...forAdmin,
     take_due_emails: () => takeDue(emails),
     record_email_result: ({ email_id, ...result }) =>
       recordResult(emails, { id: email_id, ...result }),
@@ -231,6 +240,11 @@ export async function startStandInDatabase() {
     if (forOrganisers.includes(name) && organiser === null) {
       response.statusCode = 403;
       response.end(JSON.stringify({ code: "42501", message: "Refused" }));
+      return;
+    }
+    if (name in forAdmin && organiser !== admin.email) {
+      response.statusCode = 400;
+      response.end(JSON.stringify({ code: "KE003", message: "Refused" }));
       return;
     }
     response.statusCode = run ? 200 : 404;
@@ -264,6 +278,8 @@ export async function startStandInDatabase() {
     calls,
     /** Signs organisers in. */
     accounts,
+    /** What the admin sees and changes. */
+    admin,
     /** The events that visitors sent, each once and as JSON. */
     submissions,
     /** What the admin sees of each sent event. Sending an event adds one. */

@@ -61,6 +61,10 @@ const sourceNames: Record<string, string> = {
   "sofia-theatre": "Театър „София“",
 };
 
+export function formatSource(name: string): string {
+  return sourceNames[name] ?? name;
+}
+
 /**
  * Tells the admin that a source was last collected at `lastSuccess`, which is
  * null if it never was, and that its events are getting old or have left the
@@ -71,7 +75,7 @@ export function aboutSource(
   source: string,
   lastSuccess: string | null,
 ): Email {
-  const name = sourceNames[source] ?? source;
+  const name = formatSource(source);
   const last =
     lastSuccess === null
       ? `Още няма успешно събиране от ${name}.`
