@@ -151,7 +151,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, checking the email settings, turning texts into an email; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, checking email addresses and the email settings, turning texts into an email; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |

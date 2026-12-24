@@ -1,4 +1,6 @@
 // The settings for emails about sent events. No key is in this file.
+// Named with its ending: Node.js runs this file without a build when deploying.
+import { isEmailAddress } from "./email-address.ts";
 
 export type EmailSettings = {
   /** The secret with which the site proves itself to the database. */
@@ -15,8 +17,6 @@ export type EmailSettings = {
 
 const RESEND = "https://api.resend.com/emails";
 
-const ADDRESS = /^[^\s\p{Cc}\p{Cf}@<>()"',;:]+@[^\s\p{Cc}\p{Cf}@<>()"',;:]+$/u;
-
 /** Which values each setting accepts. Only the last one may be missing. */
 const CHECKS = {
   SITE_KEY: (value) => /^\S{32,}$/.test(value),
@@ -26,8 +26,8 @@ const CHECKS = {
   },
   // It goes into a header.
   RESEND_API_KEY: (value) => /^[\x21-\x7e]+$/.test(value),
-  EMAIL_FROM: (value) => ADDRESS.test(value),
-  ADMIN_EMAIL: (value) => ADDRESS.test(value),
+  EMAIL_FROM: isEmailAddress,
+  ADMIN_EMAIL: isEmailAddress,
   EMAIL_API_URL: (value) => value === "" || safeUrl(value) !== null,
 } satisfies Record<string, (value: string) => boolean>;
 

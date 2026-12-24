@@ -287,6 +287,21 @@ describe("the empty form", () => {
 });
 
 describe("mistakes", () => {
+  test.each(["preview", "send"])(
+    "an email that nothing can be sent to is refused: %s",
+    async (intent) => {
+      const changes = { ...EVERYTHING, contactEmail: "a,b@example.test" };
+      const { status, page } = await post(intent, changes);
+
+      expect(status).toBe(422);
+      expect(listed(page)).toEqual([
+        [fieldMistakes.contactEmail.invalid, "contactEmail"],
+      ]);
+      expect(carried(page)).toEqual(changes);
+      expect(app.database.calls).toEqual([]);
+    },
+  );
+
   test("two mistakes are explained, and everything else is kept", async () => {
     const changes = { ...EVERYTHING, title: "", contactEmail: "sender@" };
     const { status, page } = await post("preview", changes);

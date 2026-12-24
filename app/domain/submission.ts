@@ -1,6 +1,7 @@
 // What a visitor types to send an event for approval, and its rules. The
 // database checks everything again in `submit_event()`: whatever is accepted
 // here has to be accepted there too, so a rule changes in both places.
+import { isEmailAddress } from "./email-address";
 import type { EventCategory } from "./event-card";
 import { sofiaDay } from "./event-details";
 import { AGES, AREA_NAMES, AREAS, CATEGORIES } from "./event-filters";
@@ -155,7 +156,6 @@ export type SubmissionMistakes = {
 // Space, control characters and invisible ones. That is more than the database
 // sees as space, which depends on its version and language.
 export const VISIBLE = /[^\s\p{Cc}\p{Cf}]/u;
-const EMAIL = /^[^\s\p{Cc}\p{Cf}@]+@[^\s\p{Cc}\p{Cf}@]+\.[^\s\p{Cc}\p{Cf}@]+$/u;
 const WEB_ADDRESS = /^https?:\/\/[^\s\p{Cc}\p{Cf}]+$/u;
 /** Half of a character, such as half an emoji. */
 const LONE_SURROGATE = /\p{Cs}/u;
@@ -183,7 +183,7 @@ export function parseSubmission(
       : blankMistake(texts[field]);
     if (mistake) fields[field] = mistake;
   }
-  if (!fields.contactEmail && !EMAIL.test(texts.contactEmail)) {
+  if (!fields.contactEmail && !isEmailAddress(texts.contactEmail)) {
     fields.contactEmail = "invalid";
   }
 

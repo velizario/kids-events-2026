@@ -290,6 +290,8 @@ describe("texts", () => {
     "sender\u0085@example.test",
     "sender@exam\u200Bple.test",
     "sender@example.test\u001C",
+    "a,b@example.test",
+    "sender@example..test",
   ])("the email %j is refused", (contactEmail) => {
     expect(refused({ contactEmail })).toEqual({ contactEmail: "invalid" });
   });
