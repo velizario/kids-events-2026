@@ -1,6 +1,7 @@
 // Puts the site and its database changes online, for the pipeline only:
 // `node scripts/deploy.ts`, after `npm run build`. Stops at the first failure.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,9 +9,11 @@ import { basename, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { EMAIL_SETTING_NAMES } from "../app/domain/email-settings.ts";
 import { checkSiteUntilFine } from "./check-site.ts";
 import {
   type Environment,
+  NO_EMAIL_SECRETS,
   publishedConfiguration,
   readSettings,
   type Settings,
@@ -26,6 +29,9 @@ const WRANGLER = join(REPOSITORY, "node_modules/wrangler/bin/wrangler.js");
 
 // Everything these tools read from the environment, our settings included.
 const TOOL_SETTING = /^(PREVIEW|CLOUDFLARE|CF|WRANGLER|SUPABASE)_/i;
+const isSetting = (name: string) =>
+  TOOL_SETTING.test(name) ||
+  EMAIL_SETTING_NAMES.some((setting) => setting === name.toUpperCase());
 
 /** Runs a command without a shell and collects what it prints. */
 export function runCommand({
@@ -96,8 +102,14 @@ export async function deploy({
     return 1;
   }
 
+  say(
+    settings.email
+      ? "The site will send emails about sent events."
+      : "The site will send no emails: none of the email settings is set.",
+  );
+
   const commonEnv = Object.fromEntries(
-    Object.entries(env).filter(([name]) => !TOOL_SETTING.test(name)),
+    Object.entries(env).filter(([name]) => !isSetting(name)),
   );
   // Neither tool sends usage reports.
   commonEnv.DO_NOT_TRACK = "1";
@@ -134,6 +146,12 @@ export async function deploy({
       start: () => supabase("db", "push", "--yes", remote),
       afterFailure:
         "The site online hasn't changed. The database may already have some of the changes.",
+    },
+    {
+      name: "updating the site's key",
+      start: () => supabase("db", "query", "--yes", remote, keyChange(settings)),
+      afterFailure:
+        "The site online hasn't changed. The database has its changes, and may already refuse the key of the site online.",
     },
     {
       name: "publishing the site",
@@ -205,6 +223,9 @@ async function publish(
         JSON.stringify({
           SUPABASE_URL: `https://${settings.SUPABASE_PROJECT_REF}.supabase.co`,
           SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
+          // Wrangler keeps a secret that isn't in the file. Only an empty value
+          // stops an old one from being used.
+          ...(settings.email ?? NO_EMAIL_SECRETS),
         }),
         { mode: 0o600 },
       );
@@ -245,10 +266,27 @@ async function withFolder<T>(
   }
 }
 
-function withoutSecrets(text: string, settings: Settings): string {
+/** The SHA-256 of the site's key: all that the database gets of it. */
+const hashOf = (siteKey: string) =>
+  createHash("sha256").update(siteKey).digest("hex");
+
+/** SQL after which only this deployment's key works, or none. */
+function keyChange({ email }: Settings): string {
+  return email
+    ? `select public.set_site_key('${hashOf(email.SITE_KEY)}')`
+    : "delete from public.site_keys";
+}
+
+function withoutSecrets(
+  text: string,
+  { email, ...settings }: Settings,
+): string {
   const account = settings.host.slice(settings.name.length + 1);
+  const forEmails = email
+    ? [...Object.values(email), hashOf(email.SITE_KEY)]
+    : [];
   return (
-    [...Object.values(settings), account]
+    [...Object.values(settings), account, ...forEmails]
       // The longest first: a shorter one may be a part of it.
       .sort((a, b) => b.length - a.length)
       .reduce((hidden, secret) => hidden.replaceAll(secret, "***"), text)

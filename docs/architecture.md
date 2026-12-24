@@ -254,18 +254,19 @@ All workflows have read-only access to the repository. The checks need no secret
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
 - Environments: local, and one trial site online, at a `workers.dev` address with a random part. Anyone who has the address can open it. The first merge with `deploy.yml` creates it
-- Config and secrets: `.env` locally. Online, the site has two Cloudflare secrets, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, which each deployment sets. The email settings of flow 11 are optional, and the deployment doesn't set them yet (planned). The deployment's own six settings and the collection job's `SUPABASE_COLLECTOR_KEY` are secrets of the GitHub repository
+- Config and secrets: `.env` locally. Online, the site has Cloudflare secrets, which each deployment sets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the email settings of flow 11, which are empty on a site without emails. The deployment's own six settings, its four optional ones for emails (`SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) and the collection job's `SUPABASE_COLLECTOR_KEY` are secrets of the GitHub repository
 - Setup and everyday tasks: `docs/deployment.md`
 
 `.github/workflows/deploy.yml` starts when `main` changes, or by hand for `main`. There is one run at a time, and a run in progress finishes. After the checks, the job `deploy` builds the site and runs `scripts/deploy.ts`, the only step that gets the secrets. It stops at the first failure:
 
-1. Check the settings. An address that isn't HTTPS on `workers.dev`, or has no random part of at least 16 characters, is refused.
+1. Check the settings. An address that isn't HTTPS on `workers.dev`, or has no random part of at least 16 characters, is refused. So are email settings that are incomplete or wrong, and the public `SITE_KEY` of `.env.example`; having none of them is fine.
 2. Apply the missing migrations with `supabase db push`.
-3. Publish the site with `wrangler deploy`.
-4. Wait ten seconds, because Cloudflare may still serve the previous version, then check the site online with `checkSiteUntilFine()`, again and again for about a minute until nothing is wrong.
+3. Store the SHA-256 of `SITE_KEY` with `supabase db query`, so that only this key works, or delete the stored one if there are no email settings.
+4. Publish the site with `wrangler deploy`. Wrangler keeps secrets that it isn't given, so email settings that aren't there are published as empty, which the site takes as not set. `SITE_URL` is the address in `PREVIEW_URL`.
+5. Wait ten seconds, because Cloudflare may still serve the previous version, then check the site online with `checkSiteUntilFine()`, again and again for about a minute until nothing is wrong.
 
 - **The database changes before the site**, so the previous version runs on the new database for a moment, or for longer if a later step fails. Each migration has to keep that version working.
-- **A failure before step 3 leaves the previous version online.** When step 4 fails, the new version is already online.
+- **A failure before step 4 leaves the previous version online.** If the key was replaced, that version can't send emails or take decisions until a deployment succeeds. When step 5 fails, the new version is already online.
 - **The address is only in the secret `PREVIEW_URL`.** The Worker's name is its first part. `wrangler.jsonc` turns public addresses off, so running Wrangler by hand gives none; the script turns on the secret one in a copy of the built configuration. Versions get no address of their own.
 - **Cloudflare's logs keep addresses without what comes after `?`** (`redact_query_string` in `wrangler.jsonc`), because the address of a filtered list holds a child's age.
 - **The deployment's log shows no secrets.** The script replaces them, and the parts of the address, in what the tools print.

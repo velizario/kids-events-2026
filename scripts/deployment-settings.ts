@@ -1,5 +1,6 @@
 // The settings of a deployment. They are secrets, the address too, so no
 // message repeats a value.
+import { parseEmailSettings } from "../app/domain/email-settings.ts";
 
 const NAMES = [
   "PREVIEW_URL",
@@ -10,6 +11,27 @@ const NAMES = [
   "SUPABASE_PUBLISHABLE_KEY",
 ] as const;
 
+/** Set all of them or none. */
+const EMAIL_NAMES = [
+  "SITE_KEY",
+  "RESEND_API_KEY",
+  "EMAIL_FROM",
+  "ADMIN_EMAIL",
+] as const;
+type EmailName = (typeof EMAIL_NAMES)[number];
+
+/** What the site needs for emails. Its own address is the one it's put at. */
+export type EmailSecrets = Record<EmailName | "SITE_URL", string>;
+
+/** As not set for the site. */
+export const NO_EMAIL_SECRETS: EmailSecrets = {
+  SITE_KEY: "",
+  RESEND_API_KEY: "",
+  EMAIL_FROM: "",
+  ADMIN_EMAIL: "",
+  SITE_URL: "",
+};
+
 export type Environment = Record<string, string | undefined>;
 
 export type Settings = Record<(typeof NAMES)[number], string> & {
@@ -17,6 +39,8 @@ export type Settings = Record<(typeof NAMES)[number], string> & {
   host: string;
   /** The Worker's name. */
   name: string;
+  /** Not there for a site without emails. */
+  email?: EmailSecrets;
 };
 
 // Compared as written, not as a parsed URL: that would silently drop a line
@@ -35,6 +59,45 @@ export function problemWithProjectRef(value: string): string | null {
 function endsRandomly(name: string): boolean {
   const end = /[0-9a-f]{16}$/.exec(name)?.[0] ?? "";
   return new Set(end).size >= 6;
+}
+
+const EMAIL_RULES: Record<EmailName, string> = {
+  SITE_KEY:
+    "at least 32 random characters without spaces or line breaks, and not the key for local development, which is public",
+  RESEND_API_KEY:
+    "a key that starts with re_, without spaces or line breaks",
+  EMAIL_FROM: "one email address and nothing more",
+  ADMIN_EMAIL: "one email address and nothing more",
+};
+
+/** The settings for emails, if there are any, and what is wrong with them. */
+function readEmailSettings(
+  env: Environment,
+  host: string,
+): { email?: EmailSecrets; problems: string[] } {
+  const valueOf = (name: EmailName) => (env[name]?.trim() ? env[name] : "");
+  if (EMAIL_NAMES.every((name) => valueOf(name) === "")) {
+    return { problems: [] };
+  }
+
+  const email: EmailSecrets = {
+    SITE_KEY: valueOf("SITE_KEY"),
+    RESEND_API_KEY: valueOf("RESEND_API_KEY"),
+    EMAIL_FROM: valueOf("EMAIL_FROM"),
+    ADMIN_EMAIL: valueOf("ADMIN_EMAIL"),
+    SITE_URL: `https://${host}`,
+  };
+  const { wrong } = parseEmailSettings(email);
+  const isWrong = (name: EmailName) =>
+    wrong.includes(name) ||
+    (name === "SITE_KEY" && /local-only/i.test(email[name])) ||
+    (name === "RESEND_API_KEY" && !/^re_./.test(email[name]));
+  const problems = EMAIL_NAMES.filter(isWrong).map((name) =>
+    email[name] === ""
+      ? `${name} isn't set, but other email settings are. Set all four, or none for a site without emails`
+      : `${name} must be ${EMAIL_RULES[name]}`,
+  );
+  return { email, problems };
 }
 
 /** The settings, or everything that is wrong with them. */
@@ -74,9 +137,12 @@ export function readSettings(
     return [];
   });
 
+  const { email, problems: emailProblems } = readEmailSettings(env, host);
+  problems.push(...emailProblems);
+
   return problems.length > 0
     ? { problems }
-    : { settings: { ...values, host, name } };
+    : { settings: { ...values, host, name, email } };
 }
 
 /** The built configuration, changed so that it publishes at the address. */
