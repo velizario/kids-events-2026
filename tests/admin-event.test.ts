@@ -52,6 +52,7 @@ function add(changes: Partial<AdminEventRow> = {}): AdminEventRow {
     checked_at: null,
     state: "published",
     is_published: true,
+    can_show: false,
     source: null,
     contact_email: SENDER,
     is_sender_blocked: false,
@@ -103,12 +104,13 @@ describe("the page", () => {
 
   test("what each state offers", async () => {
     for (const [changes, offered] of [
-      [{ state: "hidden", is_published: false }, [adminTexts.show, adminTexts.block]],
+      [{ state: "hidden", is_published: false, can_show: true }, [adminTexts.show, adminTexts.block]],
       [{ state: "waiting", is_published: false }, [adminTexts.block]],
       [{ state: "refused", is_published: false }, [adminTexts.block]],
       // Its page is still there.
       [{ state: "over", is_published: true }, [adminTexts.hide, adminTexts.block]],
       [{ state: "over", is_published: false }, [adminTexts.block]],
+      [{ state: "over", is_published: false, can_show: true }, [adminTexts.show, adminTexts.block]],
       [{ state: "sourceOff", source: "x", contact_email: null }, [adminTexts.hide]],
       [{ is_sender_blocked: true }, [adminTexts.hide]],
     ] as [Partial<AdminEventRow>, string[]][]) {
@@ -156,6 +158,14 @@ describe("hiding and showing again", () => {
         isPublic ? adminTexts.hide : adminTexts.show,
       ]);
     }
+  });
+
+  test("Source is off: the page says when the event will be public", async () => {
+    collected({ source: "sofia-opera", state: "hidden", is_published: false });
+    const { status, page } = await browser.send(PAGE, { intent: "show" });
+    expect(status).toBe(200);
+    expect(notice(page)).toBe(adminNotices.shownSourceOff);
+    expect(buttons(page)).toEqual([adminTexts.hide]);
   });
 
   test("Waiting or refused: stays unpublished, and the page says why", async () => {

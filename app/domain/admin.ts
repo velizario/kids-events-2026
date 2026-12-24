@@ -38,6 +38,8 @@ export type AdminEvent = {
   event: EventDetails;
   state: AdminEventState;
   isPublished: boolean;
+  /** Hidden, also if it is over. */
+  canShow: boolean;
   /** Null for a sent event. */
   source: string | null;
   /** Null for a collected event, and once the address was deleted. */
@@ -53,6 +55,7 @@ export type AdminNotice =
   | "unblocked"
   | "hidden"
   | "shown"
+  | "shownSourceOff"
   | "stillWaiting"
   | "stillRefused"
   | "blocked"

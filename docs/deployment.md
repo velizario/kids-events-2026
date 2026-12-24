@@ -416,11 +416,11 @@ With accounts on, you have a page from which you can hide any event, block a sen
 | What you want | How |
 |---|---|
 | Hide an event, also a collected one | Find it by a part of its title or its address, open it, select **Скрийте събитието**. It stays hidden when its source is collected again. **Покажете събитието отново** brings it back. |
-| Stop somebody who sends junk | Open one of their events and select **Спрете подателя**. What waits from this address is refused, and everything they send later. They get the reason by email and can reply to you. |
-| Let them send again | **Приемайте отново** on the first page. A block ends by itself after 12 months. |
+| Stop somebody who sends junk | Open one of their events and select **Спрете подателя**. What waits from this address is refused, and everything they send later. They get the reason by email, at most once a day, and can reply to you. |
+| Let them send again | **Приемайте отново** on the first page. What was refused stays so, but they can send it again. A block ends by itself after 12 months. |
 | Switch a source off or on | The buttons under **Източници**. A source without a recorded permission has none. |
 
-Each step can be undone, except refusing events that waited. The page can't change an event's details or publish one that was refused: [the texts for Supabase](#work-in-supabase) stay for that.
+Each step can be undone, except refusing events that waited. A sent event that is still hidden 30 days after its last date is deleted. The page can't change an event's details or publish one that was refused: [the texts for Supabase](#work-in-supabase) stay for that.
 
 **Your mailbox opens this page.** Whoever can read your emails can sign in as you. Protect it with two-step verification. If you lose a device where you are signed in, change nothing on the site: in Supabase, open **Authentication**, then **Users**, and delete the user with your address. That ends all your sessions, and you can sign in again at once.
 

@@ -35,6 +35,7 @@ function prepare(app: App) {
     checked_at: null,
     state: "published",
     is_published: true,
+    can_show: false,
     source: null,
     contact_email: "ana@example.test",
     is_sender_blocked: false,

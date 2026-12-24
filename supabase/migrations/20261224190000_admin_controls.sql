@@ -238,6 +238,9 @@ begin
     select to_jsonb(d) || jsonb_build_object(
       'state', public.event_state(e.id),
       'is_published', e.is_published,
+      -- Hidden, also if it is over: what never was approved can't be shown.
+      'can_show', not e.is_published
+        and (s.event_id is null or s.decision is not distinct from 'approved'),
       'source', e.source,
       -- Null for a collected event, and once the sender's address was deleted.
       'contact_email', s.contact_email,
@@ -277,6 +280,7 @@ end
 $$;
 
 -- Hides an event or shows it again. Returns `done`, also if it was so already;
+-- `source_off` for one that is shown, but not public before its source is on;
 -- `waiting` or `refused` for an event to show that was never approved; or
 -- `not_found`.
 create function public.admin_show_event(wanted_id uuid, is_shown boolean)
@@ -288,10 +292,12 @@ as $$
 declare
   earlier_decision text;
   was_sent boolean;
+  shown_source text;
 begin
   perform public.check_admin();
   -- Before the submission, as in `decide_submission_as_admin()`.
-  perform from public.events as e where e.id = wanted_id for update;
+  select e.source into shown_source
+    from public.events as e where e.id = wanted_id for update;
   if not found then
     return 'not_found';
   end if;
@@ -303,16 +309,19 @@ begin
   select s.decision into earlier_decision
     from public.event_submissions as s where s.event_id = wanted_id;
   was_sent := found;
-  if exists (
+  if not exists (
     select from public.events as e where e.id = wanted_id and e.is_published
   ) then
-    return 'done';
+    if was_sent and earlier_decision is distinct from 'approved' then
+      return coalesce(earlier_decision, 'waiting');
+    end if;
+    update public.events as e set is_published = true where e.id = wanted_id;
   end if;
-  if was_sent and earlier_decision is distinct from 'approved' then
-    return coalesce(earlier_decision, 'waiting');
-  end if;
-  update public.events as e set is_published = true where e.id = wanted_id;
-  return 'done';
+  return case
+    when shown_source is null or public.source_is_shown(shown_source)
+      then 'done'
+    else 'source_off'
+  end;
 end
 $$;
 
@@ -375,7 +384,7 @@ begin
 end
 $$;
 
--- Ends a block. What was refused or hidden stays so.
+-- Ends a block. What was refused or hidden stays so, but can be sent again.
 create function public.admin_unblock_sender(blocked_email text)
 returns text
 language plpgsql
@@ -442,6 +451,56 @@ create trigger refuse_blocked_sender
   before insert on public.event_submissions
   for each row execute function public.refuse_blocked_sender();
 
+-- A blocked address gets at most one email a day about what was refused at once:
+-- anyone can type it into the form, and it may belong to somebody else.
+create function public.tell_blocked_sender_once_a_day()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (
+    select from public.event_submissions as s
+    join public.event_submissions as earlier
+      on lower(earlier.contact_email) = lower(s.contact_email)
+      and earlier.decided_at = earlier.submitted_at
+    join public.event_emails as m
+      on m.event_id = earlier.event_id and m.kind = 'refused'
+      and m.created_at > now() - interval '24 hours'
+    -- Only the trigger above decides at the very moment of sending.
+    where s.event_id = new.event_id and s.decided_at = s.submitted_at
+  ) then
+    return null;
+  end if;
+  return new;
+end
+$$;
+
+create trigger tell_blocked_sender_once_a_day
+  before insert on public.event_emails
+  for each row when (new.kind = 'refused')
+  execute function public.tell_blocked_sender_once_a_day();
+
+-- Without this, `submit_event()` would take an event that the block refused for
+-- a repeat, so that an honest sender could never send it again.
+create function public.allow_refused_by_block_again()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.event_submissions as s
+    set fingerprint = sha256(s.fingerprint || uuid_send(s.event_id))
+    where lower(s.contact_email) = old.email
+      and s.decision = 'refused' and s.refusal_reason = old.reason;
+  return null;
+end
+$$;
+
+create trigger allow_refused_by_block_again
+  after delete on public.blocked_senders
+  for each row execute function public.allow_refused_by_block_again();
+
 create function public.delete_old_blocks()
 returns void
 language sql
@@ -466,6 +525,8 @@ revoke all on function
   public.admin_unblock_sender(text),
   public.admin_switch_source(text, boolean),
   public.refuse_blocked_sender(),
+  public.tell_blocked_sender_once_a_day(),
+  public.allow_refused_by_block_again(),
   public.delete_old_blocks()
   from public, anon, authenticated, service_role;
 grant execute on function

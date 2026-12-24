@@ -395,6 +395,30 @@ describe("hiding and showing again", () => {
     expect(await show(id, true)).toBe("done");
   });
 
+  test("a past event can be shown again too", async () => {
+    const id = await add({
+      published: true,
+      decision: "approved",
+      starts: "now() - interval '1 day'",
+    });
+    const canShow = async () =>
+      ((await call("admin_event", { wanted_id: id })) as { can_show: boolean })
+        .can_show;
+    expect(await canShow()).toBe(false);
+    expect(await show(id, false)).toBe("done");
+    expect(await canShow()).toBe(true);
+    expect(await show(id, true)).toBe("done");
+    expect((await stateOf(id)).is_published).toBe(true);
+  });
+
+  test("Source is off: it is shown once the source is on", async () => {
+    const id = await add({ source: LOCKED });
+    expect(await show(id, true)).toBe("source_off");
+    expect((await stateOf(id)).is_published).toBe(true);
+    // Sent twice.
+    expect(await show(id, true)).toBe("source_off");
+  });
+
   test("Waiting or refused: it isn't published", async () => {
     const waiting = await add();
     const refused = await add({ decision: "refused" });
@@ -402,6 +426,11 @@ describe("hiding and showing again", () => {
     expect(await show(refused, true)).toBe("refused");
     expect((await stateOf(waiting)).is_published).toBe(false);
     expect((await stateOf(refused)).is_published).toBe(false);
+    for (const wanted_id of [waiting, refused]) {
+      expect(await call("admin_event", { wanted_id })).toMatchObject({
+        can_show: false,
+      });
+    }
     expect(await show(randomUUID(), false)).toBe("not_found");
   });
 
@@ -496,6 +525,75 @@ describe("blocking", () => {
     ids.push(String(next));
     expect((await stateOf(String(next))).decision).toBeNull();
     expect((await stateOf(one)).decision).toBe("refused");
+
+    // What the block refused can be sent again as it was.
+    const same = await visitor.rpc("submit_event", {
+      submission: submission(from.toUpperCase(), title),
+    });
+    expect(same.data).toBe("stored");
+    const both = await selectSql(
+      `select e.id, s.decision from public.events as e
+        join public.event_submissions as s on s.event_id = e.id
+        where e.title = '${title}' order by s.decision nulls last`,
+    );
+    ids.push(...both.map((row) => String(row.id)));
+    expect(both.map(({ decision }) => decision)).toEqual(["refused", null]);
+  });
+
+  test("Several from a blocked address: one email a day", async () => {
+    const from = address("many");
+    await block(await add({ from }));
+    const send = async (title: string) => {
+      const sent = await visitor.rpc("submit_event", {
+        submission: submission(from, title),
+      });
+      expect(sent.data).toBe("stored");
+      const [{ id }] = await selectSql(
+        `select id from public.events where title = '${title}'`,
+      );
+      ids.push(String(id));
+      return String(id);
+    };
+    const first = await send(`Първо ${run}`);
+    expect((await stateOf(first)).emails).toEqual(["refused"]);
+    const second = await stateOf(await send(`Второ ${run}`));
+    expect(second).toMatchObject({ decision: "refused", emails: [] });
+
+    await runSql(
+      `update public.event_emails set created_at = now() - interval '25 hours'
+        where event_id = '${first}'`,
+    );
+    const next = await stateOf(await send(`Трето ${run}`));
+    expect(next.emails).toEqual(["refused"]);
+  });
+
+  test("Event sent just before the block: it is refused too", async () => {
+    const from = address("race");
+    const known = await add({ from });
+    const title = `Едновременно ${run}`;
+    // Stored, but for two seconds nobody else can see it.
+    const sending = runSql(
+      `perform public.submit_event('${JSON.stringify(submission(from, title))}'::jsonb)`,
+      "perform pg_sleep(2)",
+    );
+    await expect
+      .poll(
+        async () =>
+          (
+            await selectSql(
+              "select count(*)::int as held from pg_locks where locktype = 'advisory' and granted",
+            )
+          )[0].held,
+        { timeout: 10_000, interval: 50 },
+      )
+      .toBeGreaterThan(0);
+    expect(await block(known)).toBe("done");
+    await sending;
+    const [{ id }] = await selectSql(
+      `select id from public.events where title = '${title}'`,
+    );
+    ids.push(String(id));
+    expect((await stateOf(String(id))).decision).toBe("refused");
   });
 
   test("Hiding too: only the events of this sender", async () => {

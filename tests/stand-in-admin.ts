@@ -4,6 +4,7 @@ import type { EventRow, ReviewRow } from "./stand-in-database";
 export type AdminEventRow = EventRow & {
   state: string;
   is_published: boolean;
+  can_show: boolean;
   source: string | null;
   contact_email: string | null;
   is_sender_blocked: boolean;
@@ -23,6 +24,8 @@ export function standInAdmin(reviews: ReviewRow[]) {
     /** The events that the admin finds, whatever their state. */
     events: [] as AdminEventRow[],
     sources: [] as SourceRow[],
+    /** The source whose events aren't public. */
+    offSource: "sofia-opera",
     blocked: [] as { email: string; blocked_at: string }[],
     reset() {
       admin.events.length = 0;
@@ -66,6 +69,11 @@ export function standInAdmin(reviews: ReviewRow[]) {
         return event.state;
       }
       event.is_published = is_shown === true;
+      event.can_show = !is_shown;
+      if (is_shown && event.source === admin.offSource) {
+        event.state = "sourceOff";
+        return "source_off";
+      }
       event.state = is_shown ? "published" : "hidden";
       return "done";
     },
@@ -83,6 +91,7 @@ export function standInAdmin(reviews: ReviewRow[]) {
         if (event.state === "waiting") event.state = "refused";
         if (hide_events && event.is_published) {
           event.is_published = false;
+          event.can_show = true;
           event.state = "hidden";
         }
       }

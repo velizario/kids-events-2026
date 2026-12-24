@@ -21,4 +21,4 @@ Scenario names refer to `specs/admin-controls/spec.md` (AC), `event-submission` 
 
 ## Workflow follow-up
 
-- Run `/aidd:review-pr`, fix its findings and archive the change on this branch. Pushing and the pull request wait for the owner.
+- Done: `/aidd:review-pr` by a fresh agent, its findings fixed. Pushing and the pull request wait for the owner.

@@ -162,6 +162,7 @@ export async function findEvents(
 type AdminEventRow = DetailsRow & {
   state: AdminEvent["state"];
   is_published: boolean;
+  can_show: boolean;
   source: string | null;
   contact_email: string | null;
   is_sender_blocked: boolean;
@@ -181,6 +182,7 @@ export async function loadAdminEvent(
     event: toDetails(row),
     state: row.state,
     isPublished: row.is_published,
+    canShow: row.can_show,
     source: row.source,
     contactEmail: row.contact_email,
     isSenderBlocked: row.is_sender_blocked,

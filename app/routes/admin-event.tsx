@@ -65,7 +65,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     if (answer.data === "not_found") throw notFound();
     const refusal = SHOW_NOTICES.get(answer.data);
     if (refusal) return say(refusal, 422);
-    return say(isShown ? "shown" : "hidden");
+    if (!isShown) return say("hidden");
+    return say(answer.data === "source_off" ? "shownSourceOff" : "shown");
   }
   if (intent === "block") {
     const hideEvents = fields?.get("hide-events") === "yes";

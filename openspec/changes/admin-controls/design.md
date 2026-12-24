@@ -11,18 +11,18 @@ The admin decides on sent events through a secret link in an email (`event-appro
 ## Decisions
 
 ### 1. The admin is the one address in `ADMIN_EMAIL`, and the database knows it
-A deployment stores its SHA-256 with `set_site_admin()` beside the site's key, only when accounts are on, and removes it otherwise. The address itself stays out of the database and out of the deployment's commands. `admin_email()` asks `organiser_email()` first (a session that began with a code, see ADR 0004) and then compares. It raises `KE003` for a signed-in person who isn't the admin, so that the site can answer 404 to them and lead others to signing in.
+A deployment stores its SHA-256 with `set_site_admin()` beside the site's key, only when accounts are on, and removes it otherwise. The address itself stays out of the database and out of the deployment's commands. `check_admin()` asks `organiser_email()` first (a session that began with a code, see ADR 0004) and then compares. It raises `KE003` for a signed-in person who isn't the admin, so that the site can answer 404 to them and lead others to signing in.
 
 Considered: a secret link for the admin, as for decisions. It would be one link that opens everything, in an email, for ever. A check in the Worker: it doesn't check the token's signature.
 
 ### 2. One function for each step, for the role `authenticated`
-`is_admin`, `admin_overview`, `admin_find_events`, `admin_event`, `admin_show_event`, `admin_block_sender`, `admin_unblock_sender`, `admin_switch_source`. Each calls `admin_email()` first. No table gets a right.
+`is_admin`, `admin_overview`, `admin_find_events`, `admin_event`, `admin_show_event`, `admin_block_sender`, `admin_unblock_sender`, `admin_switch_source`. Each calls `check_admin()` first. No table gets a right.
 
 ### 3. Hiding is `is_published = false`, as in the guide today
 Collecting never touches `is_published`, so a hidden event stays hidden. Showing again needs a collected event, or a sent one that was approved. If an event was published by hand in Supabase, hiding it stores the approval, without an email: otherwise it would wait for a decision again.
 
 ### 4. Blocking goes by address, without capitals
-`blocked_senders` holds the address, the day and the reason. A trigger on `event_submissions` refuses what comes from there, before it is stored; the existing trigger then plans the email with the result, and none for the admin. `submit_event()` stays as it is. Blocking takes the same lock as sending, so an event can't slip between.
+`blocked_senders` holds the address, the day and the reason. A trigger on `event_submissions` refuses what comes from there, before it is stored; the existing trigger then plans the email with the result, and none for the admin. That email goes out at most once a day for an address, because anyone can type a stranger's address into the form. When a block ends, what it refused can be sent again: its fingerprints are changed. `submit_event()` stays as it is. Blocking takes the same lock as sending, so an event can't slip between.
 
 The admin names the event, not the address, so no address is typed or sent. The reason comes from the site's texts. Other spellings of one mailbox (dots, `+`) count as other addresses: whoever wants to get around a block can also make a new mailbox.
 
@@ -66,7 +66,6 @@ The site before this change ignores the new tables. Blocks would still work; to 
 - **The database holds only the SHA-256 of the admin's address.** An existing test forbids anything but hashes among the deployment's commands, and it stores less. If wrong: one function.
 - **A block's reason is one fixed text of the site,** not typed by the admin, so that a hasty click sends nothing regrettable. If wrong: a text field.
 - **A waiting event that is refused by a block can't be brought back on the page,** because the first decision stands. The guide's text for Supabase publishes it.
-- **An event that is over and hidden can't be shown again on the page:** nobody would see it in the list.
 - **Blocking and hiding write no history.** If wrong: a table.
 - **Three existing tests about the deployment's SQL have new expected texts,** because the same command now also stores the admin.
 - **The tests in the browser were written after the pages,** which the tests of the server had covered first.

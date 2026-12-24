@@ -66,6 +66,10 @@ The admin SHALL be able to hide each public event, collected or sent, and to sho
 - **WHEN** the admin hides a sent event
 - **THEN** it is no longer public, its sender sees that in their events, and no email goes out
 
+#### Scenario: Source is off
+- **WHEN** the admin shows a hidden event whose source is off
+- **THEN** the page says that it will be public once the source is on
+
 #### Scenario: Showing again
 - **WHEN** the admin shows a hidden event again
 - **THEN** its page works at the same address
@@ -98,11 +102,11 @@ The admin SHALL be able to block the sender of an event for as long as the addre
 - **THEN** nothing changes, and the page says why
 
 ### Requirement: Admin ends a block
-The admin SHALL be able to end a block. It SHALL end by itself after 12 months, and the address SHALL then be deleted. What was refused or hidden SHALL stay so.
+The admin SHALL be able to end a block. It SHALL end by itself after 12 months, and the address SHALL then be deleted. What was refused or hidden SHALL stay so, but the sender SHALL be able to send a refused event again.
 
 #### Scenario: Ending a block
 - **WHEN** the admin ends a block and the sender sends an event
-- **THEN** it waits for a decision as any other
+- **THEN** it waits for a decision as any other, also if the block had refused the same event
 
 #### Scenario: Old block
 - **WHEN** a block is 12 months old

@@ -106,7 +106,7 @@ function About({ found }: { found: AdminEvent }) {
 }
 
 function Steps({ found, waiting }: { found: AdminEvent; waiting: boolean }) {
-  const { state, isPublished, contactEmail, isSenderBlocked } = found;
+  const { isPublished, canShow, contactEmail, isSenderBlocked } = found;
   return (
     <>
       {isPublished && (
@@ -119,7 +119,7 @@ function Steps({ found, waiting }: { found: AdminEvent; waiting: boolean }) {
           waiting={waiting}
         />
       )}
-      {state === "hidden" && (
+      {canShow && (
         <Step
           id="show"
           heading={adminTexts.showHeading}

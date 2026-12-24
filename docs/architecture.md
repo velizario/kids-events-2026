@@ -261,7 +261,7 @@ A source that is on is quiet when its last successful collection, or being switc
 The functions whose names start with `admin_` are for the admin, also with the role `authenticated`. Each calls `check_admin()` first: `42501` as above, and `KE003` for an organiser who isn't the admin. `site_admins` holds the SHA-256 of the one address; `set_site_admin()` stores it, for the deployment only.
 
 - `admin_show_event()` hides an event or shows it again through `is_published`, which collecting never touches. It publishes nothing that waits or was refused.
-- `admin_block_sender()` puts the sender of an event into `blocked_senders` and refuses what waits from there. The trigger `refuse_blocked_sender` refuses what comes later, before it is stored; the sender gets the usual email, the admin none. `delete_old_blocks()` ends a block after 12 months, every day at 02:50 UTC.
+- `admin_block_sender()` puts the sender of an event into `blocked_senders` and refuses what waits from there. The trigger `refuse_blocked_sender` refuses what comes later, before it is stored; the sender gets the usual email, at most one a day, the admin none. When a block ends, the refused events can be sent again. `delete_old_blocks()` ends a block after 12 months, every day at 02:50 UTC.
 - `admin_switch_source()` switches a source on only if `has_permission` is set in `collection_sources`. It follows `permittedOn` in `collector/sources.ts`.
 
 `upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
