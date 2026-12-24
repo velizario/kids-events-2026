@@ -5,6 +5,7 @@ import type {
   DateRow,
   FieldMistakes,
 } from "../domain/submission";
+import type { ReasonMistake, ReviewNotice, Verdict } from "../domain/review";
 import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
@@ -266,6 +267,54 @@ export const dateMistakes: Record<DateMistake, string> = {
   endNotAfterStart: "Изберете край след началото, в същия ден.",
   tooLong: "Изберете край най-много 24 часа след началото.",
 };
+
+/** The page on which the admin decides on a sent event. */
+export const reviewTexts = {
+  title: "Преглед на изпратено събитие",
+  decidedTitle: "Вече е решено",
+  heading: "Решете дали да публикувате събитието",
+  overHeading: "Събитието вече е минало",
+  details:
+    "Изпратено е през сайта и още не е публично. Ето как ще изглежда страницата му. Решавате под него.",
+  senderEmail: "Имейл на човека, който го изпрати",
+  firstStands: "Първото решение остава и не може да се промени тук.",
+  toEvent: "Вижте страницата на събитието",
+  eventNotShown: "В момента не можем да покажем събитието.",
+  publishHeading: "Публикуване",
+  publishDetails:
+    "Събитието веднага ще стане публично. Човекът, който го изпрати, ще получи имейл.",
+  publish: "Публикувайте",
+  refuseHeading: "Отказ",
+  refuseDetails:
+    "Събитието няма да стане публично. Човекът, който го изпрати, ще получи имейл. Ако напишете причина, тя ще е в него.",
+  refuse: "Откажете",
+  reason: "Причина",
+  reasonHint: "До 500 знака.",
+};
+
+/** Why nothing was decided, and what to do. */
+export const reviewNotices: Record<ReviewNotice, string> = {
+  noAnswer:
+    "Не получихме отговор от сайта. Проверете връзката с интернет и опитайте отново. Ако решението вече е записано, ще го видите тук.",
+  notConfirmed:
+    "Не можем да потвърдим, че решението е записано. Опитайте отново след малко. Ако вече е записано, ще го видите тук.",
+  over: "Всички дати на събитието вече са минали. Затова не може да го публикувате, а само да го откажете.",
+};
+
+/** What to do about each mistake in the reason. */
+export const reviewMistakes: Record<ReasonMistake, string> = {
+  tooLong: "Съкратете причината до 500 знака.",
+  unreadable:
+    "В причината има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
+};
+
+export function formatDecision(decision: Verdict): string {
+  return `Вече е решено: събитието е ${decision === "approved" ? "публикувано" : "отказано"}.`;
+}
+
+export function formatRefusalReason(reason: string | null): string {
+  return reason === null ? "Не е посочена причина." : `Причина: ${reason}`;
+}
 
 // Written out by hand where possible: the server and every browser must render
 // the same text, and their locale data differs.

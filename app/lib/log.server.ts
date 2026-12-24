@@ -1,7 +1,7 @@
 type Failure = {
   event: string;
   code: string | undefined;
-  reason: string;
+  reason?: string;
 };
 
 /**
@@ -16,6 +16,16 @@ export function logFailure(request: Request, { event, code, reason }: Failure) {
     code,
     reason,
   });
+}
+
+/**
+ * The code of a database error, if it is one. Anything between the site and the
+ * database can put other things there, also what was sent.
+ */
+export function codeForLog(code: unknown): string | undefined {
+  return typeof code === "string" && /^[0-9A-Z]{5,8}$/.test(code)
+    ? code
+    : undefined;
 }
 
 /** Logs an entry as it is: whoever calls takes care that it says no secret. */

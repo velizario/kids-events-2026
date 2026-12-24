@@ -7,7 +7,7 @@ import { approvedEmail, refusedEmail, reviewEmail } from "../texts/emails-bg";
 import { CONTACT_EMAIL } from "../texts/privacy-bg";
 import { type DetailsRow, toDetails } from "./event-details.server";
 import { emailSettings, logWrongEmailSettings } from "./email-settings.server";
-import { logEntry } from "./log.server";
+import { codeForLog, logEntry } from "./log.server";
 import { reviewLink } from "./review-link.server";
 import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
 
@@ -101,8 +101,7 @@ async function ask(
       .rpc(name, input)
       .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
     if (!error) return { data };
-    const isCode = /^[0-9A-Z]{5,8}$/.test(error.code ?? "");
-    return { problem: `database_${isCode ? error.code : "failed"}` };
+    return { problem: `database_${codeForLog(error.code) ?? "failed"}` };
   } catch {
     return { problem: "database_failed" };
   }

@@ -12,6 +12,8 @@ test("the site has only the known addresses, and none starts a collection", () =
     "events/:eventId/calendar.ics",
     "health",
     "privacy",
+    // Opens only with the code from the email to the admin.
+    "review-event/:eventId",
     "submit-event",
     "submit-event/sent",
     "upcoming-events",

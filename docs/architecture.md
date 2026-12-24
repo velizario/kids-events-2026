@@ -67,7 +67,7 @@ official sources ──► collection job (GitHub, daily) ┘
 ### Flow 7: send an event for approval
 1. `GET /submit-event` is an empty form, open to anyone. The home page links to it above the filters, also when the list is empty. Beside the field for the email, the form links to the privacy notice (flow 8), which opens in a new tab so that nothing typed is lost.
 2. Each step is a POST to the same address, with the whole form in it. The pressed button's `intent` says what to do in `app/routes/submit-event.tsx`: `add-date` gives the form with one more row, up to ten, and checks nothing. `edit` gives the form back from the preview. `send` sends the event. Anything else is checked like `preview`.
-3. `readSubmissionRequest()` in `app/lib/submission-request.server.ts` turns the request into the form as typed. It counts while reading and stops above 64 kB, which is a 413 with a page of its own. Missing, repeated or unknown fields never cause an error.
+3. `readSubmissionRequest()` in `app/lib/submission-request.server.ts` turns the request into the form as typed. `readFormFields()` counts while reading and stops above 64 kB, which is a 413 with a page of its own. Missing, repeated or unknown fields never cause an error.
 4. `parseSubmission()` in `app/domain/submission.ts` checks it. With mistakes the answer is a 422: the form with everything typed, each mistake beside its field, and a list of links to the fields above it.
 5. The preview is the event's page (flow 4) without calendar links and sharing, below a box with the sender's email. Its links open in a new tab, and the one to the organiser isn't pinned to the screen. It has the whole form in hidden fields. The database isn't asked.
 6. `send` checks the form again. `sendSubmission()` in `app/lib/send-submission.server.ts` then calls the database function `submit_event()` and waits at most 3 seconds for its whole answer. `stored` and `repeated` both lead to `/submit-event/sent` with a 303. That page knows nothing about the event, so anyone can open or reload it. It promises the result by email only when the site has its email settings (flow 11).
@@ -96,12 +96,21 @@ official sources ──► collection job (GitHub, daily) ┘
 6. Each line of the log is JSON with the run's ID. A failed run is red on GitHub, which emails the owner.
 
 ### Flow 11: send emails about sent events
-1. The database keeps the emails that are due (`event_emails`, see "Data"). `sendDueEmails()` in `app/lib/send-emails.server.ts` sends them. It runs right after an event was received, in `waitUntil()`, so the visitor doesn't wait for it, and every 10 minutes from `scheduled` in `workers/app.ts` (`triggers` in `wrangler.jsonc`).
+1. The database keeps the emails that are due (`event_emails`, see "Data"). `sendDueEmails()` in `app/lib/send-emails.server.ts` sends them. It runs right after an event was received or decided on, in `waitUntil()`, so nobody waits for it, and every 10 minutes from `scheduled` in `workers/app.ts` (`triggers` in `wrangler.jsonc`).
 2. `emailSettings()` in `app/lib/email-settings.server.ts` gives all settings or none: `SITE_KEY`, `SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`, and `EMAIL_API_URL`, which is Resend's address unless set. Without them nothing is sent and the emails stay in the database. If only some are set, or one is wrong, each run names them in the log (`email_settings_wrong`); pages don't, because anyone could fill the log.
-3. A run takes at most 10 emails and sends one after another with `fetch`, for at most 10 seconds each. `app/texts/emails-bg.ts` writes them as text and as HTML, in which everything people typed stays text. The email to the admin has a link made by `app/lib/review-link.server.ts`; the page behind it is planned. The emails to a sender name the contact address of the privacy notice for replies, never the admin's.
+3. A run takes at most 10 emails and sends one after another with `fetch`, for at most 10 seconds each. `app/texts/emails-bg.ts` writes them as text and as HTML, in which everything people typed stays text. The email to the admin has a link made by `app/lib/review-link.server.ts`, which opens the page of flow 12. The emails to a sender name the contact address of the privacy notice for replies, never the admin's.
 4. The email's ID is its `Idempotency-Key`, so Resend drops a repeat within 24 hours. It refuses one whose content changed, so the texts don't depend on the current time.
 5. Each result is stored. A problem is a short code: `status_<number>`, `no_answer`, `broken_answer`, or `not_written` for an email that the site couldn't make. After a 429 the run stops; the emails it had already taken keep their planned next try.
 6. The log has `email_failed` with the run's ID, the kind of email, the try and the code. `emails_not_taken` and `email_result_not_stored` are about the database. No entry says whom an email is for.
+
+### Flow 12: decide on a sent event
+1. `/review-event/<id>?code=<code>` is the link in the email to the admin. The route `app/routes/review-event.tsx` first checks the form of the ID, that the site has its email settings, and the code. If any is wrong, the answer is the 404 of an unknown event, before any database call. No answer of this address is cached.
+2. `GET` reads the event with `submission_for_review()` within 3 seconds and changes nothing, because mail programs open links too. The page has a box with the sender's email, the event as its page will look (flow 4) but with all its dates, and two forms: one publishes, the other refuses with an optional reason.
+3. `POST` decides with `decide_submission()`. `parseReason()` in `app/domain/review.ts` checks the reason first: more than 500 characters, or one that the database can't store, is a 422. An unknown button is a 400.
+4. After a decision, also an earlier one, a 303 leads back to the link. The page then says what was decided and offers no choice. The first decision stands. A new one starts sending the email to the sender (flow 11).
+5. An event without a date left can only be refused; a request to publish it is a 409. If the decision can't be confirmed within 3 seconds, the answer is a 503 with the reason still in its field. Trying again is safe. Without scripts the same 3 seconds also cover reading the event again, and the page can come without it.
+6. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The code of the link isn't in any log, and the page's links to other sites tell them nothing.
+7. All of it works without scripts. With them, a request that gets no answer keeps the page and the reason, with a notice.
 
 ## Components
 
@@ -117,11 +126,14 @@ official sources ──► collection job (GitHub, daily) ┘
 | `app/lib/events.server.ts` | Reads one page of event cards from the database; server only |
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
-| `app/lib/submission-request.server.ts` | Reads the form for sending an event from a request, up to a size; server only |
+| `app/lib/form-fields.server.ts` | Reads the fields of a form from a request, up to a size; server only |
+| `app/lib/submission-request.server.ts` | Reads the form for sending an event from a request; server only |
 | `app/lib/send-submission.server.ts` | Sends a checked event to the database, and logs a failure without anything typed; server only |
 | `app/lib/send-emails.server.ts` | Sends the emails that are due, and stores and logs what became of them; server only |
 | `app/lib/email-settings.server.ts` | The settings for emails, all or none; server only |
 | `app/lib/review-link.server.ts` | Makes and checks the link with which the admin decides on an event; server only |
+| `app/lib/review.server.ts` | Reads a sent event for the admin and stores the decision, and logs a failure without anything typed; server only |
+| `app/lib/use-review-answer.ts` | Moves the focus after an answer on the page for deciding, and remembers that an event is over |
 | `app/lib/use-submission-steps.ts` | Decides which step of sending an event the open page shows, also after Back, and moves the focus |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
 | `app/lib/use-filter-changes.ts` | Applies and clears filters without opening the page again |
@@ -132,7 +144,7 @@ official sources ──► collection job (GitHub, daily) ┘
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, reading and writing filters in an address, checking the email settings, turning texts into an email; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, checking the email settings, turning texts into an email; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |
@@ -171,7 +183,7 @@ A collected event also has its `source`, its identity there (`source_key`) and t
 - Texts are stored without the space around them, and with lines ended by LF.
 - `event_submissions` holds the sender's email, the time of sending, a fingerprint of everything sent and, once decided, the decision. Through the public interface it can only be read and changed with the site's key, by the functions below; the administrator sees it in Supabase. `events.created_at` of a sent event is always 1 January 1970, because visitors can read that column.
 
-`submission_for_review(site_key, wanted_id)` and `decide_submission(site_key, wanted_id, verdict, reason)` read a sent event and decide on it. The site will use them for approval by email (planned).
+`submission_for_review(site_key, wanted_id)` and `decide_submission(site_key, wanted_id, verdict, reason)` read a sent event and decide on it. The site uses them on the page behind the link in the admin's email (flow 12).
 
 - Only visitors' role may call them, and only the right key opens them. A missing or wrong key raises `42501`, and so does any key while none is stored. The database has only the key's SHA-256, which the administrator stores or replaces with `set_site_key(key_hash)`.
 - They reach only events with a row in `event_submissions`, never collected ones or those typed in by hand.

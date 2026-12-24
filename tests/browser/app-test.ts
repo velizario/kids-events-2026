@@ -2,6 +2,7 @@ import { expect, test as base, type Page } from "@playwright/test";
 
 import { startApp } from "../app-server";
 import type { CardRow, EventRow } from "../stand-in-database";
+import { startStandInEmailService } from "../stand-in-email-service";
 
 export type App = Awaited<ReturnType<typeof startApp>>;
 
@@ -11,17 +12,22 @@ export type App = Awaited<ReturnType<typeof startApp>>;
  */
 export const test = base.extend<
   { allowedError: string | null; noBrowserErrors: void },
-  { app: App }
+  { app: App; sendsEmails: boolean }
 >({
+  // Whether the app has email settings. They lead to a stand-in service.
+  sendsEmails: [false, { option: true, scope: "worker" }],
+
   // Part of the one message that a test causes on purpose. Never set for all.
   allowedError: [null, { option: true }],
 
   app: [
-    async ({ browser }, provide) => {
-      const app = await startApp();
+    async ({ browser, sendsEmails }, provide) => {
+      const service = sendsEmails ? await startStandInEmailService() : null;
+      const app = await startApp({ emailSettings: service?.settings });
       await prepareDependencies(app, await browser.newPage());
       await provide(app);
       await app.stop();
+      await service?.stop();
     },
     { scope: "worker", timeout: 120_000 },
   ],

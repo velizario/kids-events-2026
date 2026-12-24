@@ -33,6 +33,14 @@ export type EventRow = Omit<CardRow, "day" | "is_match"> & {
   checked_at: string | null;
 };
 
+/** What the database function `submission_for_review` returns. */
+export type ReviewRow = EventRow & {
+  contact_email: string;
+  decision: "approved" | "refused" | null;
+  refusal_reason: string | null;
+  is_over: boolean;
+};
+
 /** What the database function `take_due_emails` gives, but for the attempt. */
 type DueEmail = { id: string; event_id: string } & (
   | { kind: "review"; event: EventRow }
@@ -64,6 +72,7 @@ export async function startStandInDatabase() {
   let cards: CardRow[] = [];
   let events: EventRow[] = [];
   const submissions: string[] = [];
+  const reviews: ReviewRow[] = [];
   const emails: StoredEmail[] = [];
   const addEmail = (due: DueEmail) => {
     emails.push({
@@ -96,13 +105,39 @@ export async function startStandInDatabase() {
       if (submissions.includes(sent)) return "repeated";
       submissions.push(sent);
       const id = randomUUID();
-      addEmail({
-        id: randomUUID(),
-        kind: "review",
-        event_id: id,
-        event: sentEvent(id, submission as SentDetails),
+      const details = submission as SentDetails;
+      const event = sentEvent(id, details);
+      addEmail({ id: randomUUID(), kind: "review", event_id: id, event });
+      reviews.push({
+        ...event,
+        contact_email: details.contact_email,
+        decision: null,
+        refusal_reason: null,
+        is_over: false,
       });
       return "stored";
+    },
+    submission_for_review: ({ wanted_id }) =>
+      reviews.find((review) => review.event_id === wanted_id) ?? null,
+    // The first decision stands, and adds an email to the sender.
+    decide_submission: ({ wanted_id, verdict, reason }) => {
+      const review = reviews.find(({ event_id }) => event_id === wanted_id);
+      if (!review) return "not_found";
+      if (review.decision) return `already_${review.decision}`;
+      if (verdict === "approved" && review.is_over) return "over";
+
+      review.decision = verdict as "approved" | "refused";
+      review.refusal_reason = (reason as string) || null;
+      if (verdict === "approved") events = [...events, review];
+      addEmail({
+        id: randomUUID(),
+        event_id: review.event_id,
+        kind: review.decision,
+        title: review.title,
+        refusal_reason: review.refusal_reason,
+        to: review.contact_email,
+      });
+      return "decided";
     },
     // A test ends the pauses between tries.
     take_due_emails: () =>
@@ -115,7 +150,9 @@ export async function startStandInDatabase() {
           return { ...email.due, attempt: email.attempts };
         }),
     record_email_result: ({ email_id, was_sent, problem }) => {
-      const email = emails.find(({ due }) => due.id === email_id)!;
+      const email = emails.find(({ due }) => due.id === email_id);
+      // A run can go on after the test that started it.
+      if (!email) return null;
       email.isSent = email.isSent || was_sent === true;
       email.problem = email.isSent ? null : String(problem);
       return null;
@@ -156,6 +193,8 @@ export async function startStandInDatabase() {
     calls,
     /** The events that visitors sent, each once and as JSON. */
     submissions,
+    /** What the admin sees of each sent event. Sending an event adds one. */
+    reviews,
     /** The emails that are due or sent. Sending an event adds one. */
     emails,
     addEmail,
@@ -190,7 +229,9 @@ export async function startStandInDatabase() {
   };
 }
 
-type SentDetails = Omit<EventRow, "event_id" | "last_performance">;
+type SentDetails = Omit<EventRow, "event_id" | "last_performance"> & {
+  contact_email: string;
+};
 
 /** A sent event as the admin's email gets it, without the sender's address. */
 function sentEvent(id: string, details: SentDetails) {
