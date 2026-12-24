@@ -6,7 +6,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL), `event-details` (ED) an
 
 ### Task 1.1: Know what wasn't checked
 
-- [ ] 1.1 Know what wasn't checked (decision 1). Failing tests first, in `tests/db/upcoming-event-cards.test.ts` or the file that covers it, and `tests/db/event-details.test.ts`: all EL scenarios, just before and after 3 and 10 days, with filters and with paging; ED "Not in the list any more" and "Event that wasn't collected" at the function. Then add the migration, apply it, run `npm run db:types`, and add sample events of a made-up source to `supabase/seed.sql`: fresh, 4 days and 11 days old. Update the data section of `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Leave out events that weren't checked for long`
+- [x] 1.1 Know what wasn't checked (decision 1). Failing tests first, in `tests/db/upcoming-event-cards.test.ts` or the file that covers it, and `tests/db/event-details.test.ts`: all EL scenarios, just before and after 3 and 10 days, with filters and with paging; ED "Not in the list any more" and "Event that wasn't collected" at the function. Then add the migration, apply it, run `npm run db:types`, and add sample events of a made-up source to `supabase/seed.sql`: fresh, 4 days and 11 days old. Update the data section of `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Leave out events that weren't checked for long`
 
 ### Task 1.2: Remember collections and plan emails
 

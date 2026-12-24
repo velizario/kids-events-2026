@@ -19,9 +19,9 @@
 All are proposed: the owner left them to Claude.
 
 ### 1. Freshness is decided while reading
-A private SQL function `unchecked_since(checked_at, as_of)` returns `checked_at` if it is more than 3 days before `as_of`, else null. Both reading functions return it as the new column `unchecked_since`. `upcoming_event_cards()` leaves out events whose `checked_at` is more than 10 days before `as_of`, before filters and paging, so pages stay full. A null `checked_at` means no source, which a table rule already guarantees.
+An SQL function `unchecked_since(checked_at, as_of)` returns `checked_at` if it is more than 3 days before `as_of`, else null. Both reading functions return it as the new column `unchecked_since`. `upcoming_event_cards()` leaves out events whose `checked_at` is more than 10 days before `as_of`, before filters and paging, so pages stay full. A null `checked_at` means no source, which a table rule already guarantees.
 
-PostgreSQL can't add a column to a function's result, so both are dropped and made anew in one migration, with the same rights. The site that is online reads columns by name and goes on working.
+PostgreSQL can't add a column to a function's result, so both are dropped and made anew in one migration, with the same rights. They run with the caller's rights, so visitors can call the small function too; it only compares two moments. The site that is online reads columns by name and goes on working.
 
 *Alternatives:* a job that unpublishes old events: it can die like the collection, and it would mix with the admin's own hiding. Hiding at once: one failed night would empty the site.
 

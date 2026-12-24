@@ -35,6 +35,10 @@ async function collectSavedPages() {
     now: () => NOW,
     print: (line) => log.push(JSON.parse(line)),
   });
+  // The database notes its own time, and the list leaves out what was checked
+  // years before the moment it is asked for.
+  await runSql(`update public.events set checked_at = '${NOW.toISOString()}'
+    where source = '${SOURCE}'`);
   return { exitCode, stored: log.at(-1)?.stored };
 }
 

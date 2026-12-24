@@ -31,6 +31,8 @@ export type FactsRow = Pick<GeneratedRow, "event_id" | "title"> & {
   price_min: number | null;
   price_max: number | null;
   performances: PerformanceRow[];
+  /** The last check at the source, if that is too long ago. */
+  unchecked_since: string | null;
 };
 
 type CardRow = FactsRow & Pick<GeneratedRow, "day" | "is_match">;

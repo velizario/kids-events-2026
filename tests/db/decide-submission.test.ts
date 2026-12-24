@@ -206,6 +206,7 @@ describe("reading a sent event", () => {
       performances,
       last_performance: performances[1],
       checked_at: null,
+      unchecked_since: null,
       contact_email: SENDER,
       decision: null,
       refusal_reason: null,

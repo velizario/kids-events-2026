@@ -178,6 +178,8 @@ Visitors and signed-in users can only read, and only published events and their 
 
 A collected event also has its `source`, its identity there (`source_key`) and the time of the last check (`checked_at`): all three or none. For the puppet theatre the identity is the show's number and the hall, for example `8103/gurko`, because an event has one place. A show in two halls is two events.
 
+A collected event that wasn't checked for more than 3 days is marked: `upcoming_event_cards()` and `event_details()` return the last check as `unchecked_since`, by the function of that name. After more than 10 days `upcoming_event_cards()` leaves it out, while its page stays. Both are decided while reading, so they need no job. Events without a source are never marked.
+
 `store_collection(collected_source, from_day, until_day, collected_events, accept_fewer)` stores what a source has from one Sofia day until before another. Only the role of Supabase's secret keys may call it, and that role has no other right to the events.
 
 - It adds and updates events by source and identity, so their addresses stay. A new event is published; one that the administrator hid stays hidden.

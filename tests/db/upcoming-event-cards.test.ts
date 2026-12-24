@@ -14,6 +14,7 @@ type Card = {
   price_max: number | null;
   performances: { starts_at: string; ends_at: string | null }[];
   is_match: boolean;
+  unchecked_since: string | null;
 };
 
 // Fixed IDs, so that leftovers of an interrupted run are removed too.
@@ -244,6 +245,7 @@ describe("details", () => {
       price_min: 7.5,
       price_max: 12,
       is_match: true,
+      unchecked_since: null,
     };
     expect(cards).toEqual([
       {
@@ -279,6 +281,7 @@ describe("details", () => {
       price_min: null,
       price_max: null,
       is_match: true,
+      unchecked_since: null,
       performances: [{ starts_at: "2099-12-25T09:00:00Z", ends_at: null }],
     });
   });

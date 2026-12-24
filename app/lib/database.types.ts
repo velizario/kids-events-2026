@@ -113,7 +113,7 @@ isOneToOne: true
                            },
 "event_details":
 { Args: { "as_of": string,"wanted_id": string }; Returns: {
-              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"venue": string
+              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"unchecked_since": string,"venue": string
             }[]
                            },
 "event_is_over":
@@ -143,9 +143,12 @@ isOneToOne: true
 "take_due_emails":
 { Args: { "site_key": string }; Returns: Json
                            },
+"unchecked_since":
+{ Args: { "as_of": string,"checked_at": string }; Returns: string
+                           },
 "upcoming_event_cards":
 { Args: { "as_of": string,"at_times"?: (string)[],"for_age"?: number,"in_area"?: string,"in_categories"?: (string)[],"on_weekdays"?: (number)[],"page_offset": number,"page_size": number,"price_limit"?: number }; Returns: {
-              "age_max": number,"age_min": number,"area": string,"category": string,"day": string,"event_id": string,"is_match": boolean,"performances": Json,"price_max": number,"price_min": number,"title": string
+              "age_max": number,"age_min": number,"area": string,"category": string,"day": string,"event_id": string,"is_match": boolean,"performances": Json,"price_max": number,"price_min": number,"title": string,"unchecked_since": string
             }[]
                            },
 "waiting_too_long":
