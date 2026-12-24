@@ -95,8 +95,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         case "received":
           sendDueEmailsAfterAnswer();
           return { goTo: `/my-events/${eventId}` };
+        // What was typed stays: maybe an earlier try was stored, and this one
+        // is different.
+        case "changeWaits":
+          return { notice: "changeWaits" };
         case "notPossible":
-          return { goTo: `/my-events/${eventId}` };
+          return { notice: "notChangeable" };
         case "notFound":
           throw notFound();
         case "tooMany":

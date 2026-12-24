@@ -312,7 +312,7 @@ async function write(
     due.kind === "approved"
       ? approvedEmail(
           due.title,
-          `${settings.siteUrl}/events/${due.event_id}`,
+          `${settings.siteUrl}/${due.is_change ? "my-events" : "events"}/${due.event_id}`,
           due.is_change,
         )
       : refusedEmail(due.title, due.refusal_reason, due.is_change);

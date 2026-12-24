@@ -29,6 +29,8 @@ const STATUSES: Record<SubmissionNotice, number> = {
   noAnswer: 503,
   notConfirmed: 503,
   signedOut: 401,
+  changeWaits: 409,
+  notChangeable: 409,
   tooLarge: 413,
   tooMany: 429,
   trapFilled: 422,

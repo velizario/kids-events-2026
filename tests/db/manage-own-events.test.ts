@@ -461,6 +461,52 @@ describe("changing", () => {
     ]);
   }, 20_000);
 
+  test("30 days after the event, its changes go too, whatever their dates", async () => {
+    const id = await add();
+    await change(id);
+    await decide((await changesOf(id))[0].event_id, "refused", "Неясно");
+    await change(id, details({ title: "Друго" }));
+    const all = (await changesOf(id)).map(({ event_id }) => event_id);
+    expect(all).toHaveLength(2);
+    const outcome = await runAndUndo(
+      "",
+      [
+        `update public.event_performances
+          set starts_at = now() - interval '31 days' where event_id = '${id}'`,
+        "perform public.delete_old_submissions()",
+      ],
+      `jsonb_build_object(
+        'events', (select jsonb_agg(e.id) from public.events as e
+          where e.id = '${id}' or e.id = any ('{${all.join(",")}}'::uuid[])),
+        'submissions', (select count(*) from public.event_submissions as s
+          where s.event_id = '${id}' or s.changes_event = '${id}'))`,
+    );
+    // The published event keeps its page.
+    expect(outcome).toEqual({ events: [id], submissions: 0 });
+  }, 20_000);
+
+  test("Event over before the decision: the change can still be withdrawn", async () => {
+    const id = await add();
+    await change(id);
+    await runSql(`update public.event_performances
+      set starts_at = now() - interval '1 day' where event_id = '${id}'`);
+    expect(await mine(id)).toMatchObject({
+      state: "over",
+      change_state: "waiting",
+    });
+    expect(await step(id, "withdraw")).toBe("done");
+  }, 20_000);
+
+  test("Event and change both wait: both are withdrawn", async () => {
+    // Published and hidden by hand in Supabase, without a decision.
+    const id = await add({ decision: null, published: true });
+    await change(id);
+    await runSql(`update public.events set is_published = false where id = '${id}'`);
+    expect(await step(id, "withdraw")).toBe("done");
+    expect((await changesOf(id))[0].decision).toBe("withdrawn");
+    expect(await mine(id)).toBeUndefined();
+  }, 20_000);
+
   test("with the event, its change goes completely", async () => {
     const id = await add();
     await change(id);

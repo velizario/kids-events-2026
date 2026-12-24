@@ -156,7 +156,7 @@ official sources ──► collection job (GitHub, daily) ┤
 ### Flow 19: an organiser cancels or changes their event
 1. `/my-events/<id>` shows one event from `my_event()` and only the steps that its state allows. Somebody else's event is a 404. Each step is a form that calls `manage_my_event()`, and the page then says what became of it. Repeating it is safe.
 2. A cancelled event leaves the list at once. Its page stays, says so above everything else, and has no calendar files. Bringing it back needs no approval, because nothing about it has changed.
-3. `/my-events/<id>/change` is the form of flow 7, filled in by `formOfEvent()` in `app/domain/change-form.ts`. Both forms share their steps: `answerSubmission()` in `app/lib/answer-submission.server.ts`. The dates in the form replace all earlier ones. If the session has ended, the answer is a 401 that keeps what was typed.
+3. `/my-events/<id>/change` is the form of flow 7, filled in by `formOfEvent()` in `app/domain/change-form.ts`. Both forms share their steps: `answerSubmission()` in `app/lib/answer-submission.server.ts`. The dates in the form replace all earlier ones. If the session has ended (401), or the event can't be changed now or another change waits (409), what was typed stays.
 4. The admin decides as in flow 12, and the organiser gets the result by email. Until then the public version stays. Cancelling the event also withdraws its change.
 
 ## Components
@@ -274,6 +274,7 @@ A source that is on is quiet when its last successful collection, or being switc
 
 - An event that is unpublished at that moment is deleted too, with its performances. A published one stays.
 - The last date is the latest end, or start if the end isn't known. Without any performance, the time of sending counts.
+- The changes of an event go with its submission, also one that still waits.
 - It only looks at events with a row in `event_submissions`, so collected events and those typed in by hand are never touched.
 - `cron.job_run_details` lists each run. `docs/deployment.md` tells the owner where to look.
 

@@ -258,7 +258,11 @@ describe("with email settings", () => {
     expect(review.text).toContain(page);
     expect(review.text).toContain(`/review-event/${id(2)}?code=`);
     expect(approved.subject).toMatch(/^Промяната е приета/);
-    expect(approved.text).toContain(page);
+    // Works also if the event is hidden.
+    expect(approved.text).toContain(
+      `https://events.example.test/my-events/${event.event_id}`,
+    );
+    expect(approved.text).not.toContain(page);
     expect(refused.subject).toMatch(/^Промяната не беше приета/);
   });
 

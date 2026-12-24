@@ -100,7 +100,8 @@ describe("emails about a change", () => {
     expect(text).toContain("ще стане „А Б“");
   });
 
-  test("approved: the page has the new details", () => {
+  // The event can be hidden, so nothing says what is public.
+  test("approved: leads to where the organiser sees their event", () => {
     const { subject, text } = approvedEmail(EVENT.title, PAGE, true);
     expect(subject).toBe("Промяната е приета: Ателие за маски");
     expect(text).toContain(PAGE);

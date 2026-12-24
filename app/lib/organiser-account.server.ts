@@ -143,12 +143,12 @@ export async function manageMyEvent(
 /** What `change_my_event()` answers. A repeat is as good as the first time. */
 const CHANGE_OUTCOMES = new Map<
   unknown,
-  "received" | "tooMany" | "notPossible" | "notFound"
+  "received" | "tooMany" | "changeWaits" | "notPossible" | "notFound"
 >([
   ["stored", "received"],
   ["repeated", "received"],
   ["too_many", "tooMany"],
-  ["change_waits", "notPossible"],
+  ["change_waits", "changeWaits"],
   ["not_possible", "notPossible"],
   ["not_found", "notFound"],
 ]);

@@ -38,6 +38,7 @@ export function MyEventView({
   waiting: boolean;
 }) {
   const { event, state, refusalReason, changeState } = mine;
+  const isOpenToChange = canChange(mine);
   const next = event.performances[0] ?? event.lastPerformance;
   const changeWaits = changeState === "waiting";
   const step = (intent: MyEventStep, name: string, isMain = false) => (
@@ -87,6 +88,7 @@ export function MyEventView({
           {formatRefusalReason(refusalReason)}
         </p>
       )}
+      {!isOpenToChange && <RefusedChange {...mine} />}
       {(state === "published" || state === "cancelled") && (
         <a
           href={`/events/${event.eventId}`}
@@ -106,7 +108,7 @@ export function MyEventView({
             {step("withdraw", myEventTexts.withdraw)}
           </Part>
         )}
-        {state === "published" && changeWaits && (
+        {state !== "waiting" && changeWaits && (
           <Part
             id="withdraw"
             heading={myEventTexts.withdrawChangeHeading}
@@ -116,7 +118,7 @@ export function MyEventView({
             {step("withdraw", myEventTexts.withdrawChange)}
           </Part>
         )}
-        {canChange(mine) && (
+        {isOpenToChange && (
           <Part
             id="change"
             heading={myEventTexts.changeHeading}

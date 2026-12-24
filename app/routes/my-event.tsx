@@ -66,6 +66,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     case "notPossible":
       return say("notPossible", 409);
     case "notFound":
+      // Most likely withdrawn already, and only the answer was lost.
+      if (step === "withdraw") return redirect("/my-events", 303);
       throw notFound();
     case "signedOut":
       session.end();

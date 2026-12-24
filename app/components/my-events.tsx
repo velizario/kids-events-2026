@@ -110,10 +110,10 @@ function Item({ event, asOf }: { event: MyEvent; asOf: string }) {
           {formatRefusalReason(refusalReason)}
         </p>
       )}
-      {state === "published" && event.changeState === "waiting" && (
+      {event.changeState === "waiting" && (
         <p className="mt-2">{myEventTexts.changeWaits}</p>
       )}
-      {state === "published" && <RefusedChange {...event} />}
+      <RefusedChange {...event} />
       {(state === "published" || state === "cancelled") && (
         <a
           href={`/events/${eventId}`}
@@ -125,7 +125,8 @@ function Item({ event, asOf }: { event: MyEvent; asOf: string }) {
       )}
       {(state === "published" ||
         state === "cancelled" ||
-        state === "waiting") && (
+        state === "waiting" ||
+        event.changeState === "waiting") && (
         <a
           href={`/my-events/${eventId}`}
           className="mt-1 inline-block py-2 underline"

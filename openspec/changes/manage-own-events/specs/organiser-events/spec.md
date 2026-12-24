@@ -48,7 +48,15 @@ A signed-in organiser SHALL be able to change their own published event with the
 
 #### Scenario: Second change
 - **WHEN** a change waits and the organiser wants to send another
-- **THEN** the page offers to withdraw the first one, and a direct request stores nothing
+- **THEN** the page offers to withdraw the first one, and a direct request stores nothing, says why and keeps what was typed
+
+#### Scenario: Event is over or hidden before the decision
+- **WHEN** a change waits and its event ends or is hidden
+- **THEN** the organiser still sees the change and can withdraw it
+
+#### Scenario: Event is long over
+- **WHEN** 30 days have passed since the last date of an event
+- **THEN** its changes are deleted with the sender's address, whatever their own dates
 
 #### Scenario: Cancelled meanwhile
 - **WHEN** an organiser cancels an event whose change waits

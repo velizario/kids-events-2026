@@ -68,24 +68,27 @@ function differences(before: EventPreview, after: EventPreview): string {
     : ["Какво се променя:", ...changes].join("\n");
 }
 
-/** Tells the sender that the event, or its change, is public at `eventUrl`. */
+/**
+ * Tells the sender that the event is public at `url`. For a change, `url` is
+ * where they see their event: it can be hidden from the public.
+ */
 export function approvedEmail(
   title: string,
-  eventUrl: string,
+  url: string,
   isChange = false,
 ): Email {
   if (isChange) {
     return toEmail(`Промяната е приета: ${title}`, [
       "Здравейте!",
-      `Приехме промяната на „${oneLine(title)}“. На страницата вече са новите данни.`,
-      { label: "Вижте събитието", url: eventUrl },
+      `Приехме промяната на „${oneLine(title)}“. Новите данни замениха старите.`,
+      { label: "Вижте го в „Моите събития“", url },
       ...ending,
     ]);
   }
   return toEmail(`Събитието ви е публикувано: ${title}`, [
     "Здравейте!",
     `Благодарим ви! Събитието „${oneLine(title)}“ вече е публично и родителите могат да го намерят.`,
-    { label: "Вижте събитието", url: eventUrl },
+    { label: "Вижте събитието", url },
     ...ending,
   ]);
 }
@@ -99,7 +102,7 @@ export function refusedEmail(
   const [subject, result] = isChange
     ? [
         "Промяната не беше приета",
-        `За съжаление не можем да приемем промяната на „${oneLine(title)}“. На страницата остават старите данни.`,
+        `За съжаление не можем да приемем промяната на „${oneLine(title)}“. Остават старите данни.`,
       ]
     : [
         "Събитието ви не беше прието",

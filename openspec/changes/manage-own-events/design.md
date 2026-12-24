@@ -33,11 +33,14 @@ Non-goals: see the proposal.
 - **The public version in that email is without the dates that were over when the change was sent.** So the email stays the same when it is tried again; otherwise the email service would refuse it.
 - **Withdrawing an event leads back to the list,** because the event has no page any more; withdrawing a change stays on the event's page.
 - **For a change, the link to the admin's page leads to the public event,** where the admin can hide it or block the sender.
+- **When an event's submission is deleted, its changes go too,** 30 days after the event's last date, also one that still waits. Otherwise the sender's address would outlive what the privacy notice promises. Cost: a change that nobody decided on for a month is lost.
+- **A change that can't be sent keeps what was typed** (another one waits, or the event was cancelled, hidden or is over). An earlier try may have been stored with other details, and a silent return to the event's page would hide that.
+- **The email about an accepted change leads to the organiser's own page of the event,** which also works if the admin has hidden the event.
 - **A refused change can't be accepted later in Supabase,** unlike a refused event. The organiser sends it again. Cost: an email when the admin made a mistake.
 
 ## Personal data
 
-Nothing new. A change holds the same as a sent event, and goes with it: 30 days after its last date, or with the account.
+Nothing new. A change holds the same as a sent event, and goes with it: at the latest 30 days after the event's last date, or with the account.
 
 ## Risks / Trade-offs
 

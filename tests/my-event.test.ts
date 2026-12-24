@@ -98,6 +98,24 @@ describe("what the page offers", () => {
     expect(buttons(page)).toEqual(["withdraw", "cancel"]);
   });
 
+  test.each([
+    ["over", { is_over: true }],
+    ["hidden", { is_published: false }],
+  ] as [string, Partial<ReviewRow>][])(
+    "Event %s while its change waits: it is shown and can be withdrawn",
+    async (_name, state) => {
+      change(sent(state));
+      const { page } = await open();
+      expect(page.text).toContain(myEventTexts.changeWaits);
+      expect(buttons(page)).toEqual(["withdraw"]);
+      const list = (await browser.open("/my-events")).page;
+      expect(list.querySelector("article")!.text).toContain(
+        myEventTexts.changeWaits,
+      );
+      expect(list.querySelector(`a[href="${PATH}"]`)).not.toBeNull();
+    },
+  );
+
   test("a change was refused: the reason, and a new change", async () => {
     change(sent(), { decision: "refused", refusal_reason: "Неясно" });
     const { page } = await open();
@@ -152,6 +170,12 @@ describe("the steps", () => {
     const { page } = await browser.open("/my-events");
     expect(page.querySelectorAll("article")).toEqual([]);
     expect((await browser.open(PATH)).status).toBe(404);
+  });
+
+  test("Withdrawn already, and tried again: back to the list", async () => {
+    sent({ ...waiting, decision: "withdrawn" });
+    await signInAs();
+    expect((await send("withdraw")).location).toBe("/my-events");
   });
 
   test("a change is withdrawn: the page says so and offers a new one", async () => {

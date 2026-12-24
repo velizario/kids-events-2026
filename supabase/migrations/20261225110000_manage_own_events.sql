@@ -176,7 +176,6 @@ as $$
       join public.events as other on other.id = other_performance.event_id
       where other_performance.starts_at = p.starts_at
         and other.id <> e.id
-        and other.cancelled_at is null
         and other.source is distinct from e.source
         -- Collected ones come first, because they are checked every day.
         and (other.source is null, other.created_at, other.id)
@@ -987,27 +986,66 @@ set search_path = ''
 as $$
 declare
   withdrawn uuid;
+  is_done boolean := false;
 begin
   -- The rows of events before those of submissions, as when deciding.
   perform from public.events as e
     join public.event_submissions as s on s.event_id = e.id
     where s.changes_event = wanted_id and s.decision is null
     for update of e;
-  update public.event_submissions as s
-    set decision = 'withdrawn', decided_at = now()
-    where (s.event_id = wanted_id or s.changes_event = wanted_id)
-      and s.decision is null
-      and not exists (
-        select from public.events as e
-        where e.id = s.event_id and e.is_published
-      )
-    returning s.event_id into withdrawn;
-  if withdrawn is null then
-    return false;
-  end if;
-  perform public.allow_sending_again(withdrawn);
-  return true;
+  -- Both wait if the administrator published the event by hand and hid it again.
+  for withdrawn in
+    update public.event_submissions as s
+      set decision = 'withdrawn', decided_at = now()
+      where (s.event_id = wanted_id or s.changes_event = wanted_id)
+        and s.decision is null
+        and not exists (
+          select from public.events as e
+          where e.id = s.event_id and e.is_published
+        )
+      returning s.event_id
+  loop
+    perform public.allow_sending_again(withdrawn);
+    is_done := true;
+  end loop;
+  return is_done;
 end
+$$;
+
+-- As before, and the changes of an event go at the latest with its sender's
+-- address, also one that still waits: nobody could manage it any more.
+create or replace function public.delete_old_submissions()
+returns void
+language sql
+set search_path = ''
+as $$
+  with over as (
+    select s.event_id
+    from public.event_submissions as s
+    where coalesce(
+      (
+        select max(coalesce(p.ends_at, p.starts_at))
+        from public.event_performances as p
+        where p.event_id = s.event_id
+      ),
+      -- An event without any performance.
+      s.submitted_at
+    ) <= now() - interval '30 days'
+  ), due as (
+    select o.event_id from over as o
+    union
+    select s.event_id
+    from public.event_submissions as s
+    join over as o on o.event_id = s.changes_event
+  ), never_approved as (
+    -- Performances go with their event.
+    delete from public.events as e
+    using due
+    where e.id = due.event_id and not e.is_published
+  )
+  delete from public.event_submissions as s
+  using due
+  where s.event_id = due.event_id;
 $$;
 
 -- For the organiser who sent it. `step` is `cancel`, `restore` or `withdraw`.

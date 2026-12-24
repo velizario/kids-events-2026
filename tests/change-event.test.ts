@@ -130,22 +130,26 @@ describe("not possible", () => {
     ["is cancelled", { is_cancelled: true }],
     ["is over", { is_over: true }],
   ] as [string, Partial<ReviewRow>][])(
-    "an event that %s: back to its page, and nothing is stored",
+    "an event that %s: what was typed stays, and nothing is stored",
     async (_name, state) => {
       const fields = fieldsOf((await browser.open(PATH)).page);
       Object.assign(event, state);
       expect((await browser.open(PATH)).location).toBe(`/my-events/${ID}`);
       const sent = await browser.send(PATH, { ...fields, intent: "send" });
-      expect(sent.location).toBe(`/my-events/${ID}`);
+      expect(sent.status).toBe(409);
+      expect(sent.page.text).toContain(submissionNotices.notChangeable);
+      expect(fieldsOf(sent.page)).toMatchObject({ venue: "Работилница Пример" });
       expect(changes()).toEqual([]);
     },
   );
 
-  test("Second change: back to the page, which offers to withdraw", async () => {
+  test("Second change: says that the first one waits, and keeps what was typed", async () => {
     const fields = { ...fieldsOf((await browser.open(PATH)).page), intent: "send" };
     await browser.send(PATH, fields);
     const second = await browser.send(PATH, { ...fields, title: "Друго" });
-    expect(second.location).toBe(`/my-events/${ID}`);
+    expect(second.status).toBe(409);
+    expect(second.page.text).toContain(submissionNotices.changeWaits);
+    expect(fieldsOf(second.page).title).toBe("Друго");
     expect(changes()).toHaveLength(1);
     expect((await browser.open(PATH)).location).toBe(`/my-events/${ID}`);
   });
