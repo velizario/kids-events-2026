@@ -4,7 +4,7 @@ Scenario names refer to `specs/admin-controls/spec.md` (AC), `event-submission` 
 
 ## 1. Database
 
-- [ ] 1.1 Let the admin hide, block and switch (decisions 1 to 5). Failing tests in `tests/db/admin-controls.test.ts`: AC "Asking the database directly", "Another admin address", "Waiting event", all of finding, hiding, blocking and ending a block; ES both; EC both, and the comparison with `collector/sources.ts`. Then the migration, the made-up admin in `supabase/seed.sql`, and the types. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Let the admin hide events and block senders`
+- [x] 1.1 Let the admin hide, block and switch (decisions 1 to 5). Failing tests in `tests/db/admin-controls.test.ts`: AC "Asking the database directly", "Another admin address", "Waiting event", all of finding, hiding, blocking and ending a block; ES both; EC both, and the comparison with `collector/sources.ts`. Then the migration, the made-up admin in `supabase/seed.sql`, and the types. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Let the admin hide events and block senders`
 
 ## 2. Site
 
