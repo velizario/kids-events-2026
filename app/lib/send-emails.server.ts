@@ -3,8 +3,15 @@ import { waitUntil } from "cloudflare:workers";
 import type { Email } from "../domain/email";
 import type { EmailSettings } from "../domain/email-settings";
 import { texts } from "../texts/bg";
-import { approvedEmail, refusedEmail, reviewEmail } from "../texts/emails-bg";
+import {
+  aboutSource,
+  approvedEmail,
+  refusedEmail,
+  reviewEmail,
+  type SourceAlertKind,
+} from "../texts/emails-bg";
 import { CONTACT_EMAIL } from "../texts/privacy-bg";
+import type { Database } from "./database.types";
 import { type DetailsRow, toDetails } from "./event-details.server";
 import { emailSettings, logWrongEmailSettings } from "./email-settings.server";
 import { codeForLog, logEntry } from "./log.server";
@@ -25,47 +32,110 @@ type DueEmail = { id: string; attempt: number; event_id: string } & (
     }
 );
 
+/** What `take_due_alerts()` gives. */
+type DueAlert = {
+  id: string;
+  attempt: number;
+  kind: SourceAlertKind;
+  source: string;
+  last_success_at: string;
+};
+
 type AddressedEmail = Email & { to: string; replyTo?: string };
 
 /** Sends what is due after the current answer, which doesn't wait for it. */
 export function sendDueEmailsAfterAnswer() {
-  waitUntil(sendDueEmails());
+  waitUntil(
+    withSettings(async (run) => {
+      await sendAboutEvents(run);
+    }),
+  );
 }
 
 /**
- * Sends the emails about sent events that are due, at most 10. One that fails
- * stays in the database, which has already planned its next try, so a run may
- * end at any point. Never throws; what goes wrong is logged without saying whom
- * an email is for.
+ * Sends everything that is due: the emails about sent events, and those to the
+ * admin about sources that weren't collected for long. Problems with one kind
+ * don't stop the other, unless the service takes no more.
  */
-export async function sendDueEmails(): Promise<void> {
-  const settings = emailSettings();
-  if (!settings) {
-    logWrongEmailSettings();
-    return;
-  }
-  const runId = crypto.randomUUID();
-
-  const { data, problem } = await ask("take_due_emails", {
-    site_key: settings.siteKey,
+export async function sendAllDueEmails(): Promise<void> {
+  await withSettings(async (run) => {
+    if (await sendAboutEvents(run)) await sendAboutSources(run);
   });
+}
+
+type Run = { id: string; settings: EmailSettings };
+
+async function withSettings(send: (run: Run) => Promise<void>) {
+  const settings = emailSettings();
+  if (settings) await send({ id: crypto.randomUUID(), settings });
+  else logWrongEmailSettings();
+}
+
+function sendAboutEvents(run: Run): Promise<boolean> {
+  const site_key = run.settings.siteKey;
+  return sendDue<DueEmail>(run, {
+    notTaken: "emails_not_taken",
+    take: () => ask("take_due_emails", { site_key }),
+    write: (due) => write(run.settings, due),
+    record: (email_id, result) =>
+      ask("record_email_result", { site_key, email_id, ...result }),
+  });
+}
+
+function sendAboutSources(run: Run): Promise<boolean> {
+  const site_key = run.settings.siteKey;
+  return sendDue<DueAlert>(run, {
+    notTaken: "alerts_not_taken",
+    take: () => ask("take_due_alerts", { site_key }),
+    write: (due) => ({
+      ...aboutSource(due.kind, due.source, due.last_success_at),
+      to: run.settings.adminEmail,
+    }),
+    record: (alert_id, result) =>
+      ask("record_alert_result", { site_key, alert_id, ...result }),
+  });
+}
+
+/**
+ * Sends the emails of one kind that are due, at most 10. One that fails stays in
+ * the database, which has already planned its next try, so a run may end at any
+ * point. Never throws; what goes wrong is logged without saying whom an email is
+ * for. Returns whether the service still takes emails.
+ */
+async function sendDue<Due extends { id: string; kind: string; attempt: number }>(
+  { id: runId, settings }: Run,
+  {
+    notTaken,
+    take,
+    write,
+    record,
+  }: {
+    /** The log's name for a database that doesn't give what is due. */
+    notTaken: string;
+    take: () => Promise<Answer>;
+    write: (due: Due) => AddressedEmail | Promise<AddressedEmail>;
+    record: (
+      id: string,
+      result: { was_sent: boolean; problem: string },
+    ) => Promise<Answer>;
+  },
+): Promise<boolean> {
+  const { data, problem } = await take();
   if (problem || !Array.isArray(data)) {
     logEntry({
-      event: "emails_not_taken",
+      event: notTaken,
       runId,
       problem: problem ?? "database_failed",
     });
-    return;
+    return true;
   }
 
-  for (const due of data as DueEmail[]) {
+  for (const due of data as Due[]) {
     const about = { runId, kind: due.kind, attempt: due.attempt };
-    const failure = await send(settings, due);
+    const failure = await send(settings, due.id, () => write(due));
     if (failure) logEntry({ event: "email_failed", ...about, problem: failure });
 
-    const stored = await ask("record_email_result", {
-      site_key: settings.siteKey,
-      email_id: due.id,
+    const stored = await record(due.id, {
       was_sent: failure === null,
       problem: failure ?? "",
     });
@@ -78,24 +148,23 @@ export async function sendDueEmails(): Promise<void> {
       });
     }
     // The service takes no more for now.
-    if (failure === "status_429") return;
+    if (failure === "status_429") return false;
   }
+  return true;
 }
 
+type Answer = { data?: unknown; problem?: string };
+type FunctionName =
+  | "take_due_emails"
+  | "record_email_result"
+  | "take_due_alerts"
+  | "record_alert_result";
+
 /** Calls a database function. A problem is a short code, never a message. */
-async function ask(
-  ...[name, input]:
-    | ["take_due_emails", { site_key: string }]
-    | [
-        "record_email_result",
-        {
-          site_key: string;
-          email_id: string;
-          was_sent: boolean;
-          problem: string;
-        },
-      ]
-): Promise<{ data?: unknown; problem?: string }> {
+async function ask<Name extends FunctionName>(
+  name: Name,
+  input: Database["public"]["Functions"][Name]["Args"],
+): Promise<Answer> {
   try {
     const { data, error } = await createSupabaseClient()
       .rpc(name, input)
@@ -110,11 +179,12 @@ async function ask(
 /** Hands one email to the service. Gives a code for what went wrong, or null. */
 async function send(
   settings: EmailSettings,
-  due: DueEmail,
+  id: string,
+  write: () => AddressedEmail | Promise<AddressedEmail>,
 ): Promise<string | null> {
   let email: AddressedEmail;
   try {
-    email = await write(settings, due);
+    email = await write();
   } catch {
     return "not_written";
   }
@@ -130,7 +200,7 @@ async function send(
         Authorization: `Bearer ${settings.apiKey}`,
         "Content-Type": "application/json",
         // Tells the service when a try repeats an earlier one.
-        "Idempotency-Key": due.id,
+        "Idempotency-Key": id,
         // Resend refuses a request without it.
         "User-Agent": "kids-events",
       },

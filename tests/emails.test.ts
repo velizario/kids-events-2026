@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import type { EventPreview } from "../app/domain/submission-preview";
 import { texts } from "../app/texts/bg";
 import {
+  aboutSource,
   approvedEmail,
   refusedEmail,
   reviewEmail,
@@ -127,6 +128,48 @@ describe("the email to the admin", () => {
     const free = { ...EVENT, priceMin: 0, priceMax: 0 };
 
     expect(reviewEmail(free, LINK).text).toContain("Цена: Безплатно");
+  });
+});
+
+describe("the emails about a quiet source", () => {
+  // Half past midnight on 20 December in Sofia.
+  const since = "2026-12-19T22:30:00Z";
+
+  test("Scheduled collection never started: names source, time and what to do", () => {
+    const { subject, text, html } = aboutSource(
+      "quiet",
+      "sofia-puppet-theatre",
+      since,
+    );
+
+    expect(subject).toBe(
+      "Събитията от Столичен куклен театър не се обновяват",
+    );
+    for (const body of [text, shown(html)]) {
+      expect(body).toContain("Неделя, 20 декември 2026 г., 00:30");
+      expect(body).toContain("Actions > Collect events");
+      expect(body).toContain("„A source is quiet“ в docs/deployment.md");
+    }
+  });
+
+  test("Events leave the list: says so", () => {
+    const { subject, text } = aboutSource(
+      "hidden",
+      "sofia-puppet-theatre",
+      since,
+    );
+
+    expect(subject).toBe(
+      "Събитията от Столичен куклен театър вече не са в списъка",
+    );
+    expect(text).toContain("Неделя, 20 декември 2026 г., 00:30");
+    expect(text).toContain("Actions > Collect events");
+  });
+
+  test("a source without a name in the texts is called as in the database", () => {
+    expect(aboutSource("quiet", "sample-source", since).subject).toBe(
+      "Събитията от sample-source не се обновяват",
+    );
   });
 });
 

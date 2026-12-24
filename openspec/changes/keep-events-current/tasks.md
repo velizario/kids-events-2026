@@ -22,7 +22,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL), `event-details` (ED) an
 
 ### Task 3.1: Email about a quiet source
 
-- [ ] 3.1 Email about a quiet source (decision 5). Failing tests first, in the tests of the emails and of sending them: EC "Scheduled collection never started" through the schedule, "Events leave the list", "Email service is down"; the text names source, time and what to do; a run after a visitor's request doesn't ask; one kind of email failing doesn't stop the other. Then write the email and send it. Update `docs/architecture.md`. Verify: the tests concerned and `npm test` pass. Commit: `NOKEY: Email the owner about a quiet source`
+- [x] 3.1 Email about a quiet source (decision 5). Failing tests first, in the tests of the emails and of sending them: EC "Scheduled collection never started" through the schedule, "Events leave the list", "Email service is down"; the text names source, time and what to do; a run after a visitor's request doesn't ask; one kind of email failing doesn't stop the other. Then write the email and send it. Update `docs/architecture.md`. Verify: the tests concerned and `npm test` pass. Commit: `NOKEY: Email the owner about a quiet source`
 
 ### Task 3.2: Check daily for quiet sources
 

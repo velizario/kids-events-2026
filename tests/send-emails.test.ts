@@ -410,6 +410,98 @@ describe("with email settings", () => {
     })));
   });
 
+  describe("about a quiet source", () => {
+    const quiet = {
+      id: id(20),
+      kind: "quiet" as const,
+      source: "sofia-puppet-theatre",
+      last_success_at: "2026-12-19T03:17:00Z",
+    };
+
+    test("the scheduled run emails the admin once", async () => {
+      database.addAlert(quiet);
+
+      await runOnSchedule();
+      database.endPauses();
+      await runOnSchedule();
+
+      expect(database.alerts[0].isSent).toBe(true);
+      expect(service.requests).toHaveLength(1);
+      const [{ headers, email }] = service.requests;
+      expect(headers).toMatchObject({ "idempotency-key": quiet.id });
+      expect(email).toMatchObject({
+        to: ["admin@example.test"],
+        subject: expect.stringContaining("Столичен куклен театър"),
+      });
+    });
+
+    test("Email service is down: it is tried again", async () => {
+      database.addAlert(quiet);
+      service.refuseWith(500);
+      await runOnSchedule();
+      expect(database.alerts[0].problem).toBe("status_500");
+      expect(await entries(1)).toEqual([
+        {
+          event: "email_failed",
+          runId: RUN_ID,
+          kind: "quiet",
+          attempt: 1,
+          problem: "status_500",
+        },
+      ]);
+
+      service.accept();
+      database.endPauses();
+      await runOnSchedule();
+
+      expect(database.alerts[0].isSent).toBe(true);
+    });
+
+    test("a run after a visitor's request doesn't ask for it", async () => {
+      database.addAlert(quiet);
+
+      await sendEvent();
+
+      await expect.poll(() => database.emails[0]?.isSent).toBe(true);
+      expect(database.alerts[0].attempts).toBe(0);
+    });
+
+    test("emails about events that fail don't stop it", async () => {
+      addRefusals(1);
+      database.addAlert(quiet);
+      service.answerWith((_request, response) => {
+        response.statusCode = service.requests.length === 1 ? 500 : 200;
+        response.end('{"id":"accepted"}');
+      });
+
+      await runOnSchedule();
+
+      expect(database.emails[0].isSent).toBe(false);
+      expect(database.alerts[0].isSent).toBe(true);
+    });
+
+    test("at the limit of the service nothing more is taken", async () => {
+      addRefusals(1);
+      database.addAlert(quiet);
+      service.refuseWith(429);
+
+      await runOnSchedule();
+
+      expect(service.requests).toHaveLength(1);
+      expect(database.alerts[0].attempts).toBe(0);
+    });
+
+    test("a database that doesn't give them is logged", async () => {
+      addRefusals(1);
+      await runOnSchedule();
+      await database.whileUnreachable(runOnSchedule);
+
+      expect(app.logged.join("\n")).toMatch(
+        /\{"event":"alerts_not_taken","runId":"[0-9a-f-]{36}","problem":"database_failed"\}/,
+      );
+    });
+  });
+
   test("the confirmation promises the result by email, also when reloaded", async () => {
     for (let time = 0; time < 2; time++) {
       const text = await confirmation();
