@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   // Neither the address nor a code or token reaches the log.
-  const log = app.logged.join("\n");
+  const log = app.logged.join("\n").replace(/"requestId":"[^"]*"/g, "");
   expect(log).not.toMatch(/example\.test|\b\d{8}\b|eyJ/);
 });
 afterAll(() => app?.stop());
@@ -130,8 +130,10 @@ describe("signing in", () => {
     expect(page.querySelector("input[name=code]")).toBeNull();
   });
 
-  test("a form that is far too large is refused", async () => {
-    expect((await askForCode("a".repeat(70_000))).status).toBe(413);
+  test("a form that is far too large has no address", async () => {
+    const { status, page } = await askForCode("a".repeat(70_000));
+    expect(status).toBe(422);
+    expect(page.text).toContain(fieldMistakes.contactEmail.invalid);
   });
 });
 

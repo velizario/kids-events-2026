@@ -16,7 +16,7 @@ Scenario names refer to `specs/organiser-accounts/spec.md` (OA), `event-submissi
 
 ### Task 2.2: Show my events
 
-- [ ] 2.2 Show my events (decisions 4, 6). Failing tests in `tests/my-events.test.ts`: OA "States", "Nothing sent yet", "Visitor", "Signing out"; page code in a title or reason; the database that can't be reached. Then the page. Verify: `npm test` passes. Commit: `NOKEY: Show organisers their events`
+- [x] 2.2 Show my events (decisions 4, 6). Failing tests in `tests/my-events.test.ts`: OA "States", "Nothing sent yet", "Visitor", "Signing out"; page code in a title or reason; the database that can't be reached. Then the page. Verify: `npm test` passes. Commit: `NOKEY: Show organisers their events`
 
 ### Task 2.3: Send while signed in
 

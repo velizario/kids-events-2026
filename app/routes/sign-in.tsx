@@ -27,7 +27,10 @@ export function loader({ context }: Route.LoaderArgs) {
 export async function action({ request, context }: Route.ActionArgs) {
   requireAccounts();
   const fields = await readFormFields(request);
-  if (!fields) throw data(null, { status: 413 });
+  // Only an address can make the request so large.
+  if (!fields) {
+    return answer(422, { name: "email", email: "", mistake: "invalid" });
+  }
 
   const typed = fields.get("email") ?? "";
   const { email, mistake } = parseEmail(typed);

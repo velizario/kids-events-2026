@@ -1,4 +1,10 @@
-import { createContext, type MiddlewareFunction } from "react-router";
+import {
+  createContext,
+  data,
+  type MiddlewareFunction,
+  redirect,
+  type RouterContextProvider,
+} from "react-router";
 
 import { isEmailAddress } from "../domain/email-address";
 import { hasAccounts } from "./accounts-setting.server";
@@ -72,6 +78,15 @@ export const withOrganiser: MiddlewareFunction<Response> = async (
   if (cookie) response.headers.append("Set-Cookie", cookie);
   return response;
 };
+
+/** For the pages of an organiser. Anybody else is led to signing in. */
+export function requireOrganiser(context: Readonly<RouterContextProvider>) {
+  const session = context.get(organiserSession);
+  const { organiser, isUnclear } = session;
+  if (isUnclear) throw data(null, { status: 503 });
+  if (!organiser) throw redirect("/sign-in");
+  return { organiser, session };
+}
 
 function readCookie(request: Request): string | null {
   for (const pair of (request.headers.get("Cookie") ?? "").split(";")) {

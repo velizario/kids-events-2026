@@ -1,3 +1,4 @@
+import type { EventState } from "../domain/my-event";
 import type { SignInNotice } from "../domain/sign-in";
 
 export const accountTexts = {
@@ -15,6 +16,21 @@ export const accountTexts = {
     "Ако имейлът не дойде до няколко минути, вижте и папката за нежелана поща.",
   sendAnotherCode: "Изпратете нов код",
   otherEmail: "Друг имейл",
+  myEventsTitle: "Моите събития",
+  myEventsIntro:
+    "Тук са събитията, изпратени от този имейл. Всяко остава в списъка до 30 дни след последната си дата.",
+  noEvents: "Още няма изпратени събития от този имейл.",
+  toEvent: "Вижте страницата на събитието",
+  signOut: "Изход",
+};
+
+/** What became of an event that an organiser sent. */
+export const eventStates: Record<EventState, string> = {
+  waiting: "Чака одобрение",
+  published: "Публикувано",
+  hidden: "Вече не е публично",
+  refused: "Отказано",
+  over: "Минало",
 };
 
 /** Why it didn't work, and what to do. */
@@ -33,6 +49,10 @@ export const accountNotices: Record<SignInNotice, string> = {
   noAnswer:
     "Не получихме отговор от сайта. Проверете връзката с интернет и опитайте отново.",
 };
+
+export function formatSignedInAs(email: string): string {
+  return `Влезли сте като ${email}.`;
+}
 
 export function formatCodeSent(email: string): string {
   return `Изпратихме код на ${email}.`;

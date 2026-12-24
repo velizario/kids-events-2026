@@ -128,9 +128,16 @@ export async function startStandInDatabase() {
   const alerts: StoredAlert[] = [];
   const accounts = standInAccounts();
 
+  /** Only for an organiser who is signed in; each gets the address, too. */
+  const forOrganisers = ["my_events", "delete_my_account"];
+  const sentFrom = (organiser: string) =>
+    reviews.filter(
+      ({ contact_email }) => contact_email.toLowerCase() === organiser,
+    );
+
   /** What each database function returns for what it was asked. */
   const functions: Partial<
-    Record<string, (asked: Call["body"]) => unknown>
+    Record<string, (asked: Call["body"], organiser: string) => unknown>
   > = {
     // Cuts the rows as the real function does.
     upcoming_event_cards: (asked) => {
@@ -185,6 +192,22 @@ export async function startStandInDatabase() {
       });
       return "decided";
     },
+    my_events: (_asked, organiser) =>
+      sentFrom(organiser).map((review) => ({
+        event_id: review.event_id,
+        title: review.title,
+        state: stateOf(review),
+        refusal_reason: review.refusal_reason,
+        starts_at: review.performances[0].starts_at,
+      })),
+    // What is published stays, without a sender.
+    delete_my_account: (_asked, organiser) => {
+      for (const review of sentFrom(organiser)) {
+        reviews.splice(reviews.indexOf(review), 1);
+      }
+      accounts.endAll();
+      return null;
+    },
     take_due_emails: () => takeDue(emails),
     record_email_result: ({ email_id, ...result }) =>
       recordResult(emails, { id: email_id, ...result }),
@@ -201,10 +224,17 @@ export async function startStandInDatabase() {
       response.end(said === null ? undefined : JSON.stringify(said));
       return;
     }
-    const run = functions[path.replace("/rest/v1/rpc/", "")];
-    response.statusCode = run ? 200 : 404;
+    const name = path.replace("/rest/v1/rpc/", "");
+    const run = functions[name];
+    const organiser = accounts.emailOf(request);
     response.setHeader("Content-Type", "application/json");
-    response.end(JSON.stringify(run ? run(body) : {}));
+    if (forOrganisers.includes(name) && organiser === null) {
+      response.statusCode = 403;
+      response.end(JSON.stringify({ code: "42501", message: "Refused" }));
+      return;
+    }
+    response.statusCode = run ? 200 : 404;
+    response.end(JSON.stringify(run ? run(body, organiser ?? "") : {}));
   };
   let answer = answerByFunction;
 
@@ -275,6 +305,14 @@ export async function startStandInDatabase() {
     },
     stop,
   };
+}
+
+/** As `my_events()` tells it. */
+function stateOf({ decision, is_over, is_published }: ReviewRow): string {
+  if (decision === "refused") return "refused";
+  if (is_over) return "over";
+  if (is_published) return "published";
+  return decision === "approved" ? "hidden" : "waiting";
 }
 
 type SentDetails = Omit<EventRow, "event_id" | "last_performance"> & {
