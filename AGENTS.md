@@ -34,6 +34,7 @@ openspec validate --all --strict      # check specs and in-progress changes
 
 - Running locally with a database also needs `.env`, copied from `.env.example`. The verify command needs neither.
 - No npm command deploys: only the pipeline does, after a merge to `main` (`docs/deployment.md`). Never run `scripts/deploy.ts` or `wrangler deploy` unless the user asks for a deployment.
+- Locally, emails go to http://localhost:5173/__inbox (`scripts/local-inbox.ts`), never to real people. Never put a real `RESEND_API_KEY` in `.env`.
 - `collector/collect.ts` calls a real source and the online database. Only the pipeline runs it.
 
 ## Project layout

@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 import { EMAIL_SETTING_NAMES } from "./app/domain/email-settings";
+import { localInbox } from "./scripts/local-inbox";
 
 // Only settings that are named reach the Worker from .env. These are named here
 // and not as required in wrangler.jsonc, because the site works without them.
@@ -13,6 +14,7 @@ const noEmailSettings = Object.fromEntries(
 
 export default defineConfig(({ command }) => ({
   plugins: [
+    localInbox(),
     cloudflare({
       viteEnvironment: { name: "ssr" },
       // Not in a build, which would publish them as empty.

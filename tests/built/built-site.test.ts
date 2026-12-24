@@ -4,6 +4,7 @@ import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
 import { checkSite } from "../../scripts/check-site";
+import { LOCAL_API_KEY } from "../../scripts/local-inbox";
 import { safePort } from "../safe-port";
 import { type EventRow, startStandInDatabase } from "../stand-in-database";
 
@@ -135,4 +136,14 @@ test.each(["/", `/events/${EVENT_ID}`])(
 test("the file with the rules is built but isn't a page", async () => {
   expect(existsSync("build/client/_headers")).toBe(true);
   expect((await get("/_headers")).status).toBe(404);
+});
+
+test("the built site has no inbox for emails", async () => {
+  expect((await get("/__inbox")).status).toBe(404);
+  const response = await fetch(new URL("/__inbox/emails", siteUrl), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${LOCAL_API_KEY}` },
+    body: "{}",
+  });
+  expect(response.status).toBe(404);
 });

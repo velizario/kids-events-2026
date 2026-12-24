@@ -135,13 +135,14 @@ official sources ──► collection job (GitHub, daily) ┘
 | `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, reading and writing filters in an address, checking the email settings, turning texts into an email; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
-| `supabase/seed.sql` | Made-up events, for the local database only |
+| `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |
 | `collector/collect.ts` | One collection: which months and shows, skipping, storing and the log; only the pipeline runs it |
 | `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records |
 | `collector/fetch-page.ts` | Gets a source's pages slowly and honestly |
 | `collector/puppet-theatre.ts` | Reads the puppet theatre's pages |
 | `scripts/deploy.ts` | Puts the database changes and the site online, step by step; only the pipeline runs it |
 | `scripts/deployment-settings.ts` | Checks the deployment's settings, and makes the configuration that is published |
+| `scripts/local-inbox.ts` | Takes and shows the site's emails at `/__inbox`; only in the development server |
 | `scripts/check-site.ts` | Finds what is wrong with a built or published site |
 
 ## Data

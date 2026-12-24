@@ -10,6 +10,9 @@ declare
   working date[];
   weekend date[];
 begin
+  -- The SHA-256 of the made-up SITE_KEY in .env.example.
+  perform public.set_site_key('3c11e048fc2e3aa28f55e98e7770419b35313a2bf8fe5c6f9fea8f6973feaec5');
+
   select
     array_agg(today + n order by n)
       filter (where extract(isodow from today + n) < 6),
