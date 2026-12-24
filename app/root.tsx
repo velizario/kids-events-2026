@@ -11,6 +11,19 @@ import { LoadingBar } from "./components/loading-bar";
 import { hasAccounts } from "./lib/accounts-setting.server";
 import type { Route } from "./+types/root";
 import "./app.css";
+import headingFont from "./fonts/sofia-sans-extra-condensed-cyrillic.woff2?url";
+
+/** The largest text of a page, so its font is asked for before the styles. */
+export const links: Route.LinksFunction = () => [
+  {
+    rel: "preload",
+    href: headingFont,
+    as: "font",
+    type: "font/woff2",
+    // Fonts are always asked for like this; without it they'd be loaded twice.
+    crossOrigin: "anonymous",
+  },
+];
 
 export function loader({ request }: Route.LoaderArgs) {
   return { hasAccounts: hasAccounts(), origin: new URL(request.url).origin };

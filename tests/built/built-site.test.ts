@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { request } from "node:http";
+import { parse } from "node-html-parser";
 import { preview, type PreviewServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
@@ -112,6 +113,64 @@ test.each(["js", "css"] as const)(
     expect(headers.get("cache-control")).toBe(
       "public, max-age=31536000, immutable",
     );
+  },
+);
+
+/** The addresses that a built style file names. */
+async function addressesInStyles() {
+  const { body } = await get(await builtFile("css"));
+  return [...body.matchAll(/(?:url\(|@import )["']?([^"')]+)/g)].map(
+    ([, address]) => address,
+  );
+}
+
+test("the fonts are files of the site that can be kept for a year", async () => {
+  const fonts = (await addressesInStyles()).filter((address) =>
+    address.includes("woff2"),
+  );
+
+  expect(fonts).toHaveLength(4);
+  for (const font of fonts) {
+    expect(font).toMatch(/^\/assets\/sofia-sans-[^/]+\.woff2$/);
+    const { status, headers } = await get(font);
+    expect(status).toBe(200);
+    expect(headers.get("content-type")).toBe("font/woff2");
+    expect(headers.get("cache-control")).toBe(
+      "public, max-age=31536000, immutable",
+    );
+  }
+});
+
+test("the font of the headings is asked for early, and only once", async () => {
+  const { body } = await get("/");
+  const early = parse(body).querySelectorAll('link[rel="preload"][as="font"]');
+
+  expect(early).toHaveLength(1);
+  expect(early[0].getAttribute("href")).toContain("extra-condensed-cyrillic");
+  // Another address, or no `crossorigin`, would load the same font twice.
+  expect(await addressesInStyles()).toContain(early[0].getAttribute("href"));
+  expect(early[0].hasAttribute("crossorigin")).toBe(true);
+});
+
+test.each(["/", `/events/${EVENT_ID}`])(
+  "No other site is contacted: the page %s names only files of the site",
+  async (path) => {
+    const { body } = await get(path);
+    // Links to other sites are fine: nothing is asked until they are followed.
+    const named = parse(body)
+      .querySelectorAll("link, script, img, source, iframe, image, use")
+      .flatMap((element) =>
+        ["href", "src", "srcset"].map((name) => element.getAttribute(name)),
+      )
+      .filter((address) => address !== undefined);
+
+    expect(named).not.toEqual([]);
+    for (const address of [...named, ...(await addressesInStyles())]) {
+      expect(new URL(address, siteUrl).origin, address).toBe(
+        new URL(siteUrl).origin,
+      );
+    }
+    expect(body).not.toMatch(/<style|style="[^"]*url\(/);
   },
 );
 
