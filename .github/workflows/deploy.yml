@@ -55,3 +55,6 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          # `on` once the emails with codes are set up at Supabase. Not a secret:
+          # GitHub would hide every "on" in the log.
+          ORGANISER_ACCOUNTS: ${{ vars.ORGANISER_ACCOUNTS }}

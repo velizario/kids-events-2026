@@ -9,7 +9,7 @@ export const accountTexts = {
   email: "Имейл",
   sendCode: "Изпратете ми код",
   codeTitle: "Напишете кода",
-  codeHint: "8 цифри. Важи 15 минути.",
+  codeHint: "Само цифрите. Кодът важи 15 минути.",
   code: "Код от имейла",
   signIn: "Вход",
   noEmailYet:

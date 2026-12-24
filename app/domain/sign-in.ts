@@ -38,8 +38,11 @@ export function parseEmail(
   };
 }
 
-/** The 8 digits, also if they were typed in groups. Null if they aren't 8. */
+/**
+ * The digits, also if they were typed in groups. How many there are is a setting
+ * at Supabase, which allows 6 to 10. Null if it can't be a code.
+ */
 export function parseCode(typed: string): string | null {
   const code = typed.replace(/[\s-]/g, "");
-  return /^\d{8}$/.test(code) ? code : null;
+  return /^\d{6,10}$/.test(code) ? code : null;
 }

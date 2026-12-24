@@ -78,7 +78,7 @@ describe("signing in", () => {
 
   test.each([
     ["wrong", (code: string) => otherThan(code), true],
-    ["too short", (code: string) => code.slice(1), false],
+    ["too short", (code: string) => code.slice(3), false],
     ["words", () => "код", false],
     ["empty", () => "", false],
   ])("Wrong code: %s", async (_, change, isAsked) => {

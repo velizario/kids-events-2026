@@ -120,6 +120,15 @@ official sources ──► collection job (GitHub, daily) ┤
 4. The check of the sources calls `quiet_sources()` and fails if there is any. The site's own emails say the same, but only with email settings, and once.
 5. A database that can't be asked is a failure too. The log is like that of flow 10. It has numbers, sources and what to do, and never whom an email is for. A failed run is red on GitHub, which emails the owner.
 
+### Flow 14: an organiser signs in and sees their events
+1. All of it exists only with the setting `ORGANISER_ACCOUNTS=on`. Otherwise these addresses are a 404 and nothing links to them. `app/root.tsx` tells the pages which it is.
+2. `/sign-in` asks for the address and then for the code. `app/lib/sign-in-service.server.ts` has Supabase Auth send the code (10 seconds at most) and check it (3 seconds). The answer is the same whether there is an account or not. The log has a status and a code of the service, never the address, the code or the service's message.
+3. The two tokens go into the cookie `__Host-organiser`: `HttpOnly`, `Secure`, `SameSite=Lax`, 30 days. The middleware `withOrganiser` in `app/lib/organiser-session.server.ts` reads it for the pages that need it, renews tokens that run out within 30 seconds, sets or removes the cookie, and forbids storing the answer. If the service can't be reached, the cookie stays.
+4. The site reads the address from the token without checking its signature, only to show it and to fill it in. The database checks the token.
+5. `/my-events` shows what `my_events()` gives. A session that has ended leads to `/sign-in`. `/sign-out` ends the session at Supabase and removes the cookie, also when Supabase can't be reached. `/delete-account` asks once more and calls `delete_my_account()`.
+6. While signed in, the form for sending an event (flow 7) uses the account's address whatever the request says. The event is still sent as a visitor. The address is also in a hidden field, so nothing is lost if the session ends meanwhile.
+7. Supabase counts tries by IP address, and all of them come from the Worker: ADR 0004.
+
 ## Components
 
 | Path | Responsibility |
@@ -141,6 +150,11 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/email-settings.server.ts` | The settings for emails, all or none; server only |
 | `app/lib/review-link.server.ts` | Makes and checks the link with which the admin decides on an event; server only |
 | `app/lib/review.server.ts` | Reads a sent event for the admin and stores the decision, and logs a failure without anything typed; server only |
+| `app/lib/accounts-setting.server.ts` | Whether organisers can sign in; server only |
+| `app/lib/sign-in-service.server.ts` | Asks Supabase Auth for codes, sessions and signing out; server only |
+| `app/lib/organiser-session.server.ts` | Who is signed in during a request, and the cookie; server only |
+| `app/lib/organiser-account.server.ts` | Reads an organiser's events and deletes their account; server only |
+| `app/lib/use-focus.ts` | Moves the focus after an answer, and to the heading of a page that opens in place |
 | `app/lib/use-review-answer.ts` | Moves the focus after an answer on the page for deciding, and remembers that an event is over |
 | `app/lib/use-submission-steps.ts` | Decides which step of sending an event the open page shows, also after Back, and moves the focus |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
@@ -172,7 +186,7 @@ official sources ──► collection job (GitHub, daily) ┤
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: whether each source is on, since when, and when it was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `title_key()`, `match_key()`, `source_is_shown()`, `source_is_enabled()`, `quiet_sources()`, `take_due_alerts()` and `record_alert_result()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: whether each source is on, since when, and when it was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `title_key()`, `match_key()`, `source_is_shown()`, `source_is_enabled()`, `quiet_sources()`, `take_due_alerts()`, `record_alert_result()`, `organiser_email()`, `my_events()`, `delete_my_account()` and `delete_old_accounts()`. The daily jobs `delete-old-submissions` and `delete-old-accounts`, planned with the extension `pg_cron`. Supabase Auth keeps the accounts and sessions of organisers in its own schema `auth` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -229,6 +243,13 @@ A source that is on is quiet when its last successful collection, or being switc
 - It only looks at events with a row in `event_submissions`, so collected events and those typed in by hand are never touched.
 - `cron.job_run_details` lists each run. `docs/deployment.md` tells the owner where to look.
 
+`my_events()` and `delete_my_account()` are for organisers, with the role `authenticated`. Both ask `organiser_email()` first, which gives the proven address and raises `42501` for everybody else: the session must have begun with a code, not with a password, and must still exist.
+
+- An organiser's events are those in `event_submissions` with their address, without regard to capitals. No link between accounts and events is stored.
+- `my_events()` gives title, next date, state (`waiting`, `published`, `hidden`, `refused`, `over`) and reason, for as long as the submission is stored.
+- `delete_my_account()` deletes the account, the submissions, and the events that aren't published.
+- `delete_old_accounts()` runs every day at 02:40 UTC. It deletes accounts without a visit for 24 months, and addresses that weren't confirmed within a day.
+
 `upcoming_event_cards(as_of, page_size, page_offset, …filters)` chooses, groups and sorts the cards of the event list. `fetchEventPage()` in `app/lib/events.server.ts` reads it 25 cards at a time, asking for one more to learn whether there are more. The home page and `/upcoming-events` use it through `loadEventPage()`.
 
 - It returns one row per card: an event on one Sofia day, with its performances that haven't ended at `as_of`. A performance without a known end leaves when it starts, and one that runs past midnight stays under the day it started.
@@ -250,6 +271,7 @@ Rules that decide what is on a page live in database functions like these, becau
 | System | Protocol | Contract file |
 |---|---|---|
 | Supabase | HTTPS through `supabase-js` | `supabase/migrations/` |
+| Supabase Auth | HTTPS: four requests under `/auth/v1/` | `app/lib/sign-in-service.server.ts`; ADR 0004 |
 | Resend | HTTPS: one POST with JSON for each email | `app/lib/send-emails.server.ts`; ADR 0003 |
 | Sofia Puppet Theatre | its web pages, once a day | `docs/sources/sofia-puppet-theatre.md`; made-up copies of the pages in `tests/sources/` |
 | Supabase and Cloudflare, during a deployment | their command-line tools, `supabase` and `wrangler` | `scripts/deploy.ts` |
@@ -274,7 +296,7 @@ All workflows have read-only access to the repository. The checks need no secret
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
 - Environments: local, and one trial site online, at a `workers.dev` address with a random part. Anyone who has the address can open it. The first merge with `deploy.yml` creates it
-- Config and secrets: `.env` locally. Online, the site has Cloudflare secrets, which each deployment sets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the email settings of flow 11, which are `off` on a site without emails. The deployment's own six settings, its four optional ones for emails (`SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) and `SUPABASE_COLLECTOR_KEY` of the collection job and the daily checks are secrets of the GitHub repository
+- Config and secrets: `.env` locally. Online, the site has Cloudflare secrets, which each deployment sets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the email settings of flow 11, which are `off` on a site without emails, and `ORGANISER_ACCOUNTS`, a plain variable at GitHub. The deployment's own six settings, its four optional ones for emails (`SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) and `SUPABASE_COLLECTOR_KEY` of the collection job and the daily checks are secrets of the GitHub repository
 - Setup and everyday tasks: `docs/deployment.md`
 
 `.github/workflows/deploy.yml` starts when `main` changes, or by hand for `main`. There is one run at a time, and a run in progress finishes. After the checks, the job `deploy` builds the site and runs `scripts/deploy.ts`, the only step that gets the secrets. It stops at the first failure:

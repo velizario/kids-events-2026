@@ -30,7 +30,7 @@ Scenario names refer to `specs/organiser-accounts/spec.md` (OA), `event-submissi
 
 ### Task 3.1: Prepare the setting, the notice and the guide
 
-- [ ] 3.1 Prepare the setting, the notice and the guide (decisions 9, 10; PN). Failing tests: the setting in `tests/deploy.test.ts`, the notice in `tests/privacy.test.ts`. Then `scripts/deployment-settings.ts`, `deploy.yml`, the notice, ADR 0004, `docs/architecture.md`, `docs/deployment.md` (setting up the emails at Supabase, switching on and off, deleting somebody's account on request), `AGENTS.md`. Verify: `npm run verify` passes. Commit: `NOKEY: Prepare accounts for going online`
+- [x] 3.1 Prepare the setting, the notice and the guide (decisions 9, 10; PN). Failing tests: the setting in `tests/deploy.test.ts`, the notice in `tests/privacy.test.ts`. Then `scripts/deployment-settings.ts`, `deploy.yml`, the notice, ADR 0004, `docs/architecture.md`, `docs/deployment.md` (setting up the emails at Supabase, switching on and off, deleting somebody's account on request), `AGENTS.md`. Verify: `npm run verify` passes. Commit: `NOKEY: Prepare accounts for going online`
 
 ## 4. Final check
 

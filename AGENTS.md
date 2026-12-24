@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Keep this file sho
 
 ## What this app is
 
-A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from official sources that are switched on: the Sofia Puppet Theatre, and once they agree the Sofia Opera and Theatre Sofia. Anyone can also send an event through a form; it becomes public only when the admin publishes it, through the link in an email or in Supabase, and the sender gets the result by email. Emails are optional: without their settings the site sends none. Later, organisers get accounts. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, the form with a preview and a confirmation, a page where the admin decides on a sent event, a privacy notice, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
+A public website where parents in Sofia find events for children up to 12, on a phone and without an account. Events are collected every day from official sources that are switched on: the Sofia Puppet Theatre, and once they agree the Sofia Opera and Theatre Sofia. Anyone can also send an event through a form; it becomes public only when the admin publishes it, through the link in an email or in Supabase, and the sender gets the result by email. Emails are optional: without their settings the site sends none. Organisers can sign in with a code by email and see their events, once a setting switches that on. Today it has a home page that lists upcoming events and filters them, a page for each event with a calendar file for each date, the form with a preview and a confirmation, a page where the admin decides on a sent event, pages for an organiser's account, a privacy notice, and a health check. Merging to `main` puts it online at a secret address that search engines are told not to list. See `docs/product/brief.md` and `docs/product/roadmap.md`.
 
 ## Toolchain
 
@@ -34,7 +34,7 @@ openspec validate --all --strict      # check specs and in-progress changes
 
 - Running locally with a database also needs `.env`, copied from `.env.example`. The verify command needs neither.
 - No npm command deploys: only the pipeline does, after a merge to `main` (`docs/deployment.md`). Never run `scripts/deploy.ts` or `wrangler deploy` unless the user asks for a deployment.
-- Locally, emails go to http://localhost:5173/__inbox (`scripts/local-inbox.ts`), never to real people. Never put a real `RESEND_API_KEY` in `.env`.
+- Locally, emails go to http://localhost:5173/__inbox (`scripts/local-inbox.ts`), never to real people. Never put a real `RESEND_API_KEY` in `.env`. The codes for signing in come from the local database: http://localhost:54324.
 - `collector/collect.ts` calls a real source and the online database, and `scripts/daily-checks.ts` asks the online database whether emails are stuck or a source is no longer collected. Only the pipeline runs them.
 
 ## Project layout

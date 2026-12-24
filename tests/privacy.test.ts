@@ -9,11 +9,15 @@ let app: Awaited<ReturnType<typeof startApp>>;
 let status: number;
 let page: HTMLElement;
 
-beforeAll(async () => {
-  app = await startApp();
+async function openNotice() {
   const response = await fetch(new URL("/privacy", app.siteUrl));
   status = response.status;
   page = parse(await response.text());
+}
+
+beforeAll(async () => {
+  app = await startApp();
+  await openNotice();
 }, 60_000);
 
 afterAll(() => app?.stop());
@@ -156,3 +160,26 @@ test("a parent who only browses learns about technical data and cookies", () => 
     "Ако изберете възраст във филтрите, я използваме само за да покажем подходящи събития и не я пазим.",
   );
 });
+
+// The last test: it starts the site again, with accounts.
+test("Organiser reads the notice: what an account keeps, and until when", async () => {
+  const heading = "Ако си направите профил за организатор";
+  expect(page.querySelector("main")!.text).not.toContain(heading);
+
+  await app.stop();
+  app = await startApp({ hasAccounts: true });
+  await openNotice();
+
+  const account = under(heading);
+  expect(account).toContain("Пазим имейла ви и кога сте влизали");
+  expect(account).toContain("чл. 6, пар. 1, буква „б“");
+  expect(account).toContain("една необходима бисквитка");
+  expect(account).toContain("до 30 дни след последното ви посещение");
+  expect(account).toContain("Resend доставя кода");
+  expect(account).toContain("Можете сами да изтриете профила си");
+  expect(account).toContain("Публикуваните събития остават");
+  expect(account).toContain("24 месеца");
+  expect(under("Когато разглеждате сайта")).toContain(
+    "Не използваме бисквитки за проследяване",
+  );
+}, 60_000);

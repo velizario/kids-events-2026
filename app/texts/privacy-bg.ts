@@ -6,17 +6,26 @@ export const CONTACT_EMAIL = "velizar.stoyanov@gmail.com";
 const LAST_CHANGED = "24 декември 2026 г.";
 
 type TextLink = { text: string; href: string };
+/** The parts of a text follow each other without anything between them. */
+type Section = { heading: string; text: (string | TextLink)[] };
 
 const contactEmail: TextLink = {
   text: CONTACT_EMAIL,
   href: `mailto:${CONTACT_EMAIL}`,
 };
 
+/** Only for a site where organisers can sign in. */
+export const accountsSection: Section = {
+  heading: "Ако си направите профил за организатор",
+  text: [
+    "Пазим имейла ви и кога сте влизали. Имейлът ни трябва, за да ви изпратим код за вход и да ви покажем събитията, изпратени от него. Правим това, защото сте поискали профил (чл. 6, пар. 1, буква „б“ от Регламент (ЕС) 2016/679). Resend доставя кода и пази копие от имейла до 30 дни. При влизане браузърът ви получава една необходима бисквитка, с която оставате в профила си. Тя важи до 30 дни след последното ви посещение или докато излезете. Можете сами да изтриете профила си по всяко време. Тогава изтриваме имейла ви и събитията, които не са публични. Публикуваните събития остават, но не пазим кой ги е изпратил. Профил, в който не сте влизали 24 месеца, изтриваме сами. Ако поискате код, но не го използвате, изтриваме имейла ви до два дни.",
+  ],
+};
+
 export const privacyNotice: {
   title: string;
   lastChanged: string;
-  /** The parts of a text follow each other without anything between them. */
-  sections: { heading: string; text: (string | TextLink)[] }[];
+  sections: Section[];
 } = {
   title: "Лични данни",
   lastChanged: `Последна промяна: ${LAST_CHANGED}`,

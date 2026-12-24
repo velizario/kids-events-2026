@@ -27,7 +27,7 @@ One repository, TypeScript throughout.
 | Build tool | Vite with the Cloudflare plugin | Vite 8.4.5, plugin 1.72.3 |
 | Styling | Tailwind CSS | 4.3.5 |
 | Hosting | Cloudflare Workers, deployed with Wrangler | Wrangler 4.176.2 |
-| Database, organiser login, pictures | Supabase, Frankfurt region | supabase-js 2.121.0, CLI 3.7.0 |
+| Database, organiser login (see ADR 0004), pictures | Supabase, Frankfurt region | supabase-js 2.121.0, CLI 3.7.0 |
 | Event collection | A scheduled GitHub job; see ADR 0002. First planned: a separate Worker started by a Cloudflare Cron Trigger | – |
 | Email | Resend, Ireland sending region, called without its package; see ADR 0003 | – |
 | Tests | Vitest and Playwright | 5.1.2 and 1.66.1 |

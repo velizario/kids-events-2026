@@ -24,4 +24,4 @@ Considered: the Worker on Cloudflare's paid plan, for $5 a month. It remains the
 - GitHub can delay or drop a scheduled run, and a dropped one sends no email. `keep-events-current` has to notice events that weren't checked for too long.
 - Each source needs its own page reader, tested against saved pages, and a record in `docs/sources/`.
 - A source in free text, such as the city library, can't be read this way. Using AI for it needs a new ADR with the service, a cost limit and data rules, and the source's permission for that use.
-- The job's database key can only store collections. It could also manage login accounts, so this must be reviewed before `organiser-accounts`.
+- The job's database key can only store collections. It could also manage login accounts, so this must be reviewed before `organiser-accounts`. Reviewed in ADR 0004.
