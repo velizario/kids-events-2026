@@ -124,6 +124,17 @@ describe("without encryption", () => {
     expect(await problems()).toEqual([PROBLEM]);
   });
 
+  test("once the time is up, it isn't asked any more", async () => {
+    const problems = await checkSite(siteUrl, {
+      plainUrl: siteUrl + "/plain",
+      until: Date.now() - 1,
+    });
+    expect(problems).toContain(
+      "Without encryption: not checked, the time was up",
+    );
+    expect(requested).toEqual([]);
+  });
+
   test("one that doesn't answer at all is fine", async () => {
     const problems = await checkSite(siteUrl, {
       plainUrl: `http://127.0.0.1:${await safePort()}/`,

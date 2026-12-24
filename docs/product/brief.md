@@ -35,9 +35,9 @@ From launch: at least 40 upcoming events at any time, and under 30 minutes of ad
 4. They open an event: short description, address, ages, price, organiser and when it was last checked. They can share it, add it to their calendar or open directions.
 5. They follow a link to the organiser or original source to book.
 6. A business, or the admin, submits an event through one simple form without an account. The admin approves or rejects it from an email, and the sender hears the result.
-7. An organiser can also create an account, submit events while logged in and see their status.
+7. An organiser can also create an account, submit events while logged in and see their status. They cancel an event at once, or send a change for approval.
 
-All of this is ready before the public launch. Changing or cancelling an event from the account follows right after; until then organisers email the admin.
+All of this is ready before the public launch.
 
 **Content:** dated events for children up to 12: theatre, workshops, concerts, museums, festivals, sport.
 **Language:** Bulgarian, built so that English can be added.

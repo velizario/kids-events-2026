@@ -123,17 +123,23 @@ isOneToOne: false
                   ]
                 },"event_submissions": {
                   Row: {
-                    "contact_email": string,"decided_at": string | null,"decision": string | null,"event_id": string,"fingerprint": string,"refusal_reason": string | null,"submitted_at": string
+                    "changes_event": string | null,"contact_email": string,"decided_at": string | null,"decision": string | null,"event_id": string,"fingerprint": string,"refusal_reason": string | null,"submitted_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact_email": string,"decided_at"?: string | null,"decision"?: string | null,"event_id": string,"fingerprint": string,"refusal_reason"?: string | null,"submitted_at"?: string
+                    "changes_event"?: string | null,"contact_email": string,"decided_at"?: string | null,"decision"?: string | null,"event_id": string,"fingerprint": string,"refusal_reason"?: string | null,"submitted_at"?: string
                   }
                   Update: {
-                    "contact_email"?: string,"decided_at"?: string | null,"decision"?: string | null,"event_id"?: string,"fingerprint"?: string,"refusal_reason"?: string | null,"submitted_at"?: string
+                    "changes_event"?: string | null,"contact_email"?: string,"decided_at"?: string | null,"decision"?: string | null,"event_id"?: string,"fingerprint"?: string,"refusal_reason"?: string | null,"submitted_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "event_submissions_changes_event_fkey"
+      columns: ["changes_event"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "event_submissions_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: true
@@ -143,14 +149,14 @@ isOneToOne: true
                   ]
                 },"events": {
                   Row: {
-                    "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"category": string,"checked_at": string | null,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"source": string | null,"source_key": string | null,"title": string,"venue": string | null
+                    "address": string | null,"age_max": number | null,"age_min": number | null,"area": string | null,"cancelled_at": string | null,"category": string,"checked_at": string | null,"created_at": string,"description": string | null,"id": string,"is_published": boolean,"organiser": string | null,"organiser_url": string | null,"price_max": number | null,"price_min": number | null,"source": string | null,"source_key": string | null,"title": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category": string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title": string,"venue"?: string | null
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"cancelled_at"?: string | null,"category": string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title": string,"venue"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"category"?: string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title"?: string,"venue"?: string | null
+                    "address"?: string | null,"age_max"?: number | null,"age_min"?: number | null,"area"?: string | null,"cancelled_at"?: string | null,"category"?: string,"checked_at"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_published"?: boolean,"organiser"?: string | null,"organiser_url"?: string | null,"price_max"?: number | null,"price_min"?: number | null,"source"?: string | null,"source_key"?: string | null,"title"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     
@@ -238,6 +244,15 @@ isOneToOne: false
 "admin_unblock_sender":
 { Args: { "blocked_email": string }; Returns: string
                            },
+"allow_sending_again":
+{ Args: { "sent_id": string }; Returns: undefined
+                           },
+"apply_change":
+{ Args: { "change_id": string,"changed_event": string }; Returns: undefined
+                           },
+"change_my_event":
+{ Args: { "submission": Json,"wanted_id": string }; Returns: string
+                           },
 "check_admin":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -270,7 +285,7 @@ isOneToOne: false
                            },
 "event_details":
 { Args: { "as_of": string,"wanted_id": string }; Returns: {
-              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"unchecked_since": string,"venue": string
+              "address": string,"age_max": number,"age_min": number,"area": string,"category": string,"checked_at": string,"description": string,"event_id": string,"is_cancelled": boolean,"last_performance": Json,"organiser": string,"organiser_url": string,"performances": Json,"price_max": number,"price_min": number,"title": string,"unchecked_since": string,"venue": string
             }[]
                            },
 "event_is_over":
@@ -294,12 +309,27 @@ isOneToOne: false
 "is_admin_email":
 { Args: { "email": string }; Returns: boolean
                            },
+"is_put_away":
+{ Args: { "wanted_id": string }; Returns: boolean
+                           },
+"last_change":
+{ Args: { "wanted_id": string }; Returns: Json
+                           },
+"lock_own_event":
+{ Args: { "my_email": string,"wanted_id": string }; Returns: boolean
+                           },
+"manage_my_event":
+{ Args: { "step": string,"wanted_id": string }; Returns: string
+                           },
 "match_key":
 { Args: { "written": string }; Returns: string
                            },
+"my_event":
+{ Args: { "wanted_id": string }; Returns: Json
+                           },
 "my_events":
 { Args: Record<PropertyKey, never>; Returns: {
-              "event_id": string,"refusal_reason": string,"starts_at": string,"state": string,"title": string
+              "change_refusal_reason": string,"change_state": string,"event_id": string,"refusal_reason": string,"starts_at": string,"state": string,"title": string
             }[]
                            },
 "organiser_email":
@@ -337,6 +367,9 @@ isOneToOne: false
 "store_collection":
 { Args: { "accept_fewer"?: boolean,"collected_events": Json,"collected_source": string,"from_day": string,"until_day": string }; Returns: Json
                            },
+"store_submission":
+{ Args: { "changed_event": string,"submission": Json }; Returns: string
+                           },
 "submission_for_review":
 { Args: { "site_key": string,"wanted_id": string }; Returns: Json
                            },
@@ -370,6 +403,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "emails_waiting": number,"events_waiting": number,"has_site_key": boolean
             }[]
+                           },
+"withdraw_waiting":
+{ Args: { "wanted_id": string }; Returns: boolean
                            }
           }
           Enums: {

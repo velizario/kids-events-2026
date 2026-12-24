@@ -331,3 +331,10 @@ When two events from different origins have the same title, start at the same mo
 #### Scenario: Address of the other version
 - **WHEN** a visitor opens the address of the version that isn't listed
 - **THEN** its page works as before
+
+### Requirement: Cancelled events aren't listed
+A cancelled event SHALL NOT be in the list, in filtered lists or in the file for search engines. When its cancelling is taken back, it SHALL be listed again.
+
+#### Scenario: Cancelled today
+- **WHEN** an organiser cancels an event and a parent then opens the list
+- **THEN** the event isn't there

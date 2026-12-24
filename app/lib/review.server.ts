@@ -1,4 +1,4 @@
-import type { EventReview, Verdict } from "../domain/review";
+import type { Decision, EventReview, Verdict } from "../domain/review";
 import { type DetailsRow, toDetails } from "./event-details.server";
 import { codeForLog, logFailure } from "./log.server";
 import { createSupabaseClient } from "./supabase.server";
@@ -6,10 +6,11 @@ import { createSupabaseClient } from "./supabase.server";
 /** What `submission_for_review()` gives; the generated types only say JSON. */
 type ReviewRow = DetailsRow & {
   contact_email: string;
-  decision: Verdict | null;
+  decision: Decision | null;
   refusal_reason: string | null;
   is_over: boolean;
   is_published: boolean;
+  changes: (DetailsRow & { is_published: boolean }) | null;
 };
 
 type LoadedReview =
@@ -24,6 +25,7 @@ const OUTCOMES = new Map<unknown, Outcome>([
   ["decided", "decided"],
   ["already_approved", "alreadyDecided"],
   ["already_refused", "alreadyDecided"],
+  ["already_withdrawn", "alreadyDecided"],
   ["over", "over"],
   ["not_found", "notFound"],
 ]);
@@ -97,5 +99,9 @@ function toReview(row: ReviewRow): EventReview {
     isPublished: row.is_published,
     refusalReason: row.refusal_reason,
     isOver: row.is_over,
+    changes: row.changes && {
+      event: toDetails(row.changes),
+      isPublished: row.changes.is_published,
+    },
   };
 }

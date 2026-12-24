@@ -32,6 +32,11 @@ const sofiaClock = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 
+/** The time of an ISO 8601 moment in Sofia, as HH:MM. */
+export function sofiaTime(moment: string): string {
+  return sofiaClock.format(new Date(moment));
+}
+
 /**
  * The moment of a date (YYYY-MM-DD) and a time (HH:MM) in Sofia, or null if
  * there is no such date or time, also because the clocks skip it in March. Of

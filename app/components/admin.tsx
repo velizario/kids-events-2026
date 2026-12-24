@@ -156,7 +156,7 @@ function Waiting({
       )}
       {events.length > 0 && (
         <ul role="list" className="mt-3 space-y-3">
-          {events.map(({ eventId, title, startsAt, reviewLink }) => (
+          {events.map(({ eventId, title, startsAt, reviewLink, isChange }) => (
             <li key={eventId} className={ITEM}>
               <a
                 href={reviewLink ?? `/admin/events/${eventId}`}
@@ -165,6 +165,7 @@ function Waiting({
                 {title}
               </a>
               <p className="text-muted">
+                {isChange && <>{adminTexts.isChange}. </>}
                 <Day startsAt={startsAt} asOf={asOf} />
               </p>
             </li>

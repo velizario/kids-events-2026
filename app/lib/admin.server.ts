@@ -109,7 +109,12 @@ export async function isAdmin(organiser: Organiser): Promise<boolean> {
 
 /** What `admin_overview()` gives; the generated types only say JSON. */
 type OverviewRow = {
-  waiting: { event_id: string; title: string; starts_at: string | null }[];
+  waiting: {
+    event_id: string;
+    title: string;
+    starts_at: string | null;
+    is_change: boolean;
+  }[];
   sources: {
     name: string;
     is_enabled: boolean;
@@ -126,10 +131,11 @@ export async function loadOverview(ask: Ask): Promise<AdminOverview | null> {
   const settings = emailSettings();
   return {
     waiting: await Promise.all(
-      waiting.map(async ({ event_id, title, starts_at }) => ({
+      waiting.map(async ({ event_id, title, starts_at, is_change }) => ({
         eventId: event_id,
         title,
         startsAt: starts_at,
+        isChange: is_change,
         reviewLink: settings && (await reviewLink(settings, event_id)),
       })),
     ),

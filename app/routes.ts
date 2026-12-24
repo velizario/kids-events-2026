@@ -13,6 +13,8 @@ export default [
   route("events/:eventId/report/sent", "routes/report-sent.tsx"),
   route("health", "routes/health.ts"),
   route("my-events", "routes/my-events.tsx"),
+  route("my-events/:eventId", "routes/my-event.tsx"),
+  route("my-events/:eventId/change", "routes/change-event.tsx"),
   route("privacy", "routes/privacy.tsx"),
   route("review-event/:eventId", "routes/review-event.tsx"),
   route("robots.txt", "routes/robots.ts"),

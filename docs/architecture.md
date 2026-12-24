@@ -110,8 +110,9 @@ official sources ──► collection job (GitHub, daily) ┤
 3. `POST` decides with `decide_submission()`. `parseReason()` in `app/domain/review.ts` checks the reason first: more than 500 characters, or one that the database can't store, is a 422. An unknown button is a 400.
 4. After a decision, also an earlier one, a 303 leads back to the link. The page then says what was decided and offers no choice. It links to the event's page only while the event is public. The first decision stands. A new one starts sending the email to the sender (flow 11).
 5. An event without a date left can only be refused; a request to publish it is a 409. If the decision can't be confirmed within 3 seconds, the answer is a 503 with the reason still in its field. Trying again is safe. Without scripts the same 3 seconds also cover reading the event again, and the page can come without it.
-6. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The site never logs the code of the link, and Cloudflare's logs leave out what comes after `?` in the address. They can hold request headers, so every answer of this address, also for scripts, has `Referrer-Policy: strict-origin`: the page's requests name only the site's origin as `Referer`. Not `no-referrer`, because the forms would then send `Origin: null` and be refused. `strict-origin` would name the origin to other sites too, so the page's links to them have `noreferrer`.
-7. All of it works without scripts. With them, a request that gets no answer keeps the page and the reason, with a notice.
+6. A change of a public event (flow 19) comes here too. The page says so, lists what differs (`eventChanges()` in `app/texts/event-changes-bg.ts`) and links to the public version. Approving puts the change into the event that it changes, whose address stays. What the organiser took back can't be decided.
+7. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The site never logs the code of the link, and Cloudflare's logs leave out what comes after `?` in the address. They can hold request headers, so every answer of this address, also for scripts, has `Referrer-Policy: strict-origin`: the page's requests name only the site's origin as `Referer`. Not `no-referrer`, because the forms would then send `Origin: null` and be refused. `strict-origin` would name the origin to other sites too, so the page's links to them have `noreferrer`.
+8. All of it works without scripts. With them, a request that gets no answer keeps the page and the reason, with a notice.
 
 ### Flow 13: tell the owner what the site can't
 1. `.github/workflows/daily-checks.yml` runs `scripts/daily-checks.ts` every day, or by hand. It is apart from the collection, so stopping that doesn't stop it, and apart from the site, whose own emails may be what fails.
@@ -152,6 +153,12 @@ official sources ──► collection job (GitHub, daily) ┤
 2. `/robots.txt` forbids nothing and names `/sitemap.xml`, which holds the public pages and the events of `upcoming_event_ids()`. While listing is off, both are a 404.
 3. Public pages name their one address (`app/lib/page-address.tsx`). An event's page also has its dates as schema.org `Event` data (`app/domain/event-markup.ts`), without anything that isn't stated.
 
+### Flow 19: an organiser cancels or changes their event
+1. `/my-events/<id>` shows one event from `my_event()` and only the steps that its state allows. Somebody else's event is a 404. Each step is a form that calls `manage_my_event()`, and the page then says what became of it. Repeating it is safe.
+2. A cancelled event leaves the list at once. Its page stays, says so above everything else, and has no calendar files. Bringing it back needs no approval, because nothing about it has changed.
+3. `/my-events/<id>/change` is the form of flow 7, filled in by `formOfEvent()` in `app/domain/change-form.ts`. Both forms share their steps: `answerSubmission()` in `app/lib/answer-submission.server.ts`. The dates in the form replace all earlier ones. If the session has ended (401), or the event can't be changed now or another change waits (409), what was typed stays.
+4. The admin decides as in flow 12, and the organiser gets the result by email. Until then the public version stays. Cancelling the event also withdraws its change.
+
 ## Components
 
 | Path | Responsibility |
@@ -168,6 +175,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/form-fields.server.ts` | Reads the fields of a form from a request, up to a size; server only |
 | `app/lib/submission-request.server.ts` | Reads the form for sending an event from a request; server only |
+| `app/lib/answer-submission.server.ts`, `app/lib/submission-steps.ts` | The steps that the forms for sending and for changing an event share, on the server and in the browser |
 | `app/lib/send-submission.server.ts` | Sends a checked event to the database, and logs a failure without anything typed; server only |
 | `app/lib/send-emails.server.ts` | Sends the emails that are due, and stores and logs what became of them; server only |
 | `app/lib/email-settings.server.ts` | The settings for emails, all or none; server only |
@@ -176,7 +184,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/accounts-setting.server.ts` | Whether organisers can sign in; server only |
 | `app/lib/sign-in-service.server.ts` | Asks Supabase Auth for codes, sessions and signing out; server only |
 | `app/lib/organiser-session.server.ts` | Who is signed in during a request, and the cookie; server only |
-| `app/lib/organiser-account.server.ts` | Reads an organiser's events and deletes their account; server only |
+| `app/lib/organiser-account.server.ts` | Reads, cancels, withdraws and changes an organiser's events, and deletes their account; server only |
 | `app/lib/admin.server.ts` | Asks the database as the admin, and turns everybody else away; server only |
 | `app/lib/use-focus.ts` | Moves the focus after an answer, and to the heading of a page that opens in place |
 | `app/lib/use-review-answer.ts` | Moves the focus after an answer on the page for deciding, and remembers that an event is over |
@@ -240,7 +248,7 @@ A collected event that wasn't checked for more than 3 days is marked: `upcoming_
 - Only visitors' role may call them, and only the right key opens them. A missing or wrong key raises `42501`, and so does any key while none is stored. The database has only the key's SHA-256, which the administrator stores or replaces with `set_site_key(key_hash)`.
 - They reach only events with a row in `event_submissions`, never collected ones or those typed in by hand.
 - `submission_for_review()` returns what `event_details()` gives, but with all performances, and the sender's email, the decision, the reason, whether the event is over and whether it is public now (`is_published`): the administrator can hide an event after it was approved. It returns null if there is no such event.
-- `decide_submission()` returns `decided`, `already_approved`, `already_refused`, `over` or `not_found`. `approved` publishes the event at once. `refused` keeps it unpublished, with an optional reason of at most 500 characters.
+- `decide_submission()` returns `decided`, `already_approved`, `already_refused`, `already_withdrawn`, `over` or `not_found`. `approved` publishes the event at once, or replaces the details and dates of the event that a change is for. `refused` keeps it unpublished, with an optional reason of at most 500 characters.
 - The first decision stands, also when two come at once. An event that the administrator published by hand counts as approved. An event without a date left can only be refused.
 - Invalid input raises `22023` with a message that never repeats it. The table has no rules of its own, because Postgres would write the email and the reason into its log.
 - `decide_submission_as_admin(wanted_id, verdict, reason)` does the same without a key, for the administrator only.
@@ -266,13 +274,16 @@ A source that is on is quiet when its last successful collection, or being switc
 
 - An event that is unpublished at that moment is deleted too, with its performances. A published one stays.
 - The last date is the latest end, or start if the end isn't known. Without any performance, the time of sending counts.
+- The changes of an event go with its submission, also one that still waits.
 - It only looks at events with a row in `event_submissions`, so collected events and those typed in by hand are never touched.
 - `cron.job_run_details` lists each run. `docs/deployment.md` tells the owner where to look.
 
-`my_events()` and `delete_my_account()` are for organisers, with the role `authenticated`. Both ask `organiser_email()` first, which gives the proven address and raises `42501` for everybody else: the session must have begun with a code, not with a password, and must still exist.
+`my_events()`, `my_event()`, `manage_my_event()`, `change_my_event()` and `delete_my_account()` are for organisers, with the role `authenticated`. All ask `organiser_email()` first, which gives the proven address and raises `42501` for everybody else: the session must have begun with a code, not with a password, and must still exist.
 
 - An organiser's events are those in `event_submissions` with their address, without regard to capitals. No link between accounts and events is stored.
-- `my_events()` gives title, next date, state (`waiting`, `published`, `hidden`, `refused`, `over`) and reason, for as long as the submission is stored.
+- `my_events()` gives title, next date, state (`waiting`, `published`, `cancelled`, `hidden`, `refused`, `over`) and reason, for as long as the submission is stored, and whether a change waits or was refused last. `my_event(wanted_id)` gives one of them with everything that is public about it. Neither gives changes as events, or what was withdrawn.
+- `manage_my_event(wanted_id, step)` does `cancel`, `restore` or `withdraw` at once. `events.cancelled_at` keeps an event off the list, while its page stays. `withdraw` is for what waits: the event itself, or a change of it.
+- `change_my_event(wanted_id, submission)` stores a change as a sent event of its own, with `event_submissions.changes_event`. It goes through the same checks and limit as `submit_event()`. At most one waits for each event, and triggers keep it from ever being public itself. Once it is decided or withdrawn, its details are kept no longer than those of any sent event.
 - `delete_my_account()` deletes the account, the submissions, and the events that aren't published.
 - `delete_old_accounts()` runs every day at 02:40 UTC. It deletes accounts without a visit for 24 months, addresses that weren't confirmed within a day, and what the sign-in service logged more than 30 days ago.
 - The sign-in service names each address in `auth.audit_log_entries`. The trigger `forget_deleted_account` on `auth.users` removes those entries with the account, however it is deleted.

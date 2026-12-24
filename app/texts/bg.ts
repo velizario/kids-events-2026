@@ -5,7 +5,7 @@ import type {
   DateRow,
   FieldMistakes,
 } from "../domain/submission";
-import type { ReasonMistake, ReviewNotice, Verdict } from "../domain/review";
+import type { Decision, ReasonMistake, ReviewNotice } from "../domain/review";
 import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
@@ -44,6 +44,9 @@ export const texts = {
   practicalHeading: "Място, цена и организатор",
   descriptionHeading: "Описание",
   noUpcomingDates: "Няма предстоящи дати.",
+  cancelled: "Събитието е отменено.",
+  cancelledDetails:
+    "Организаторът съобщи, че няма да се състои. Датите по-долу вече не важат.",
   lastDate: "Последна дата",
   directions: "Упътване",
   addToCalendar: "Добавете в календара",
@@ -162,6 +165,12 @@ export const submissionNotices: Record<SubmissionNotice, string> = {
   // the answer is missing.
   notConfirmed:
     "Не можем да потвърдим, че получихме събитието. Написаното е още тук. Опитайте отново след малко. Едно и също събитие няма да се запише два пъти.",
+  signedOut:
+    "Вече не сте влезли в профила си. Написаното е още тук. Отворете входа за организатори в нов раздел, влезте и опитайте отново тук.",
+  changeWaits:
+    "Тази промяна не е записана, защото друга ваша промяна на събитието вече чака одобрение. Написаното е още тук. Отворете „Моите събития“ в нов раздел, оттеглете първата промяна и опитайте отново тук.",
+  notChangeable:
+    "Промяната не е записана. Събитието вече не може да се променя, защото е отменено, скрито или минало. Написаното е още тук. В „Моите събития“ ще видите какво е станало.",
   tooLarge:
     "Текстът е твърде дълъг. Съкратете описанието до 2000 знака и опитайте отново.",
   tooMany:
@@ -282,6 +291,26 @@ export const reviewTexts = {
     "Изпратено е през сайта и още не е публично. Ето как ще изглежда страницата му. Решавате под него.",
   senderEmail: "Имейл на човека, който го изпрати",
   firstStands: "Първото решение остава и не може да се промени тук.",
+  withdrawnDetails:
+    "Човекът, който го изпрати, се отказа. Няма какво да решавате.",
+  changeHeading: "Решете дали да приемете промяната",
+  changeDetails:
+    "Организаторът иска да промени публикувано събитие. По-долу е какво се променя и как ще изглежда страницата. Решавате под нея.",
+  changesHeading: "Какво се променя",
+  before: "Беше",
+  after: "Ще стане",
+  nothingDiffers: "Няма разлика между старите и новите данни.",
+  changeOfHidden:
+    "Събитието сега е скрито. Ако приемете промяната, то остава скрито, но с новите данни.",
+  toPublicVersion: "Вижте страницата сега",
+  acceptHeading: "Приемане на промяната",
+  acceptDetails:
+    "Новите данни веднага ще заменят старите. Организаторът ще получи имейл.",
+  accept: "Приемете промяната",
+  refuseChangeHeading: "Отказване на промяната",
+  refuseChangeDetails:
+    "Старите данни остават. Организаторът ще получи имейл. Ако напишете причина, тя ще е в него.",
+  refuseChange: "Откажете промяната",
   toEvent: "Вижте страницата на събитието",
   eventNotShown: "В момента не можем да покажем събитието.",
   publishHeading: "Публикуване на събитието",
@@ -312,7 +341,13 @@ export const reviewMistakes: Record<ReasonMistake, string> = {
     "В причината има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
 };
 
-export function formatDecision(decision: Verdict, isPublic: boolean): string {
+export function formatDecision(
+  decision: Decision,
+  isPublic: boolean,
+  isChange: boolean,
+): string {
+  if (isChange) return `Вече е решено: промяната е ${changeResults[decision]}.`;
+  if (decision === "withdrawn") return "Вече е решено: събитието е оттеглено.";
   const result =
     decision === "refused"
       ? "отказано"
@@ -321,6 +356,12 @@ export function formatDecision(decision: Verdict, isPublic: boolean): string {
         : "одобрено, но сега не е публично";
   return `Вече е решено: събитието е ${result}.`;
 }
+
+const changeResults: Record<Decision, string> = {
+  approved: "приета",
+  refused: "отказана",
+  withdrawn: "оттеглена",
+};
 
 export function formatRefusalReason(reason: string | null): string {
   return reason === null ? "Не е посочена причина." : `Причина: ${reason}`;
@@ -478,4 +519,12 @@ export function formatChosenFilters(
     ...(price === null ? [] : [priceNames[price].toLowerCase()]),
   ];
   return `Избрани филтри: ${names.join(", ")}`;
+}
+
+/** An event's title for shared links, where the page's notice isn't seen. */
+export function formatEventTitle(event: {
+  title: string;
+  isCancelled?: true;
+}): string {
+  return event.isCancelled ? `Отменено: ${event.title}` : event.title;
 }

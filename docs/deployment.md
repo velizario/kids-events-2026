@@ -349,7 +349,7 @@ New events still wait in the database. The [daily check](#read-a-red-daily-check
 
 ## Accounts for organisers
 
-Organisers can sign in with a code by email and see what became of their events. This is off until you set it up, and everything else works without it. The names of menus at Supabase and Resend come from their documentation and weren't checked.
+Organisers can sign in with a code by email, see what became of their events, cancel them and send changes. A cancelled event leaves the list without asking you. A change waits for your decision, like a new event. This is off until you set it up, and everything else works without it. The names of menus at Supabase and Resend come from their documentation and weren't checked.
 
 You need your [own domain at Resend](#5-send-from-your-own-domain) first: the codes go to other people.
 
@@ -513,11 +513,15 @@ The results show the senders' emails. Use them only for questions about the even
    ```sql
    select
      case
+       when e.is_published and e.cancelled_at is not null then 'cancelled'
        when e.is_published then 'public'
+       when s.decision = 'withdrawn' then 'withdrawn'
        when s.decision = 'refused' then 'refused'
+       when s.decision = 'approved' and s.changes_event is not null then 'accepted'
        when s.decision = 'approved' then 'hidden'
        else 'waiting'
      end as state,
+     s.changes_event as changes_the_event,
      e.id, s.contact_email, s.submitted_at, e.title, e.category, e.description,
      (
        select string_agg(
@@ -536,7 +540,7 @@ The results show the senders' emails. Use them only for questions about the even
    order by e.is_published or s.decision is not null, s.submitted_at;
    ```
 
-2. Each row is one event. Those with `waiting` come first, the oldest at the top. `hidden` means that you published the event and hid it again. No rows means that there is nothing to look at.
+2. Each row is one event. Those with `waiting` come first, the oldest at the top. `hidden` means that you published the event and hid it again. `cancelled` and `withdrawn` are the organiser's doing. If `changes_the_event` isn't `NULL`, the row is a change of the public event with that ID: compare it with that event's page. No rows means that there is nothing to look at.
 3. Read all of its details. `NULL` means that the sender didn't state it. A price of 0 means free.
 4. If there is a link to the organiser, open it and compare the title, dates, place, age and price. Look for personal data, above all about children. If something is unclear, write to the sender. Put the event's title and its last date in the subject, and give the conversation a label in Gmail, the same one for all, for example `Изпратени събития`. You need both to [delete these emails](#delete-your-emails-about-an-event) later.
 5. Copy the event's `id`. You need it for everything below.
@@ -563,10 +567,11 @@ If the site sends emails, the sender gets the result of this too.
    |---|---|
    | `decided` | Your decision is stored. |
    | `already_approved` or `already_refused` | Someone decided before, and that stands. Nothing has changed. |
+   | `already_withdrawn` | The organiser took it back. There is nothing to decide. |
    | `over` | All dates have passed, so the event can't be published any more. |
    | `not_found` | Nobody sent an event with this ID: check the ID. |
 
-4. If you published it, open your address with `/events/` and the ID after it, and look at the page.
+4. If you published it, open your address with `/events/` and the ID after it, and look at the page. After a change, use the ID of the event that it changes.
 5. If the site sends no emails, tell the sender the result yourself. If you may set up emails later, also [remove the email](#remove-an-email-that-waits) that waits for them: otherwise it goes out then.
 
 ### Remove an email that waits
@@ -591,6 +596,8 @@ How to do it:
 3. The result shows what was removed: `approved` or `refused`. No row means that no email to the sender was waiting.
 
 ### Publish an event that was refused by mistake
+
+This works for events only. A change that was refused can't be accepted later, and the database refuses to publish it: ask the organiser to send it again.
 
 **No email about this goes out.** The sender has probably already got the refusal, so write to them yourself.
 
@@ -659,7 +666,7 @@ The privacy notice promises that emails between you and a sender are deleted too
 
 - **When:** at the latest 31 days after the event's last date, and at once when a sender asks for deletion. Do it once a month, always on the same day from the 1st to the 28th, because not every month has the days after it, for all events whose last date has passed. Put a reminder that repeats every month in your calendar.
 - **Label every conversation with a sender** as soon as it starts, also when the sender starts it, for example by replying to the email with the result. Use the same label for all, for example `Изпратени събития`. If the subject doesn't have the event's last date, write the title and the last date in your calendar, not the sender's address: later you may not find the date any more. If the last date has already passed when they write, don't wait for the next monthly round: delete the conversation when it is finished, at the latest 30 days after the last date, and put that day in your calendar. If those 30 days are over, delete it as soon as you have answered.
-- **Emails from the site:** in Gmail, search for `subject:"Ново събитие за преглед"`. The title is in the subject, and the dates are in the email. Delete those of events whose last date has passed, and the one of a sender who asked.
+- **Emails from the site:** in Gmail, search for `subject:"Ново събитие за преглед"`, and then for `subject:"Промяна за преглед"`. The title is in the subject, and the dates are in the email. Delete those of events whose last date has passed, and the one of a sender who asked.
 - **Emails with senders:** open the label that you gave these conversations, and look for events whose last date has passed, or for the event of the sender who asked. Don't rely on the sender's address: by then the database has deleted it. Delete the emails you received and those you sent.
 - **Then open the trash** and delete them there too.
 

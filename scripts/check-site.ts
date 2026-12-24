@@ -150,11 +150,16 @@ export async function checkSite(
   return problems;
 
   async function checkWithoutEncryption(address: string) {
+    const timeLeft = until - Date.now();
+    if (timeLeft <= 0) {
+      problems.push("Without encryption: not checked, the time was up");
+      return;
+    }
     let location: string | null;
     try {
       const response = await fetch(address, {
         redirect: "manual",
-        signal: AbortSignal.timeout(requestTimeoutMs),
+        signal: AbortSignal.timeout(Math.min(requestTimeoutMs, timeLeft)),
       });
       await response.body?.cancel();
       location = response.headers.get("location");

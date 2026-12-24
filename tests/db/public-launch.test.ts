@@ -82,6 +82,8 @@ beforeAll(async () => {
   await runSql(
     `perform public.set_site_key('${sha256(KEY)}')`,
     `perform public.set_site_admin('${sha256(ADMIN)}')`,
+    // They count for an hour, also those of an earlier run.
+    "delete from public.accepted_reports",
     `insert into public.collection_sources
         (name, is_enabled, has_permission, last_success_at)
       values ('${SOURCE}', false, false, null)`,
@@ -93,6 +95,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await runSql(
     `delete from public.events where id = any ('{${ids.join(",")}}'::uuid[])`,
+    "delete from public.accepted_reports",
     `delete from public.collection_sources where name = '${SOURCE}'`,
     `delete from auth.users where email like '%-${run}@launch.example.test'`,
     before.key

@@ -19,6 +19,7 @@ export const adminTexts = {
   backToAdmin: "Към управлението на сайта",
 
   waitingHeading: "Чакат решение",
+  isChange: "Промяна на събитие",
   nothingWaits: "Няма събития, които чакат.",
   noReviewLink:
     "Сайтът няма настройки за имейли, затова решавате в Supabase.",

@@ -135,6 +135,7 @@ describe("storing", () => {
         source: null,
         source_key: null,
         checked_at: null,
+        cancelled_at: null,
         area: null,
         age_max: null,
         price_min: null,
@@ -540,7 +541,7 @@ describe("what the form offers", () => {
     // They are the only words in Cyrillic in it.
     const rows = await selectSql(`
       select (regexp_matches(prosrc, '''([А-Я][^'']*)''', 'g'))[1] as name
-      from pg_proc where oid = 'public.submit_event(jsonb)'::regprocedure
+      from pg_proc where oid = 'public.store_submission(jsonb, uuid)'::regprocedure
     `);
 
     expect(rows.map(({ name }) => name).sort()).toEqual(

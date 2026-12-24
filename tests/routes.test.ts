@@ -20,6 +20,8 @@ test("the site has only the known addresses, and none starts a collection", () =
     "events/:eventId/report/sent",
     "health",
     "my-events",
+    "my-events/:eventId",
+    "my-events/:eventId/change",
     "privacy",
     // Opens only with the code from the email to the admin.
     "review-event/:eventId",

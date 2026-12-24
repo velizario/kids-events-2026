@@ -1,6 +1,5 @@
 import { type Email, oneLine, toEmail } from "../domain/email";
-import type { EventPerformance } from "../domain/event-card";
-import { groupPerformancesByDay, sofiaDay } from "../domain/event-details";
+import { sofiaDay } from "../domain/event-details";
 import type { ReportKind } from "../domain/report";
 import type { EventPreview } from "../domain/submission-preview";
 import {
@@ -13,19 +12,43 @@ import {
   formatTime,
   texts,
 } from "./bg";
+import { eventChanges, formatDates } from "./event-changes-bg";
 import { CONTACT_EMAIL } from "./privacy-bg";
 import { reportTexts } from "./report-bg";
 
 // An email is tried again with the same key, and the email service refuses it
 // if anything in it has changed. So nothing here depends on the current time.
 
-/** Tells the admin about an event that waits. `link` leads to the decision. */
-export function reviewEmail(event: EventPreview, link: string): Email {
-  return toEmail(`Ново събитие за преглед: ${event.title}`, [
-    `Някой изпрати събитие в „${texts.siteName}“. То няма да е публично, докато не го одобрите.`,
+/** What a change changes: the public version and the address of its page. */
+type Changed = { event: EventPreview; url: string };
+
+/**
+ * Tells the admin about an event, or a change of one, that waits. `link` leads
+ * to the decision.
+ */
+export function reviewEmail(
+  event: EventPreview,
+  link: string,
+  changed: Changed | null = null,
+): Email {
+  const [subject, intro] = changed
+    ? [
+        "Промяна за преглед",
+        `Организатор иска да промени събитие в „${texts.siteName}“. На страницата остават старите данни, докато не одобрите новите.`,
+      ]
+    : [
+        "Ново събитие за преглед",
+        `Някой изпрати събитие в „${texts.siteName}“. То няма да е публично, докато не го одобрите.`,
+      ];
+  return toEmail(`${subject}: ${event.title}`, [
+    intro,
     { label: "Прегледайте и решете", url: link },
     "Връзката само показва събитието, а решавате с бутон на страницата. Не препращайте този имейл: с връзката всеки може да реши вместо вас.",
+    ...(changed
+      ? [{ label: "Вижте страницата сега", url: changed.url }]
+      : []),
     "Всичко по-долу е написано от човека, който изпрати събитието. Внимавайте, ако там има други връзки.",
+    ...(changed ? [differences(changed.event, event)] : []),
     detailsOf(event),
     event.description === null
       ? capitalised(texts.descriptionNotStated)
@@ -33,21 +56,61 @@ export function reviewEmail(event: EventPreview, link: string): Email {
   ]);
 }
 
-/** Tells the sender that the event is public at `eventUrl`. */
-export function approvedEmail(title: string, eventUrl: string): Email {
+function differences(before: EventPreview, after: EventPreview): string {
+  const changes = eventChanges(before, after).map((change) => {
+    if (change.detail === "description") return `${change.label}: променено`;
+    const inOneLine = (text: string) =>
+      oneLine(change.detail === "dates" ? text.replaceAll("\n", "; ") : text);
+    return `${change.label}: беше „${inOneLine(change.before)}“, ще стане „${inOneLine(change.after)}“`;
+  });
+  return changes.length === 0
+    ? "Няма разлика между старите и новите данни."
+    : ["Какво се променя:", ...changes].join("\n");
+}
+
+/**
+ * Tells the sender that the event is public at `url`. For a change, `url` is
+ * where they see their event: it can be hidden from the public.
+ */
+export function approvedEmail(
+  title: string,
+  url: string,
+  isChange = false,
+): Email {
+  if (isChange) {
+    return toEmail(`Промяната е приета: ${title}`, [
+      "Здравейте!",
+      `Приехме промяната на „${oneLine(title)}“. Новите данни замениха старите.`,
+      { label: "Вижте го в „Моите събития“", url },
+      ...ending,
+    ]);
+  }
   return toEmail(`Събитието ви е публикувано: ${title}`, [
     "Здравейте!",
     `Благодарим ви! Събитието „${oneLine(title)}“ вече е публично и родителите могат да го намерят.`,
-    { label: "Вижте събитието", url: eventUrl },
+    { label: "Вижте събитието", url },
     ...ending,
   ]);
 }
 
-/** Tells the sender that the event was refused, and why if that is known. */
-export function refusedEmail(title: string, reason: string | null): Email {
-  return toEmail(`Събитието ви не беше прието: ${title}`, [
+/** Tells the sender that it was refused, and why if that is known. */
+export function refusedEmail(
+  title: string,
+  reason: string | null,
+  isChange = false,
+): Email {
+  const [subject, result] = isChange
+    ? [
+        "Промяната не беше приета",
+        `За съжаление не можем да приемем промяната на „${oneLine(title)}“. Остават старите данни.`,
+      ]
+    : [
+        "Събитието ви не беше прието",
+        `Благодарим ви, че ни изпратихте „${oneLine(title)}“. За съжаление не можем да го публикуваме.`,
+      ];
+  return toEmail(`${subject}: ${title}`, [
     "Здравейте!",
-    `Благодарим ви, че ни изпратихте „${oneLine(title)}“. За съжаление не можем да го публикуваме.`,
+    result,
     ...(reason === null ? [] : [`Причина: ${reason}`]),
     ...ending,
   ]);
@@ -141,10 +204,7 @@ function detailsOf(event: EventPreview): string {
     `${fieldLabels.title}: ${oneLine(event.title)}`,
     `${fieldLabels.category}: ${categoryNames[event.category]}`,
     `${fieldLabels.dates}:`,
-    ...groupPerformancesByDay(event.performances).map(
-      ({ day, performances }) =>
-        `${formatDay(day, null)}, ${performances.map(formatTimes).join(", ")}`,
-    ),
+    ...formatDates(event.performances),
     detail(fieldLabels.venue, event.venue, texts.venueNotStated),
     detail(fieldLabels.address, event.address, texts.addressNotStated),
     detail(fieldLabels.area, event.area, texts.areaNotStated),
@@ -177,11 +237,6 @@ function detail(label: string, value: string | null, notStated: string) {
   return value === null
     ? capitalised(notStated)
     : `${label}: ${oneLine(value)}`;
-}
-
-function formatTimes({ startsAt, endsAt }: EventPerformance): string {
-  const start = formatTime(startsAt);
-  return endsAt === null ? start : `${start}–${formatTime(endsAt)}`;
 }
 
 function capitalised(text: string): string {

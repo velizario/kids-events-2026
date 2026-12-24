@@ -202,6 +202,30 @@ describe("the overview", () => {
     expect(decision.page.text).toContain(event.title);
   });
 
+  test("a change that waits is marked as one", async () => {
+    const event = addEvent();
+    const sent = {
+      ...event,
+      contact_email: "ana@example.test",
+      decision: null,
+      refusal_reason: null,
+      is_over: false,
+      is_published: false,
+    };
+    app.database.reviews.push(sent, {
+      ...sent,
+      event_id: "5eed0000-0000-4000-8000-0000000000aa",
+      changes: { ...event, is_published: true },
+    });
+    await signInAs();
+    const { page } = await browser.open("/admin");
+    expect(
+      page
+        .querySelectorAll("#waiting li")
+        .map(({ text }) => text.includes(adminTexts.isChange)),
+    ).toEqual([false, true]);
+  });
+
   test("sources: state, last collection, and one button each", async () => {
     app.database.admin.sources.push(
       {

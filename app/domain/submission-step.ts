@@ -8,6 +8,12 @@ import type { EventPreview } from "./submission-preview";
 export type SubmissionNotice =
   | "noAnswer"
   | "notConfirmed"
+  /** Only for a change of an event: it needs an account. */
+  | "signedOut"
+  /** Another change of the event waits already. */
+  | "changeWaits"
+  /** The event was cancelled or hidden, or is over. */
+  | "notChangeable"
   | "tooLarge"
   | "tooMany"
   | "trapFilled";

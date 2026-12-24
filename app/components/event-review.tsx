@@ -11,6 +11,7 @@ import {
   reviewTexts,
   texts,
 } from "../texts/bg";
+import { eventChanges } from "../texts/event-changes-bg";
 import { EventDetailsView } from "./event-details";
 import { FormField } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
@@ -46,6 +47,9 @@ export function EventReviewView({
       {review ? (
         <>
           <About review={review} isOver={isOver} />
+          {review.changes && !review.decision && (
+            <Changes review={review} changes={review.changes} />
+          )}
           {/* With its ID it would link to calendar files, which aren't there
               before the event is public. */}
           <EventDetailsView
@@ -62,6 +66,7 @@ export function EventReviewView({
       )}
       {!review?.decision && (
         <Choice
+          isChange={Boolean(review?.changes)}
           isOver={isOver}
           answer={answer}
           focusId={focusId}
@@ -70,7 +75,7 @@ export function EventReviewView({
       )}
       {review && hasAdminPages && (
         <a
-          href={`/admin/events/${review.event.eventId}`}
+          href={`/admin/events/${(review.changes ?? review).event.eventId}`}
           className="mx-4 mb-8 inline-block py-2 underline"
         >
           {adminTexts.toAdminEvent}
@@ -88,7 +93,9 @@ function About({
   review: EventReview;
   isOver: boolean;
 }) {
-  const { decision, isPublished, refusalReason, contactEmail } = review;
+  const { decision, refusalReason, contactEmail, changes } = review;
+  // What the public sees of it.
+  const { event, isPublished } = changes ?? review;
   const headingId = decision ? DECISION_ID : "review-heading";
 
   return (
@@ -104,20 +111,31 @@ function About({
         className="text-xl font-bold outline-hidden"
       >
         {decision
-          ? formatDecision(decision, isPublished)
+          ? formatDecision(decision, isPublished, changes !== null)
           : isOver
             ? reviewTexts.overHeading
-            : reviewTexts.heading}
+            : changes
+              ? reviewTexts.changeHeading
+              : reviewTexts.heading}
       </h2>
       <p className="mt-1">
-        {decision ? reviewTexts.firstStands : reviewTexts.details}
+        {decision === "withdrawn"
+          ? reviewTexts.withdrawnDetails
+          : decision
+            ? reviewTexts.firstStands
+            : changes
+              ? reviewTexts.changeDetails
+              : reviewTexts.details}
       </p>
-      {decision === "approved" && isPublished && (
+      {changes && !decision && !isPublished && (
+        <p className="mt-2">{reviewTexts.changeOfHidden}</p>
+      )}
+      {(decision === "approved" || (changes && !decision)) && isPublished && (
         <a
-          href={`/events/${review.event.eventId}`}
+          href={`/events/${event.eventId}`}
           className="mt-1 inline-block py-2 font-bold underline"
         >
-          {reviewTexts.toEvent}
+          {decision ? reviewTexts.toEvent : reviewTexts.toPublicVersion}
         </a>
       )}
       {decision === "refused" && (
@@ -136,17 +154,57 @@ function About({
   );
 }
 
+/** What the change makes different from what is public now. */
+function Changes({
+  review,
+  changes,
+}: {
+  review: EventReview;
+  changes: NonNullable<EventReview["changes"]>;
+}) {
+  const rows = eventChanges(changes.event, review.event);
+  return (
+    <section
+      id="changes"
+      aria-labelledby="changes-heading"
+      className="m-4 wrap-anywhere"
+    >
+      <h2 id="changes-heading" className="text-xl font-bold">
+        {reviewTexts.changesHeading}
+      </h2>
+      {rows.length === 0 && (
+        <p className="mt-1">{reviewTexts.nothingDiffers}</p>
+      )}
+      <dl className="mt-2 space-y-3">
+        {rows.map(({ label, before, after }) => (
+          <div key={label}>
+            <dt className="font-bold">{label}</dt>
+            <dd className="whitespace-pre-line text-muted">
+              {reviewTexts.before}: {before}
+            </dd>
+            <dd className="whitespace-pre-line">
+              {reviewTexts.after}: {after}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 /** An address can hold `?`, which would start a subject or another receiver. */
 export function mailto(address: string): string {
   return `mailto:${encodeURIComponent(address).replace("%40", "@")}`;
 }
 
 function Choice({
+  isChange,
   isOver,
   answer,
   focusId,
   waiting,
 }: {
+  isChange: boolean;
   isOver: boolean;
   answer: ReviewAnswer | null;
   focusId: string | null;
@@ -163,8 +221,12 @@ function Choice({
       {!isOver && (
         <Option
           id="publish"
-          heading={reviewTexts.publishHeading}
-          details={reviewTexts.publishDetails}
+          heading={
+            isChange ? reviewTexts.acceptHeading : reviewTexts.publishHeading
+          }
+          details={
+            isChange ? reviewTexts.acceptDetails : reviewTexts.publishDetails
+          }
         >
           <button
             type="submit"
@@ -173,14 +235,18 @@ function Choice({
             disabled={waiting}
             className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
           >
-            {reviewTexts.publish}
+            {isChange ? reviewTexts.accept : reviewTexts.publish}
           </button>
         </Option>
       )}
       <Option
         id="refuse"
-        heading={reviewTexts.refuseHeading}
-        details={reviewTexts.refuseDetails}
+        heading={
+          isChange ? reviewTexts.refuseChangeHeading : reviewTexts.refuseHeading
+        }
+        details={
+          isChange ? reviewTexts.refuseChangeDetails : reviewTexts.refuseDetails
+        }
       >
         <FormField
           id={REASON_ID}
@@ -206,7 +272,7 @@ function Choice({
           disabled={waiting}
           className="rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60"
         >
-          {reviewTexts.refuse}
+          {isChange ? reviewTexts.refuseChange : reviewTexts.refuse}
         </button>
       </Option>
     </div>

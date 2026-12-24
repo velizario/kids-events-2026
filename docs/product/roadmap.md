@@ -31,7 +31,7 @@ If venue permissions are slow, slices 6 and 7 can go before slice 4.
 
 | # | Slice | What someone can do afterwards | Depends on | Tier |
 |---|---|---|---|---|
-| 13 | `manage-own-events` | An organiser cancels an event at once, or sends a change for approval while the approved version stays visible. Until then they email the admin. | 10 | 3 |
+| 13 | `manage-own-events` | An organiser cancels an event at once, or sends a change for approval while the approved version stays visible. | 10 | 3 |
 
 Slice 13 finishes the first version.
 
