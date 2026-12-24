@@ -42,7 +42,10 @@ function render(changes: Partial<EventCard> = {}): string {
     createElement(
       MemoryRouter,
       null,
-      createElement(EventCardView, { card: { ...complete, ...changes } }),
+      createElement(EventCardView, {
+        card: { ...complete, ...changes },
+        colour: "rose",
+      }),
     ),
   );
 }

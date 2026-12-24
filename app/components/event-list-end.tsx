@@ -30,7 +30,7 @@ export function EventListEnd({
   const hasNextPage = status === "ready" || status === "loading";
 
   return (
-    <div className="mt-6">
+    <div className="mt-6 max-w-xl">
       {hasNextPage && !scriptsRun && (
         <a href={listHref(filters, page + 1)} className={`block ${buttonStyle}`}>
           {texts.moreEvents}

@@ -428,6 +428,18 @@ test("Drawing can't be loaded: the card keeps its size and its details", async (
     "11:00 · 3–7 г. · Център · 8 €",
   );
   await expect(first.getByRole("paragraph")).toBeVisible();
+
+  // What covers the browser's sign for a broken picture belongs to the `img`.
+  const underPicture = await page.evaluate(`
+    ["img", "h3", "p"].filter((part) => {
+      const { x, y, width, height } = document
+        .querySelector("article " + part)
+        .getBoundingClientRect();
+      return document
+        .elementsFromPoint(x + width / 2, y + height / 2)
+        .some((element) => element.tagName === "IMG");
+    })`);
+  expect(underPicture).toEqual(["img"]);
 });
 
 test("a screen reader goes on from the title of the opened event", async ({
@@ -606,6 +618,158 @@ test("a list that can't be loaded on the way back gives the error page", async (
   await expect(pageTitle(page)).toBeFocused();
 });
 
+const days = (page: Page) => page.getByRole("region");
+const colours = (page: Page, tag: "section" | "article") =>
+  page.evaluate<string[]>(
+    `[...document.querySelectorAll("${tag}")].map(
+      (element) => getComputedStyle(element).backgroundColor,
+    )`,
+  );
+/** The first of each pair of neighbours with the same colour. */
+const repeated = (all: string[]) =>
+  all.filter((colour, i) => colour === all[i + 1]);
+
+test("Day full of theatre: no card has the colour of the one before it", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(4));
+  await page.goto("/");
+  await expect(cards(page)).toHaveCount(4);
+
+  expect(repeated(await colours(page, "article"))).toEqual([]);
+});
+
+test("neighbouring days have different backgrounds, also in the second list", async ({
+  app,
+  page,
+}) => {
+  // The third day is in both lists.
+  const dates = ["08", "09", "10", "10", "11", "12"];
+  app.database.answerWithRows(
+    cardRows(6).map((card, i) => ({
+      ...card,
+      day: `2027-01-${dates[i]}`,
+      is_match: i < 3,
+    })),
+  );
+  await page.goto("/?area=bankya");
+  await expect(days(page)).toHaveCount(6);
+
+  const all = await colours(page, "section");
+  expect(repeated(all)).toEqual([]);
+  expect(new Set(all).size).toBe(3);
+});
+
+test("More cards on the same day: what is shown keeps its colours", async ({
+  app,
+  page,
+}) => {
+  // The first 30 are on one day, so the second load adds to it.
+  await openList(app, page, 60);
+  const firstDay = await colours(page, "section");
+  const firstCards = await colours(page, "article");
+  expect(repeated(firstCards)).toEqual([]);
+
+  await scrollToEnd(page);
+  await expect(cards(page)).toHaveCount(50);
+  await expect(days(page)).toHaveCount(2);
+  const allDays = await colours(page, "section");
+  const allCards = await colours(page, "article");
+  expect(allDays.slice(0, 1)).toEqual(firstDay);
+  expect(allCards.slice(0, 25)).toEqual(firstCards);
+
+  await cardLink(page, "Събитие 40").tap();
+  await expect(pageTitle(page)).toHaveText("Събитие 40");
+  await page.goBack();
+  await expect(cards(page)).toHaveCount(50);
+  expect(await colours(page, "section")).toEqual(allDays);
+  expect(await colours(page, "article")).toEqual(allCards);
+});
+
+const places = async (page: Page) =>
+  Promise.all(
+    (await cards(page).all()).map(async (card) => (await card.boundingBox())!),
+  );
+
+test("Phone: each card has a row of its own", async ({ app, page }) => {
+  app.database.answerWithRows(cardRows(4));
+  await page.goto("/");
+  await expect(cards(page)).toHaveCount(4);
+
+  const boxes = await places(page);
+  for (const [i, { x, y }] of boxes.slice(1).entries()) {
+    expect(x).toBe(boxes[0].x);
+    expect(y).toBeGreaterThan(boxes[i].y + boxes[i].height);
+  }
+});
+
+test.describe("on a desktop", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("Desktop: three cards in a row, and the fourth below them", async ({
+    app,
+    page,
+  }) => {
+    app.database.answerWithRows(cardRows(4));
+    await page.goto("/");
+    await expect(cardTitles(page)).toHaveText(titles(1, 4));
+
+    const [first, second, third, fourth] = await places(page);
+    expect([second.y, third.y]).toEqual([first.y, first.y]);
+    expect(second.x).toBeGreaterThan(first.x + first.width);
+    expect(third.x).toBeGreaterThan(second.x + second.width);
+    expect(fourth.x).toBe(first.x);
+    expect(fourth.y).toBeGreaterThan(first.y + first.height);
+  });
+
+  test("the calendar page stays in view while its day scrolls", async ({
+    app,
+    page,
+  }) => {
+    await openList(app, page, 40);
+    await scrollToEnd(page);
+    await expect(cards(page)).toHaveCount(40);
+    const nextDay = days(page).nth(1);
+    const calendarPage = days(page).first().locator("h2");
+
+    await scroll(page, "1500");
+    const { y: top } = (await calendarPage.boundingBox())!;
+    // Room for the bar that says that a page is loading.
+    expect(top).toBeGreaterThan(40);
+    expect(top).toBeLessThan(100);
+
+    // The end of the day takes it along, before the next one.
+    await nextDay.evaluate((day: { scrollIntoView(): void }) =>
+      day.scrollIntoView(),
+    );
+    const { y, height } = (await calendarPage.boundingBox())!;
+    expect(y + height).toBeLessThan((await nextDay.boundingBox())!.y);
+  });
+});
+
+test.describe("on a narrow phone", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test("Long title on a narrow phone: it breaks inside the card", async ({
+    app,
+    page,
+  }) => {
+    const title = "Непротивоконституционствувателствувайте".repeat(3);
+    app.database.answerWithRows(cardRows(1).map((row) => ({ ...row, title })));
+    await page.goto("/");
+
+    const card = (await cards(page).boundingBox())!;
+    const text = (await cardLink(page, title).boundingBox())!;
+    expect(text.x).toBeGreaterThan(card.x);
+    expect(text.x + text.width).toBeLessThan(card.x + card.width);
+    expect(text.height).toBeGreaterThan(60);
+    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(
+      320,
+    );
+  });
+});
+
 for (const width of [320, 390]) {
   test.describe(`on a screen ${width} pixels wide`, () => {
     test.use({ viewport: { width, height: 844 } });
@@ -671,6 +835,28 @@ test.describe("calendar page of a day", () => {
     expect(named("heading")).toEqual(expect.arrayContaining(read));
     expect(named("region")).toEqual(read);
   });
+
+  for (const screen of [320, 1280]) {
+    test(`holds its texts with letters further apart on a screen of ${screen}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: screen, height: 844 });
+      // As much as WCAG 1.4.12 names.
+      await page.addStyleTag({
+        content: "* { letter-spacing: 0.12em; word-spacing: 0.16em }",
+      });
+      await page.evaluate("document.fonts.ready");
+
+      const overflowing = await page.evaluate(`
+        [...document.querySelectorAll("section > h2, section > h2 > span")]
+          .filter((part) => part.scrollWidth > part.clientWidth)
+          .map((part) => part.textContent)`);
+      expect(overflowing).toEqual([]);
+      expect(
+        await page.evaluate("document.documentElement.scrollWidth"),
+      ).toBe(screen);
+    });
+  }
 
   for (const [screen, width, height] of [
     [320, 104, 138],

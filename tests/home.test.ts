@@ -303,15 +303,18 @@ test("a weekend day differs from other days only in style", async () => {
   const { html } = await open("/");
 
   const [friday, saturday] = html.match(/<section\b.*?<\/section>/gs)!;
-  const withoutStyle = (section: string) =>
+  /** A weekday with another date than its own stays, and so do the others'. */
+  const withoutStyle = (section: string, weekday: string, date: number) =>
     section
       .replace(/ class="[^"]*"/g, "")
-      .replace(/2027-01-0[89]/g, "DAY")
+      .replaceAll(`2027-01-0${date}`, "DAY")
       // Each is in an element of its own.
-      .replace(/Петък|Събота/, "WEEKDAY")
-      .replace(/>[89](?=[ <])/, ">DATE");
+      .replace(`>${weekday}<`, ">WEEKDAY<")
+      .replace(new RegExp(`>${date}(?=[ <])`), ">DATE");
 
-  expect(withoutStyle(saturday)).toBe(withoutStyle(friday));
+  expect(withoutStyle(saturday, "Събота", 9)).toBe(
+    withoutStyle(friday, "Петък", 8),
+  );
 }, 30_000);
 
 test.each([

@@ -64,7 +64,7 @@ const drawings: Record<EventCategory, { file: string; colour: string }[]> = {
   ],
 };
 
-/** `size` holds the class for the height. */
+/** `size` holds the classes for the height, and for corners if it has any. */
 export function EventPicture({
   category,
   eventId,
@@ -79,7 +79,7 @@ export function EventPicture({
   const { file, colour } = choice[drawingNumber(eventId, choice.length)];
 
   return (
-    <div className={`${size} ${colour}`}>
+    <div className={`overflow-hidden ${size} ${colour}`}>
       <img
         src={file}
         alt=""

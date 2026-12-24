@@ -40,7 +40,7 @@ export function ListRefresh({
   return (
     <>
       {failed && (
-        <div className="sticky bottom-4 z-10 mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-ink bg-white p-3 shadow-lg">
+        <div className="sticky bottom-4 z-10 mx-auto mt-6 flex w-[calc(100%-2.25rem)] max-w-xl flex-wrap items-center gap-3 rounded-2xl border border-ink bg-white p-3 shadow-lg">
           <p className="grow basis-32">{failedText}</p>
           {/* Not `disabled`, which would take the focus away from it. */}
           <button

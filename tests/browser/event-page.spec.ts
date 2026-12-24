@@ -285,3 +285,13 @@ test.describe("without scripts", () => {
     await expect(page.getByRole("button")).toHaveCount(0);
   });
 });
+
+test("a wide screen shows nearly the whole drawing", async ({ app, page }) => {
+  app.database.answerWithEvents([event]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(ADDRESS);
+
+  const { width, height } = (await page.locator("img").boundingBox())!;
+  // The drawings are 160 x 100, and fill the width.
+  expect(height / (width * (100 / 160))).toBeGreaterThan(0.9);
+});
