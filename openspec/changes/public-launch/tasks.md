@@ -15,7 +15,7 @@
 
 ## 4. Final check
 
-- [ ] 4.1 `npm run verify`, `verify:db`, `verify:browser`, `verify:built`; a real run at phone size, also as a listed site; decisions in `design.md`
+- [x] 4.1 `npm run verify`, `verify:db`, `verify:browser`, `verify:built`; a real run at phone size, also as a listed site; decisions in `design.md`
 
 ## Workflow follow-up
 
