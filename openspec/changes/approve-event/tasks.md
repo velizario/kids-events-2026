@@ -30,11 +30,11 @@ Scenario names refer to `specs/event-approval/spec.md` (EA), and `event-submissi
 
 ### Task 3.1: Decide on a page
 
-- [ ] 3.1 Decide on a page (decisions 2 and 3). Failing tests first. In a new `tests/review-event.test.ts`: EA "Link from the email", "Someone without the link" with no call to the database, "Deleted event", "Mail program opens the link", "Published", "Refused", "Reason too long", "Pressed twice", "Event is over", "Database can't be reached", answers that aren't kept, and the sender's email about the result. In a new `tests/browser/review-event.spec.ts`: publishing and refusing with a keyboard and without scripts, "Leaving halfway", Back after a decision, and 320 pixels. Add the address to `tests/routes.test.ts`. Update `docs/architecture.md`. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Publish or refuse a sent event from the email`
+- [x] 3.1 Decide on a page (decisions 2 and 3). Failing tests first. In a new `tests/review-event.test.ts`: EA "Link from the email", "Someone without the link" with no call to the database, "Deleted event", "Mail program opens the link", "Published", "Refused", "Reason too long", "Pressed twice", "Event is over", "Database can't be reached", answers that aren't kept, and the sender's email about the result. In a new `tests/browser/review-event.spec.ts`: publishing and refusing with a keyboard and without scripts, "Leaving halfway", Back after a decision, and 320 pixels. Add the address to `tests/routes.test.ts`. Update `docs/architecture.md`. Verify: `npm test` and `npm run verify:browser` pass. Commit: `NOKEY: Publish or refuse a sent event from the email`
 
 ### Task 3.2: Say it in the privacy notice
 
-- [ ] 3.2 Say it in the privacy notice. Failing tests first, in `tests/privacy.test.ts`: PN "Sender reads the notice" and "Who delivers the emails". Change the text and its date. Verify: `npm test -- tests/privacy.test.ts` passes. Commit: `NOKEY: Explain the emails in the privacy notice`
+- [x] 3.2 Say it in the privacy notice. Failing tests first, in `tests/privacy.test.ts`: PN "Sender reads the notice" and "Who delivers the emails". Change the text and its date. Verify: `npm test -- tests/privacy.test.ts` passes. Commit: `NOKEY: Explain the emails in the privacy notice`
 
 ## 4. Online
 
