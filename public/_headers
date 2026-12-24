@@ -2,6 +2,7 @@
 /*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
 
 # Vite puts a hash of the content into these names.
 /assets/*

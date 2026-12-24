@@ -102,6 +102,36 @@ test("a working site has nothing wrong", async () => {
   expect(await problemsOfSite()).toEqual([]);
 });
 
+describe("without encryption", () => {
+  const problems = () => checkSite(siteUrl, { plainUrl: siteUrl + "/plain" });
+  const PROBLEM = "Without encryption: the site doesn't lead to HTTPS";
+
+  test("a site that leads to HTTPS has nothing wrong", async () => {
+    answers["/plain"] = {
+      status: 308,
+      headers: { Location: "https://example.test/" },
+    };
+    expect(await problems()).toEqual([]);
+  });
+
+  test("one that answers with a page, or leads elsewhere, is wrong", async () => {
+    answers["/plain"] = {};
+    expect(await problems()).toEqual([PROBLEM]);
+    answers["/plain"] = {
+      status: 308,
+      headers: { Location: "http://example.test/" },
+    };
+    expect(await problems()).toEqual([PROBLEM]);
+  });
+
+  test("one that doesn't answer at all is fine", async () => {
+    const problems = await checkSite(siteUrl, {
+      plainUrl: `http://127.0.0.1:${await safePort()}/`,
+    });
+    expect(problems).toEqual([]);
+  });
+});
+
 describe("a listed site", () => {
   const PUBLIC = { "Referrer-Policy": "strict-origin-when-cross-origin" };
   const PRIVATE = { ...PUBLIC, "X-Robots-Tag": "noindex, nofollow" };

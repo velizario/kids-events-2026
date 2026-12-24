@@ -1,6 +1,7 @@
 import { createRequestHandler } from "react-router";
 
 import { mayBeListed } from "../app/domain/listing";
+import { secureAddress } from "../app/domain/secure-address";
 import { countedKinds } from "../app/domain/visit";
 import { countAfterAnswer } from "../app/lib/count-visits.server";
 import { isListed } from "../app/lib/listed-setting.server";
@@ -14,6 +15,9 @@ const requestHandler = createRequestHandler(
 // Until the launch this goes for the whole site, and then for its private pages.
 // Cloudflare serves the built files without running this code.
 const NOT_LISTED = "noindex, nofollow";
+
+/** For a year. Browsers ignore it in an answer without encryption. */
+const ONLY_HTTPS = "max-age=31536000";
 
 /**
  * What a page tells about its address in the `Referer` of its requests: all of
@@ -42,6 +46,13 @@ function decoded(address: string): string {
 
 export default {
   async fetch(request) {
+    const secure = secureAddress(request.url);
+    if (secure) {
+      return new Response(null, {
+        status: 308,
+        headers: { Location: secure, "X-Robots-Tag": NOT_LISTED },
+      });
+    }
     const response = await requestHandler(request);
     countAfterAnswer(countedKinds(request, response.status));
     const headers = new Headers(response.headers);
@@ -49,6 +60,7 @@ export default {
       headers.set("X-Robots-Tag", NOT_LISTED);
     }
     headers.set("Referrer-Policy", referrerPolicy(request));
+    headers.set("Strict-Transport-Security", ONLY_HTTPS);
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

@@ -12,6 +12,10 @@ The site SHALL be online only over HTTPS, at one address, and anyone who has it 
 - **THEN** it is refused before anything online changes
 - **AND** the message doesn't repeat the address
 
+#### Scenario: Address without encryption
+- **WHEN** someone opens the site with `http://`, also on an own domain
+- **THEN** they are led to the same address with HTTPS, and nothing else is answered
+
 #### Scenario: Own domain
 - **WHEN** a deployment of a listed site is started with an address like `https://example.org`
 - **THEN** the site is published at that domain only

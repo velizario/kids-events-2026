@@ -44,6 +44,12 @@ create table public.event_reports (
 );
 create index on public.event_reports (event_id);
 
+-- When reports came, for the hourly limit, without anything about them. Closing
+-- a report must not make room for another email.
+create table public.accepted_reports (
+  accepted_at timestamptz not null default now()
+);
+
 -- Only totals. Nothing here says who it was.
 create table public.daily_counts (
   -- In Sofia.
@@ -54,9 +60,11 @@ create table public.daily_counts (
 );
 
 alter table public.event_reports enable row level security;
+alter table public.accepted_reports enable row level security;
 alter table public.daily_counts enable row level security;
 -- Supabase's default rights differ between projects.
-revoke all on public.event_reports, public.daily_counts
+revoke all
+  on public.event_reports, public.accepted_reports, public.daily_counts
   from public, anon, authenticated, service_role;
 
 -- Stores a report about a public event. Returns `stored`, also for a repeat and
@@ -104,12 +112,12 @@ begin
   ) >= 3 then
     return 'stored';
   end if;
-  if (
-    select count(*) from public.event_reports as r
-    where r.reported_at > now() - interval '1 hour'
-  ) >= 20 then
+  delete from public.accepted_reports as a
+    where a.accepted_at <= now() - interval '1 hour';
+  if (select count(*) from public.accepted_reports) >= 20 then
     return 'too_many';
   end if;
+  insert into public.accepted_reports default values;
   insert into public.event_reports (event_id, kind, message)
     values (wanted_id, report_event.kind, report_event.message);
   return 'stored';
@@ -281,6 +289,38 @@ set search_path = ''
 as $$
   delete from public.event_reports as r
   where r.reported_at <= now() - interval '90 days'
+$$;
+
+-- For the daily check, as before, and now also the emails about reports.
+create or replace function public.waiting_too_long()
+returns table (
+  emails_waiting integer,
+  events_waiting integer,
+  has_site_key boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (
+      select count(*)::integer from public.event_emails as m
+      where m.sent_at is null
+        and m.created_at < now() - interval '6 hours'
+        -- The others are dropped when the site next asks.
+        and (m.kind <> 'review' or public.event_is_waiting(m.event_id))
+    ) + (
+      select count(*)::integer from public.event_reports as r
+      where r.sent_at is null
+        and r.reported_at < now() - interval '6 hours'
+    ),
+    (
+      select count(*)::integer from public.event_submissions as s
+      where s.submitted_at < now() - interval '6 hours'
+        and public.event_is_waiting(s.event_id)
+    ),
+    exists (select from public.site_keys)
 $$;
 
 revoke all on function

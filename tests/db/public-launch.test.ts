@@ -70,7 +70,8 @@ type Use = {
 const siteUse = async (client = admin) =>
   (await client.rpc("admin_site_use")) as { data: Use; error: unknown };
 
-const CLEAN = "delete from public.event_reports";
+const CLEAN =
+  "delete from public.event_reports; delete from public.accepted_reports";
 
 beforeAll(async () => {
   const [row] = await selectSql(
@@ -186,22 +187,31 @@ describe("reports", () => {
       "answers text[] := '{}';",
       [
         CLEAN,
-        `insert into public.event_reports (event_id, kind, message, reported_at)
-          select '${await add()}', 'other', n::text, now() - interval '59 minutes'
-          from generate_series(1, 19) as n`,
+        `insert into public.accepted_reports (accepted_at)
+          select now() - interval '59 minutes' from generate_series(1, 19)`,
         `answers := answers || public.report_event('${KEY}', '${id}', 'time', '20')`,
         `answers := answers || public.report_event('${KEY}', '${id}', 'time', '21')`,
         // Its answer got lost.
         `answers := answers || public.report_event('${KEY}', '${id}', 'time', '20')`,
-        `update public.event_reports set reported_at = now() - interval '61 minutes'
-          where message = '1'`,
+        // Closing reports makes no room for more emails.
+        `delete from public.event_reports`,
+        `answers := answers || public.report_event('${KEY}', '${id}', 'time', '21')`,
+        `update public.accepted_reports
+          set accepted_at = accepted_at - interval '2 minutes'`,
         `answers := answers || public.report_event('${KEY}', '${id}', 'time', '22')`,
       ],
       "jsonb_build_object('answers', answers)",
     );
     expect(result).toEqual({
-      answers: ["stored", "too_many", "stored", "stored"],
+      answers: ["stored", "too_many", "stored", "too_many", "stored"],
     });
+  });
+
+  test("nobody can read or change when reports came", async () => {
+    for (const client of [visitor, ana, job]) {
+      const { error } = await client.from("accepted_reports").select();
+      expect(error?.code).toBe("42501");
+    }
   });
 
   test("what isn't offered is refused, and never repeated in the error", async () => {
@@ -265,6 +275,33 @@ describe("emails about reports", () => {
       [2],
       [],
     ]);
+  });
+});
+
+describe("reports that wait too long", () => {
+  const waiting = async (id: string, change: string) =>
+    (
+      (await runAndUndo(
+        "found integer;",
+        [
+          CLEAN,
+          "delete from public.event_emails",
+          send(id),
+          `update public.event_reports set ${change}`,
+          "found := (select emails_waiting from public.waiting_too_long())",
+        ],
+        "jsonb_build_object('found', found)",
+      )) as { found: number }
+    ).found;
+  const send = (id: string) =>
+    `perform public.report_event('${KEY}', '${id}', 'price', null)`;
+
+  test("Email about a report is stuck: the daily check counts it", async () => {
+    const id = await add();
+    const old = "reported_at = now() - interval '7 hours'";
+    expect(await waiting(id, old)).toBe(1);
+    expect(await waiting(id, `${old}, sent_at = now()`)).toBe(0);
+    expect(await waiting(id, "reported_at = now() - interval '5 hours'")).toBe(0);
   });
 });
 

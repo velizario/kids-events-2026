@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "blocked_senders": {
+            "accepted_reports": {
+                  Row: {
+                    "accepted_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string
+                  }
+                  Update: {
+                    "accepted_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"blocked_senders": {
                   Row: {
                     "blocked_at": string,"email": string,"reason": string
                   }

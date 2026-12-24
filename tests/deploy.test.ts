@@ -696,7 +696,11 @@ test.each(["yes", "ON", "on\n", "true"])(
 );
 
 describe("a site that search engines may list", () => {
-  const LISTED = { ...EMAIL_SETTINGS, SITE_LISTED: "on" };
+  const LISTED = {
+    ...EMAIL_SETTINGS,
+    ORGANISER_ACCOUNTS: "on",
+    SITE_LISTED: "on",
+  };
 
   test("is published as listed, and the log says so", async () => {
     const { exitCode, published, log, checkedAsListed } = await play({
@@ -721,8 +725,13 @@ describe("a site that search engines may list", () => {
   });
 
   test("Listed without emails, or an unclear value: refused", () => {
-    expect(problemsWith({ SITE_LISTED: "on" })).toEqual([
+    expect(
+      problemsWith({ SITE_LISTED: "on", ORGANISER_ACCOUNTS: "on" }),
+    ).toEqual([
       "SITE_LISTED can be on only with the email settings: reports about wrong events couldn't reach you",
+    ]);
+    expect(problemsWith({ ...EMAIL_SETTINGS, SITE_LISTED: "on" })).toEqual([
+      "SITE_LISTED can be on only with ORGANISER_ACCOUNTS: you couldn't open your pages to close reports or hide events",
     ]);
     expect(problemsWith({ SITE_LISTED: "yes" })).toEqual([
       "SITE_LISTED must be on or off, in small letters and without spaces or line breaks",

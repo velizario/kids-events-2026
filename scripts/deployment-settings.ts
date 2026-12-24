@@ -195,6 +195,12 @@ export function readSettings(
     );
   }
 
+  if (listed.isOn && !accounts.isOn) {
+    problems.push(
+      "SITE_LISTED can be on only with ORGANISER_ACCOUNTS: you couldn't open your pages to close reports or hide events",
+    );
+  }
+
   return problems.length > 0
     ? { problems }
     : {

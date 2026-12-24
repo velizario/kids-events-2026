@@ -61,4 +61,8 @@ None for the build. The legal check, the domain and the postal address are the o
 - **An event's price is offered in the structured data with the organiser's address** as the place to buy, since the site sells nothing. If wrong: one field.
 - **The clicks need an `Origin` header of the site itself,** so that other pages can't raise them by accident. A program still can.
 - **The notice always describes reports and counting,** also on a site without emails, which has neither. That promises no less than what happens.
+- **After the review: the site leads from HTTP to HTTPS itself** and tells browsers to use only HTTPS for a year. An own domain at Cloudflare answers without encryption unless a setting there is switched on. The check after a deployment looks at it. If wrong: a domain that has to work without HTTPS can't use the site for a year.
+- **After the review: a listed site needs organiser accounts,** because the admin's pages need them, and without them reports can't be closed. If wrong: one check in `scripts/deployment-settings.ts`.
+- **The hourly limit of reports has a table of its own** with nothing but times, so that closing reports makes no room for more.
+- **The drafts of the terms and of the privacy notice go online with the merge,** on the site that isn't listed yet, as the earlier versions of the notice did. The lawyer's check is a step before the launch. If wrong: don't merge before the check.
 - **Tasks 2.2 and 2.3 are one commit,** because both change the admin's page and the stand-in database.

@@ -17,13 +17,28 @@ const KEPT_AT_ALL = /(?:^|[\s,])(?:(?:s-)?max-?age="?0*[1-9]|immutable)/i;
 const DATABASE_UNREACHABLE =
   "The health check: the site can't reach its database";
 
+function plainAddress(url: string): string | null {
+  return url.startsWith("https://") ? url.replace("https", "http") : null;
+}
+
 /**
  * One pass over the site. An empty list means that all is fine. No request goes
  * on after `until`, a time as in Date.now().
  */
 export async function checkSite(
   url: string,
-  { isListed = false, requestTimeoutMs = 10_000, until = Infinity } = {},
+  {
+    isListed = false,
+    requestTimeoutMs = 10_000,
+    until = Infinity,
+    /** The same site without encryption; null if there is none to check. */
+    plainUrl = plainAddress(url),
+  }: {
+    isListed?: boolean;
+    requestTimeoutMs?: number;
+    until?: number;
+    plainUrl?: string | null;
+  } = {},
 ): Promise<string[]> {
   if (!URL.canParse(url)) return ["The address isn't a valid web address"];
 
@@ -122,6 +137,7 @@ export async function checkSite(
     expected: 404,
   });
   await ask("The icon", "/favicon.ico", "any");
+  if (plainUrl !== null) await checkWithoutEncryption(plainUrl);
   if (isListed) {
     const rules = await ask("The rules for search engines", "/robots.txt", "any");
     if (rules && !/^Sitemap: https:\/\/\S+$/m.test(rules.body)) {
@@ -132,6 +148,24 @@ export async function checkSite(
     await ask("The list of events for search engines", "/sitemap.xml", "any");
   }
   return problems;
+
+  async function checkWithoutEncryption(address: string) {
+    let location: string | null;
+    try {
+      const response = await fetch(address, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+      await response.body?.cancel();
+      location = response.headers.get("location");
+    } catch {
+      // What nobody answers can't be read by others either.
+      return;
+    }
+    if (!location?.startsWith("https://")) {
+      problems.push("Without encryption: the site doesn't lead to HTTPS");
+    }
+  }
 
   async function askNamedFile(kind: string, html: string, ending: string) {
     const path = new RegExp(`"(/assets/[^"]+\\.${ending})"`).exec(html)?.[1];

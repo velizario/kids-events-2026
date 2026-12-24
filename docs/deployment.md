@@ -444,7 +444,7 @@ Until now the site has a secret address, and search engines are told not to list
 
 - There are at least 40 upcoming events. If not, look for more sources or invite organisers first.
 - [Emails](#emails-about-sent-events) work, also to other people. Without them a listed site isn't published.
-- You can open the [admin's page](#the-admins-page) and hide an event.
+- You can open the [admin's page](#the-admins-page) and hide an event. It needs `ORGANISER_ACCOUNTS` to be `on`; without that a listed site isn't published.
 - **A lawyer has checked** the terms (`/terms`), the privacy notice (`/privacy`), and the permissions of your sources. Both texts are drafts. Ask especially:
   - Does the site have to show a **postal address** or company details? They are missing on purpose. If so, they go into `app/texts/terms-bg.ts` and `app/texts/privacy-bg.ts`.
   - Are the grounds for keeping data right, and are the contracts with Supabase, Cloudflare, Google and Resend in place, also for data in the US?
@@ -458,6 +458,7 @@ Until now the site has a secret address, and search engines are told not to list
 2. Before you change the name servers, check that Cloudflare has copied all DNS records, **also those of Resend**. Otherwise emails stop.
 3. Wait until Cloudflare shows the domain as active.
 4. The name you want for the site, for example `www.` and your domain, must have no DNS record yet. Cloudflare makes it.
+5. Under **SSL/TLS > Edge Certificates**, switch on **Always Use HTTPS**. The site also leads to HTTPS by itself, and the check at the end of a deployment looks whether it does.
 
 **4. Let the token use the domain.** Besides Workers, the Cloudflare token needs the permission **Workers Routes** for your domain. ([Who may do what](https://developers.cloudflare.com/workers/authorization/)) [Make a new token](#replace-an-expired-token), and when it asks for zones or domains, choose yours.
 
@@ -721,7 +722,7 @@ Secret values appear as `***`.
 
 ### Read a red daily check
 
-Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, **Daily checks** on GitHub looks whether emails about sent events are stuck, and whether every source is still collected. It changes nothing. A red run means that you have something to do, and GitHub emails you, in the same way as for a [failed collection](#3-check-that-you-get-emails). It stays red every day until it is done.
+Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, **Daily checks** on GitHub looks whether emails about sent events or reports are stuck, and whether every source is still collected. It changes nothing. A red run means that you have something to do, and GitHub emails you, in the same way as for a [failed collection](#3-check-that-you-get-emails). It stays red every day until it is done.
 
 1. On GitHub, open **Actions**, then **Daily checks**, then the run with the red mark, and in it the failed step.
 2. Look for the line with `Failed:`. Its `problems` or `error` gives the reason.
@@ -740,13 +741,18 @@ If emails are stuck:
 
    ```sql
    select m.event_id, m.kind, m.attempts, m.last_problem, m.next_attempt_at, e.title
-   from event_emails m
+   from (
+     select event_id, kind, attempts, last_problem, next_attempt_at, created_at
+     from event_emails where sent_at is null
+     union all
+     select event_id, 'report', attempts, last_problem, next_attempt_at, reported_at
+     from event_reports where sent_at is null
+   ) m
    join events e on e.id = m.event_id
-   where m.sent_at is null
    order by m.created_at;
    ```
 
-   `review` is an email to you, `approved` and `refused` are results for a sender.
+   `review` and `report` are emails to you, `approved` and `refused` are results for a sender. You can also read the reports on the [admin's page](#the-admins-page); closing one ends its email.
 2. Look at `last_problem`:
 
    | Problem | What it usually means |

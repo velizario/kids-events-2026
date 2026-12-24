@@ -19,4 +19,4 @@
 
 ## Workflow follow-up
 
-- Final review with `/aidd:review-pr`, fixes, archive on this branch.
+- Done: final review with `/aidd:review-pr`. One blocking finding (HTTPS on an own domain) and three others were fixed on this branch.

@@ -32,7 +32,7 @@ The site SHALL accept at most 20 reports in an hour, and at most 3 open ones for
 
 #### Scenario: Too many in an hour
 - **WHEN** 20 reports came within the last hour
-- **THEN** the next one isn't stored and the page asks to try again later
+- **THEN** the next one isn't stored and the page asks to try again later, also if the admin has closed some of them
 
 ### Requirement: Admin hears about a report
 The site SHALL send the admin one email for each stored report, with what is wrong, the text and the addresses of the event and of its source or organiser. An email that can't be sent SHALL be tried again. A report SHALL NOT hide or change the event.
@@ -40,6 +40,10 @@ The site SHALL send the admin one email for each stored report, with what is wro
 #### Scenario: New report
 - **WHEN** a report is stored
 - **THEN** the admin gets an email about it, and the event stays as it is
+
+#### Scenario: Stuck email
+- **WHEN** an email about a report has waited for more than 6 hours
+- **THEN** the daily check outside the site fails and counts it
 
 #### Scenario: Email service fails
 - **WHEN** the email service doesn't accept the email
