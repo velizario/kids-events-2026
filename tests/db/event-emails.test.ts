@@ -178,6 +178,7 @@ describe("an event is sent", () => {
         kind: "review",
         attempt: 1,
         event_id: expect.any(String),
+        is_change: false,
         event: expect.any(Object),
       },
     ]);
@@ -223,6 +224,7 @@ describe("an event is decided", () => {
         kind: verdict,
         attempt: 1,
         event_id: id,
+        is_change: false,
         title: `${TITLE} show`,
         refusal_reason: reason,
         to: SENDER,

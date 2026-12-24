@@ -83,6 +83,7 @@ describe("adding and updating", () => {
         source,
         source_key: key,
         checked_at: expect.any(String),
+        cancelled_at: null,
         created_at: expect.any(String),
         is_published: true,
         age_max: null,

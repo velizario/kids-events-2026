@@ -207,11 +207,13 @@ describe("reading a sent event", () => {
       last_performance: performances[1],
       checked_at: null,
       unchecked_since: null,
+      is_cancelled: false,
       contact_email: SENDER,
       decision: null,
       refusal_reason: null,
       is_over: false,
       is_published: false,
+      changes: null,
     });
     expect(await stored(id)).toEqual(before);
   });

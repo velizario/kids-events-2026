@@ -1,6 +1,6 @@
 ## 1. Database
 
-- [ ] 1.1 Cancelling, withdrawing, changes and deciding on them, with rules for who may do what; tests in `tests/db/` first
+- [x] 1.1 Cancelling, withdrawing, changes and deciding on them, with rules for who may do what; tests in `tests/db/` first
 
 ## 2. Site
 

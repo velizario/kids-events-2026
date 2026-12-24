@@ -152,6 +152,7 @@ describe.each([
         last_performance: performance,
         checked_at: null,
         unchecked_since: null,
+        is_cancelled: false,
       },
     ]);
   });
