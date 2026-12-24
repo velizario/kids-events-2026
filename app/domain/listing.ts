@@ -3,7 +3,7 @@
 import { isEventId } from "./event-id";
 
 /** Besides the pages of events. */
-export const LISTED_PAGES = ["/", "/submit-event", "/privacy"];
+export const LISTED_PAGES = ["/", "/submit-event", "/terms", "/privacy"];
 /** What makes the home page a part of the list. */
 const LIST_PARAMETERS = [
   "page",

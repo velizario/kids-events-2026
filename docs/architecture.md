@@ -135,6 +135,23 @@ official sources ──► collection job (GitHub, daily) ┤
 3. Each step is a form that calls one database function. The page then says what became of it. A step that the database didn't confirm says so, and can be repeated without harm.
 4. An organiser who isn't the admin gets a 404 (`KE003`). Whoever isn't signed in goes to `/sign-in?next=…` and comes back; `next` can only be one of these two pages.
 
+### Flow 16: a visitor reports a mistake
+1. Without email settings, `/events/<id>/report` is a 404 and nothing links to it. Otherwise it is a form with a choice and a text of at most 500 characters. `parseReport()` in `app/domain/report.ts` checks it.
+2. `report_event()` stores it in `event_reports` if the event is public. It needs the site's key, so nobody can go around the Worker. More than 20 in an hour are refused; from the fourth open report about one event on, the visitor is thanked and nothing is stored.
+3. The email to the admin goes out as in flow 11, with `take_due_reports()` and `record_report_result()`, after the answer and in the scheduled run.
+4. The admin closes a report on `/admin` with `admin_close_report()`, which deletes it. The job `delete-old-reports` deletes the others after 90 days.
+
+### Flow 17: count visits
+1. After each answer, `workers/app.ts` asks `countedKinds()` in `app/domain/visit.ts` what it adds: a view for the list or an event, a visit if the request came from outside the site. Robots that say so, pages loaded in advance and errors add nothing.
+2. A click on the link to an organiser sends `POST /count-click` with `navigator.sendBeacon()`, which doesn't delay the link.
+3. `count_visits()` raises one number for each day and kind in `daily_counts`. Nothing about the visitor or the event is sent or stored. It runs in `waitUntil()`, and a failure is only logged. Without email settings there is no key, and nothing is counted.
+4. `/admin` shows the totals from `admin_site_use()`.
+
+### Flow 18: search engines
+1. Only with `SITE_LISTED=on` may anything be listed. `mayBeListed()` in `app/domain/listing.ts` names the few pages; `workers/app.ts` tells search engines not to list any other answer. A new page isn't listed until it is added there.
+2. `/robots.txt` forbids nothing and names `/sitemap.xml`, which holds the public pages and the events of `upcoming_event_ids()`. While listing is off, both are a 404.
+3. Public pages name their one address (`app/lib/page-address.tsx`). An event's page also has its dates as schema.org `Event` data (`app/domain/event-markup.ts`), without anything that isn't stated.
+
 ## Components
 
 | Path | Responsibility |
@@ -228,6 +245,8 @@ A collected event that wasn't checked for more than 3 days is marked: `upcoming_
 - Invalid input raises `22023` with a message that never repeats it. The table has no rules of its own, because Postgres would write the email and the reason into its log.
 - `decide_submission_as_admin(wanted_id, verdict, reason)` does the same without a key, for the administrator only.
 
+`event_reports` holds what visitors say is wrong with an event, with the state of its email; it says nothing about who wrote it. `daily_counts` holds one number for each day in Sofia and kind (`visit`, `view`, `click`). Only the functions of flows 16 and 17 reach either table.
+
 `event_emails` holds one row for each email about a sent event, so that none is lost. Triggers on `event_submissions` add it in the same step: `review` for the admin when an event is sent, `approved` or `refused` for the sender when it is decided. The row has no address and no text, and no role of the public interface can reach the table. The site sends them (flow 11).
 
 - `take_due_emails(site_key)` gives the site at most 10 due emails, the oldest first, with what each needs. An email for the admin never holds the sender's address. Two calls at once never get the same email.
@@ -310,7 +329,7 @@ All workflows have read-only access to the repository. The checks need no secret
 
 - Runtime: Cloudflare Workers, configured in `wrangler.jsonc`
 - Environments: local, and one trial site online, at a `workers.dev` address with a random part. Anyone who has the address can open it. The first merge with `deploy.yml` creates it
-- Config and secrets: `.env` locally. Online, the site has Cloudflare secrets, which each deployment sets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the email settings of flow 11, which are `off` on a site without emails, and `ORGANISER_ACCOUNTS`, a plain variable at GitHub. The deployment's own six settings, its four optional ones for emails (`SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) and `SUPABASE_COLLECTOR_KEY` of the collection job and the daily checks are secrets of the GitHub repository
+- Config and secrets: `.env` locally. Online, the site has Cloudflare secrets, which each deployment sets: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and the email settings of flow 11, which are `off` on a site without emails, and `ORGANISER_ACCOUNTS` and `SITE_LISTED`, plain variables at GitHub. A listed site may have its own domain, which the script then enters as the only address. The deployment's own six settings, its four optional ones for emails (`SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) and `SUPABASE_COLLECTOR_KEY` of the collection job and the daily checks are secrets of the GitHub repository
 - Setup and everyday tasks: `docs/deployment.md`
 
 `.github/workflows/deploy.yml` starts when `main` changes, or by hand for `main`. There is one run at a time, and a run in progress finishes. After the checks, the job `deploy` builds the site and runs `scripts/deploy.ts`, the only step that gets the secrets. It stops at the first failure:

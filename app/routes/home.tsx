@@ -184,6 +184,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         refreshing={refreshing}
         onTryAgain={refresh}
       />
+      <p className="mt-8 flex flex-wrap gap-x-4 text-muted">
+        <a href="/terms" className="py-2 underline">
+          {texts.toTerms}
+        </a>
+        <a href="/privacy" className="py-2 underline">
+          {texts.toPrivacy}
+        </a>
+      </p>
     </main>
   );
 }

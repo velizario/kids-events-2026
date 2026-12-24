@@ -29,6 +29,7 @@ test("the site has only the known addresses, and none starts a collection", () =
     "sitemap.xml",
     "submit-event",
     "submit-event/sent",
+    "terms",
     "upcoming-events",
   ]);
   expect(routes.filter(({ children }) => children)).toEqual([]);

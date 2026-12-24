@@ -88,6 +88,7 @@ test("each public page names its one address", async () => {
     [`${EVENT}?utm_source=x`, EVENT],
     ["/privacy?x=1", "/privacy"],
     ["/submit-event", "/submit-event"],
+    ["/terms", "/terms"],
   ]) {
     const { body } = await open(path);
     expect(linkOf(body), path).toBe(new URL(expected, app.siteUrl).href);
@@ -103,7 +104,7 @@ test("New event: the file for search engines names it and the public pages", asy
   expect(robots).toBe("noindex, nofollow");
   const found = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
   expect(found).toEqual(
-    ["/", "/submit-event", "/privacy", EVENT].map(
+    ["/", "/submit-event", "/terms", "/privacy", EVENT].map(
       (path) => new URL(path, app.siteUrl).href,
     ),
   );

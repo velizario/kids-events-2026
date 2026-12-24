@@ -50,3 +50,15 @@ One migration adds the tables and functions; the old site doesn't use them. The 
 ## Open Questions
 
 None for the build. The legal check, the domain and the postal address are the owner's.
+
+## Decisions made while building
+
+- **Links to terms and privacy are at the foot of the home page,** not at its top, where they would add stops before the list and push events down. The foot comes after the whole list. If wrong: move one paragraph.
+- **An event without its own text is previewed by its facts** (day, time, place, ages, price) instead of the site's general sentence. One existing test about the general sentence was changed; it now covers an event without any facts. If wrong: one function.
+- **Existing tests that list every link** on the home page and in the form got the new links. The assertions are otherwise the same.
+- **Two existing email tests got a longer time limit** (20 s). The scheduled run now makes three calls, and Windows takes 2 s to find that nobody answers. If wrong: a slow run is noticed later in those two tests.
+- **Test ports keep a distance from ports that `fetch` refuses,** because Vite takes the next port when one was just taken. It had made a test file fail by chance.
+- **An event's price is offered in the structured data with the organiser's address** as the place to buy, since the site sells nothing. If wrong: one field.
+- **The clicks need an `Origin` header of the site itself,** so that other pages can't raise them by accident. A program still can.
+- **The notice always describes reports and counting,** also on a site without emails, which has neither. That promises no less than what happens.
+- **Tasks 2.2 and 2.3 are one commit,** because both change the admin's page and the stand-in database.

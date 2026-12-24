@@ -424,6 +424,61 @@ Each step can be undone, except refusing events that waited. A sent event that i
 
 **Your mailbox opens this page.** Whoever can read your emails can sign in as you. Protect it with two-step verification. If you lose a device where you are signed in, change nothing on the site: in Supabase, open **Authentication**, then **Users**, and delete the user with your address. That ends all your sessions, and you can sign in again at once.
 
+### Reports about mistakes
+
+Every event's page has the link **Съобщете за грешка**, once the site sends emails. You get an email for each report, with links to the event, to its organiser and to the page where you can hide it. A report changes nothing by itself: anyone can write one, also a wrong one. So check with the organiser first.
+
+- **The page can't change an event's details.** Hide the event, or correct it [in Supabase](#work-in-supabase). For a collected event, look whether the source itself is wrong: then the next collection brings the correction.
+- **Then close the report** with **Готово, премахнете съобщението** on the admin's page, and delete the email in Gmail, also from the trash. The privacy notice promises both at the latest after 90 days. The database deletes old reports by itself, with the job `delete-old-reports`. In Gmail nobody does it but you: search for `subject:"Съобщение за грешка"` in your [monthly round](#delete-your-emails-about-an-event).
+- At most 20 reports an hour are accepted, and three open ones for each event.
+
+### Numbers
+
+At the bottom of the admin's page you see how many visits, views and clicks to organisers there were in the last 7 and 30 days. The brief's target is 20 clicks for each 100 visits. The numbers are estimates: robots that don't say so are counted, and people without scripts can't be counted when they click. The site counts only once it sends emails, because it needs `SITE_KEY` for that.
+
+## The launch
+
+Until now the site has a secret address, and search engines are told not to list it. These steps make it public. They were written on 2026-12-24 from the services' documentation and **have never been tried**, so take an hour, and don't announce anything before the last check.
+
+**1. Before you start.** All of this has to be true:
+
+- There are at least 40 upcoming events. If not, look for more sources or invite organisers first.
+- [Emails](#emails-about-sent-events) work, also to other people. Without them a listed site isn't published.
+- You can open the [admin's page](#the-admins-page) and hide an event.
+- **A lawyer has checked** the terms (`/terms`), the privacy notice (`/privacy`), and the permissions of your sources. Both texts are drafts. Ask especially:
+  - Does the site have to show a **postal address** or company details? They are missing on purpose. If so, they go into `app/texts/terms-bg.ts` and `app/texts/privacy-bg.ts`.
+  - Are the grounds for keeping data right, and are the contracts with Supabase, Cloudflare, Google and Resend in place, also for data in the US?
+  - Is a private Gmail address fine as the contact?
+
+**2. Move Supabase to a paid plan.** A free project is paused after a week with little use and has no daily backups. The Pro plan was 25 US dollars a month in December 2026. It applies to the whole organisation. In Supabase, open the organisation's **Billing** and choose **Pro**. ([Pricing](https://supabase.com/pricing))
+
+**3. Bring your domain to Cloudflare.** Cloudflare can serve the site only at a domain that it manages.
+
+1. In Cloudflare, add your domain and follow the steps. It gives you two name servers, and you enter them where you bought the domain. ([Add a site](https://developers.cloudflare.com/fundamentals/manage-domains/add-site/))
+2. Before you change the name servers, check that Cloudflare has copied all DNS records, **also those of Resend**. Otherwise emails stop.
+3. Wait until Cloudflare shows the domain as active.
+4. The name you want for the site, for example `www.` and your domain, must have no DNS record yet. Cloudflare makes it.
+
+**4. Let the token use the domain.** Besides Workers, the Cloudflare token needs the permission **Workers Routes** for your domain. ([Who may do what](https://developers.cloudflare.com/workers/authorization/)) [Make a new token](#replace-an-expired-token), and when it asks for zones or domains, choose yours.
+
+**5. Switch.** Write down the old address first.
+
+1. [Replace the secret](#replace-a-secret) `PREVIEW_URL` with `https://` and the name from step 3, with nothing after it. The secret keeps its name.
+2. On GitHub, open **Settings**, then **Secrets and variables > Actions**, then the tab **Variables**. Make a variable `SITE_LISTED` with the value `on`.
+3. [Start a deployment by hand](#start-a-deployment-by-hand). Its log says `Search engines may list the site.` The first certificate can take some minutes. If the check at the end finds no answer, start it again.
+
+**6. Check, before you tell anybody.**
+
+1. Open the new address on your phone: the list, an event, the form.
+2. Open `/robots.txt` and `/sitemap.xml` behind the address. The second one names your events.
+3. Send an event and decide on it through the link in the email, which now has the new address.
+4. Report a mistake and close the report.
+5. Delete the old site: points 5 to 8 of [Change the address](#change-the-address). Until then there are two, and links in older emails lead to the old one.
+
+**7. Tell Google.** In [Google Search Console](https://search.google.com/search-console), add your domain, prove that it is yours with the DNS record it shows, and under **Sitemaps** enter the address of `sitemap.xml`. It can take days or weeks until events appear. This is optional: search engines also find the site by links.
+
+**To go back,** set `SITE_LISTED` to `off`, put a [secret address](#5-make-the-address) into `PREVIEW_URL` and start a deployment. Then delete the site with your domain in Cloudflare. Search engines forget it only after some time.
+
 ## Events that people send
 
 Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. The [daily check](#read-a-red-daily-check) then looks only whether emails are stuck, not whether you have decided. If the site sends no emails, the check reminds you: it is red while an event has waited for more than 6 hours.

@@ -21,5 +21,6 @@ export default [
   route("sitemap.xml", "routes/sitemap.ts"),
   route("submit-event", "routes/submit-event.tsx"),
   route("submit-event/sent", "routes/event-sent.tsx"),
+  route("terms", "routes/terms.tsx"),
   route("upcoming-events", "routes/upcoming-events.ts"),
 ] satisfies RouteConfig;

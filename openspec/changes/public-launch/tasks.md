@@ -11,7 +11,7 @@
 
 ## 3. Texts
 
-- [ ] 3.1 Terms, privacy notice, links to them; `docs/architecture.md`, `docs/deployment.md` with the steps for the launch, `AGENTS.md`
+- [x] 3.1 Terms, privacy notice, links to them; `docs/architecture.md`, `docs/deployment.md` with the steps for the launch, `AGENTS.md`
 
 ## 4. Final check
 
