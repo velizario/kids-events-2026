@@ -153,7 +153,7 @@ Do this **before** you merge the change that adds the collection. ([API keys](ht
 3. Copy the key and save it in your password manager. It starts with `sb_secret_`.
 4. Put it into GitHub as in [step 6 of the setup](#6-put-the-six-values-into-github), with the name `SUPABASE_COLLECTOR_KEY`.
 
-In our events, this key can only store a collection and count what waits for too long, which the [daily check](#read-a-red-daily-check) does. It could also manage login accounts, so keep it as safe as a password.
+In our events, this key can only store a collection, count what waits for too long and list the sources that are quiet, which the [daily check](#read-a-red-daily-check) does. It could also manage login accounts, so keep it as safe as a password.
 
 ### 2. Start the first collection
 
@@ -176,7 +176,7 @@ GitHub sends emails about a scheduled run to the person who created the workflow
 
 This tests the email for a run started by hand. The one for a scheduled run uses the same setting.
 
-GitHub can start a scheduled run late or, when it is very busy, not at all, and then it sends no email. The event page shows when an event was last checked.
+GitHub can start a scheduled run late or, when it is very busy, not at all, and then it sends no email. For this there is another reminder: [A source is quiet](#a-source-is-quiet).
 
 ### Read a failed collection
 
@@ -191,6 +191,31 @@ Open **Actions**, then **Collect events**, then the run with the red mark, and i
 | `Failed: storing the collection.` with another reason | See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the key was deleted. Then start the collection again: repeating is safe. |
 
 After a failure, the events stay as they were. Only if the database took too long to answer may it still have stored them.
+
+### A source is quiet
+
+A source is quiet when its last successful collection was more than 36 hours ago, so at least one daily collection is missing. You hear about it in two ways:
+
+- The [daily check](#read-a-red-daily-check) is red every day, with a line for each quiet source.
+- If the site [sends emails](#emails-about-sent-events), you get one when the source becomes quiet, and one more when its events leave the list.
+
+What parents see meanwhile:
+
+| Last successful check | The event |
+|---|---|
+| up to 3 days ago | as always |
+| more than 3 days ago | has a mark in the list, and a warning on its own page |
+| more than 10 days ago | isn't in the list any more; its page stays, with the warning |
+
+What to do:
+
+1. On GitHub, open **Actions**, then **Collect events**, and look at the last run.
+2. If it is red, see [Read a failed collection](#read-a-failed-collection).
+3. If there is no run from today or yesterday, GitHub didn't start it. If the page says that the workflow is disabled, select **Enable workflow**: GitHub switches schedules off by itself when a public repository had no activity for 60 days. Then [start a collection by hand](#2-start-the-first-collection).
+
+After the next successful collection all of this ends by itself, and the events come back.
+
+If you stopped collecting on purpose, end the reminders as in [Stop collecting](#stop-collecting).
 
 ### Accept fewer performances
 
@@ -207,7 +232,13 @@ Do this at once if the theatre withdraws its permission.
 1. On GitHub, open **Actions** and select **Collect events**.
 2. Select the button with the three dots, then **Disable workflow**. ([Disable a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows))
 
-The events that are already online stay until their dates have passed. To remove them too, ask for a change that hides them. **Enable workflow** starts the daily collection again.
+3. End the reminders about the [quiet source](#a-source-is-quiet). In Supabase, run this in the **SQL Editor**:
+
+   ```sql
+   delete from collection_sources where name = 'sofia-puppet-theatre';
+   ```
+
+The events that are already online get a warning after 3 days and leave the list after 10, but their pages stay. To remove them at once, ask for a change that hides them. **Enable workflow** starts the daily collection again, and the reminders with it.
 
 ## Emails about sent events
 
@@ -531,7 +562,7 @@ Secret values appear as `***`.
 
 ### Read a red daily check
 
-Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, **Daily checks** on GitHub looks whether emails about sent events are stuck. It changes nothing. A red run means that you have something to do, and GitHub emails you, in the same way as for a [failed collection](#3-check-that-you-get-emails). It stays red every day until it is done.
+Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, **Daily checks** on GitHub looks whether emails about sent events are stuck, and whether every source is still collected. It changes nothing. A red run means that you have something to do, and GitHub emails you, in the same way as for a [failed collection](#3-check-that-you-get-emails). It stays red every day until it is done.
 
 1. On GitHub, open **Actions**, then **Daily checks**, then the run with the red mark, and in it the failed step.
 2. Look for the line with `Failed:`. Its `problems` or `error` gives the reason.
@@ -539,6 +570,7 @@ Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, *
 | The line says | What to do |
 |---|---|
 | `Emails waiting for more than 6 hours` | See the steps below. |
+| `was last collected at`, with a time in UTC | See [A source is quiet](#a-source-is-quiet). |
 | `Sent events waiting for your decision` | The site has no email settings, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
 | `Failed: checking the settings.` | It names the secret that is missing or wrong: `SUPABASE_PROJECT_REF` or `SUPABASE_COLLECTOR_KEY`. Correct it: [Replace a secret](#replace-a-secret). |
 | Something else, with `error` | The check couldn't ask the database. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the collection key was deleted. |
@@ -593,7 +625,7 @@ Supabase pauses a free project that had little use for seven days. It sends one 
 
 ### The list is empty
 
-This is right when the theatre has no performances for children in the coming weeks, for example at the start of January. Compare with its programme. If it has some, look at the last run of **Collect events**: see [Read a failed collection](#read-a-failed-collection).
+This is right when the theatre has no performances for children in the coming weeks, for example at the start of January. Compare with its programme. If it has some, no collection may have worked for more than 10 days: see [A source is quiet](#a-source-is-quiet).
 
 ### Go back to the previous version
 

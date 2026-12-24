@@ -27,14 +27,31 @@ const answer =
     response.end(typeof body === "string" ? body : JSON.stringify(body));
   };
 
-const waiting = (emails: number, events: number, hasSiteKey: boolean) =>
-  answer(200, [
-    {
-      emails_waiting: emails,
-      events_waiting: events,
-      has_site_key: hasSiteKey,
-    },
-  ]);
+/** Answers each check with its own rows. */
+const found =
+  (waiting: unknown, quiet: unknown): RequestListener =>
+  (request, response) =>
+    answer(200, request.url!.includes("/quiet_sources") ? quiet : waiting)(
+      request,
+      response,
+    );
+
+const waiting = (
+  emails: number,
+  events: number,
+  hasSiteKey: boolean,
+  quiet: unknown = [],
+) =>
+  found(
+    [
+      {
+        emails_waiting: emails,
+        events_waiting: events,
+        has_site_key: hasSiteKey,
+      },
+    ],
+    quiet,
+  );
 
 /** Runs the checks and collects what they print. */
 async function run({
@@ -76,6 +93,7 @@ test("passes when nothing waits for too long", async () => {
   expect(exitCode).toBe(0);
   expect(database.calls).toMatchObject([
     { path: "/rest/v1/rpc/waiting_too_long" },
+    { path: "/rest/v1/rpc/quiet_sources" },
   ]);
   expect(opened).toEqual([
     {
@@ -85,6 +103,7 @@ test("passes when nothing waits for too long", async () => {
   ]);
   expect(log.map(({ message }) => message)).toEqual([
     "Passed: emails about sent events",
+    "Passed: sources that are quiet",
   ]);
 });
 
@@ -94,7 +113,7 @@ test("fails when emails are stuck, and says how many and what to do", async () =
   const { exitCode, log } = await run();
 
   expect(exitCode).toBe(1);
-  expect(log).toHaveLength(1);
+  expect(log).toHaveLength(2);
   expect(log[0]).toMatchObject({
     message: "Failed: emails about sent events",
     problems: [
@@ -158,10 +177,12 @@ test("fails when the database can't be reached", async () => {
   const { exitCode, log } = await database.whileUnreachable(() => run());
 
   expect(exitCode).toBe(1);
-  expect(log.at(-1)).toMatchObject({
-    message: "Failed: emails about sent events",
-    error: expect.stringMatching(/fetch failed.*ECONNREFUSED/),
-  });
+  expect(log).toMatchObject(
+    ["emails about sent events", "sources that are quiet"].map((name) => ({
+      message: `Failed: ${name}`,
+      error: expect.stringMatching(/fetch failed.*ECONNREFUSED/),
+    })),
+  );
 });
 
 test("fails when the database doesn't answer in time", async () => {
@@ -195,7 +216,45 @@ test.each<[string, number, unknown, RegExp]>([
   const { exitCode, log } = await run();
 
   expect(exitCode).toBe(1);
-  expect(log.at(-1)!.error).toMatch(expected);
+  expect(log[0].error).toMatch(expected);
+});
+
+test("Daily check: fails for each quiet source, and says since when", async () => {
+  database.answerWith(
+    waiting(0, 0, true, [
+      { source: "test-one", last_success_at: "2026-12-19T03:17:00+00:00" },
+      { source: "test-two", last_success_at: "2026-12-20T03:17:00.5+00:00" },
+    ]),
+  );
+
+  const { exitCode, log } = await run();
+
+  expect(exitCode).toBe(1);
+  expect(log).toMatchObject([
+    { message: "Passed: emails about sent events" },
+    {
+      message: "Failed: sources that are quiet",
+      problems: [
+        expect.stringMatching(
+          /^test-one was last collected at 2026-12-19T03:17Z\. .*"A source is quiet" in docs\/deployment\.md/,
+        ),
+        expect.stringMatching(/^test-two was last collected at 2026-12-20T03:17Z\./),
+      ],
+    },
+  ]);
+});
+
+test.each<[string, unknown]>([
+  ["no list", ""],
+  ["a source without a time", [{ source: "test-one", last_success_at: null }]],
+  ["a time that isn't one", [{ source: "test-one", last_success_at: "x" }]],
+])("the check of the sources fails with %s", async (_, quiet) => {
+  database.answerWith(waiting(0, 0, true, quiet));
+
+  const { exitCode, log } = await run();
+
+  expect(exitCode).toBe(1);
+  expect(log[1].error).toMatch(/^HTTP 200: no list of quiet sources/);
 });
 
 test("every check runs, also after one that fails or breaks", async () => {

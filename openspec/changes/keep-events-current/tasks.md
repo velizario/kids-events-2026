@@ -26,7 +26,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL), `event-details` (ED) an
 
 ### Task 3.2: Check daily for quiet sources
 
-- [ ] 3.2 Check daily for quiet sources (decisions 6 and 7). Failing tests first, in `tests/daily-checks.test.ts`: EC "Daily check", none quiet, a database that can't be reached, both checks run. Then add the check. Update `docs/deployment.md`: what the email and the red check mean, what to do, how to stop a source, and `docs/architecture.md` and `AGENTS.md` where they describe the checks. Verify: `npm test -- tests/daily-checks.test.ts` passes. Commit: `NOKEY: Check daily for quiet sources`
+- [x] 3.2 Check daily for quiet sources (decisions 6 and 7). Failing tests first, in `tests/daily-checks.test.ts`: EC "Daily check", none quiet, a database that can't be reached, both checks run. Then add the check. Update `docs/deployment.md`: what the email and the red check mean, what to do, how to stop a source, and `docs/architecture.md` and `AGENTS.md` where they describe the checks. Verify: `npm test -- tests/daily-checks.test.ts` passes. Commit: `NOKEY: Check daily for quiet sources`
 
 ## 4. Final check
 

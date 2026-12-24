@@ -113,11 +113,12 @@ official sources ──► collection job (GitHub, daily) ┤
 6. The log has `decision_failed` and `review_not_loaded` with a request ID and a code of the database, never its message. The site never logs the code of the link, and Cloudflare's logs leave out what comes after `?` in the address. They can hold request headers, so every answer of this address, also for scripts, has `Referrer-Policy: strict-origin`: the page's requests name only the site's origin as `Referer`. Not `no-referrer`, because the forms would then send `Origin: null` and be refused. `strict-origin` would name the origin to other sites too, so the page's links to them have `noreferrer`.
 7. All of it works without scripts. With them, a request that gets no answer keeps the page and the reason, with a notice.
 
-### Flow 13: tell the owner when emails are stuck
+### Flow 13: tell the owner what the site can't
 1. `.github/workflows/daily-checks.yml` runs `scripts/daily-checks.ts` every day, or by hand. It is apart from the collection, so stopping that doesn't stop it, and apart from the site, whose own emails may be what fails.
-2. The script runs every check in its list, also after one that fails. So far there is one, which calls `waiting_too_long()` with the collection job's key.
-3. That check fails if an email has waited for more than 6 hours. If the database has no key of the site, it looks only at events that have waited that long for a decision: this is the owner's reminder on a site without email settings, and nobody expects its emails. A deployment stores or deletes the key together with the settings. A database that can't be asked is a failure too.
-4. The log is like that of flow 10. It has numbers and what to do, and never whom an email is for. A failed run is red on GitHub, which emails the owner.
+2. The script runs every check in its list, also after one that fails. It asks the database with the collection job's key.
+3. The check of the emails calls `waiting_too_long()`. It fails if an email has waited for more than 6 hours. If the database has no key of the site, it looks only at events that have waited that long for a decision: this is the owner's reminder on a site without email settings, and nobody expects its emails. A deployment stores or deletes the key together with the settings.
+4. The check of the sources calls `quiet_sources()` and fails if there is any. The site's own emails say the same, but only with email settings, and once.
+5. A database that can't be asked is a failure too. The log is like that of flow 10. It has numbers, sources and what to do, and never whom an email is for. A failed run is red on GitHub, which emails the owner.
 
 ## Components
 

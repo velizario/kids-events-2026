@@ -185,6 +185,7 @@ export async function startStandInDatabase() {
     take_due_emails: () => takeDue(emails),
     record_email_result: ({ email_id, ...result }) =>
       recordResult(emails, { id: email_id, ...result }),
+    quiet_sources: () => [],
     take_due_alerts: () => takeDue(alerts),
     record_alert_result: ({ alert_id, ...result }) =>
       recordResult(alerts, { id: alert_id, ...result }),
