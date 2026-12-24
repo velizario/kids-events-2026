@@ -455,6 +455,8 @@ describe("removing what the source removed", () => {
     ["is missing from the programme", []],
     ["is listed without performances", [playing("1/hall")]],
   ])("a show that %s keeps its page", async (_case, listed) => {
+    // The list shows an event that two sources have only once.
+    await runSql(removeTestEvents[0]);
     const source = newSource();
     await collect(source, [playing("1/hall", 10), playing("2/hall", 10, 11)]);
     const [{ id }, { id: otherId }] = await storedEvents(source);

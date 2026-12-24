@@ -10,7 +10,7 @@ Scenario names refer to `specs/event-collection/spec.md` (EC), `event-list` (EL)
 
 ### Task 1.2: List the same event once
 
-- [ ] 1.2 List the same event once (decision 7). Failing tests first, in a new `tests/db/repeated-events.test.ts`: all EL scenarios, with a filter that only the repeat fits, and paging. Then add the migration. Verify: `npm run verify:db` passes. Commit: `NOKEY: List the same event once`
+- [x] 1.2 List the same event once (decision 7). Failing tests first, in a new `tests/db/repeated-events.test.ts`: all EL scenarios, with a filter that only the repeat fits, and paging. Then add the migration. Verify: `npm run verify:db` passes. Commit: `NOKEY: List the same event once`
 
 ## 2. Collecting
 

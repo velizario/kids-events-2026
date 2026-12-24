@@ -159,6 +159,9 @@ isOneToOne: false
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"match_key":
+{ Args: { "written": string }; Returns: string
+                           },
 "quiet_sources":
 { Args: Record<PropertyKey, never>; Returns: {
               "last_success_at": string,"source": string
