@@ -17,7 +17,7 @@ Scenario names refer to `specs/admin-controls/spec.md` (AC), `event-submission` 
 
 ## 4. Final check
 
-- [ ] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site at phone size: sign in as admin, hide and show a collected event, block a sender, send another event from there, end the block. Commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site at phone size: sign in as admin, hide and show a collected event, block a sender, send another event from there, end the block. Commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 

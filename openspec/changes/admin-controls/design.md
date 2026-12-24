@@ -60,3 +60,13 @@ The site before this change ignores the new tables. Blocks would still work; to 
 
 - **Whoever reads the admin's mailbox is the admin.** That is so today with the links for decisions.
 - **A wrong block hits an honest sender.** They hear the reason by email and can write back.
+
+## Decisions made while building
+
+- **The database holds only the SHA-256 of the admin's address.** An existing test forbids anything but hashes among the deployment's commands, and it stores less. If wrong: one function.
+- **A block's reason is one fixed text of the site,** not typed by the admin, so that a hasty click sends nothing regrettable. If wrong: a text field.
+- **A waiting event that is refused by a block can't be brought back on the page,** because the first decision stands. The guide's text for Supabase publishes it.
+- **An event that is over and hidden can't be shown again on the page:** nobody would see it in the list.
+- **Blocking and hiding write no history.** If wrong: a table.
+- **Three existing tests about the deployment's SQL have new expected texts,** because the same command now also stores the admin.
+- **The tests in the browser were written after the pages,** which the tests of the server had covered first.
