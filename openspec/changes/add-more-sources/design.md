@@ -23,7 +23,7 @@ All are proposed: the owner left them to Claude.
 Considered: a setting on GitHub. It can't hide events, and the site couldn't see it.
 
 ### 2. Off means unpublished
-The access rule for events becomes: published, and not from a source that is off. A function `disabled_sources()` with its owner's rights returns the names that are off; the rule asks it once per query. A source without a row counts as on here, so events never vanish because of a missing row. List, page and calendar file follow by themselves.
+The access rule for events becomes: published, and not from a source that is off. A function `source_is_shown(source)` with its owner's rights answers for one name; visitors can call it, but get no list of names. A source without a row counts as on here, so events never vanish because of a missing row. List, page and calendar file follow by themselves.
 
 The page answers 404 instead of staying: after a withdrawn permission nothing of the source may be shown. The address isn't lost; it works again when the source is on.
 

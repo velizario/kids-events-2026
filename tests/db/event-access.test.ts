@@ -82,6 +82,8 @@ let signedIn: SupabaseClient;
 beforeAll(async () => {
   await runSql(
     ...removeTestEvents,
+    `insert into public.collection_sources (name, is_enabled)
+      values ('${source}', true)`,
     `insert into public.events (id, title, category, is_published) values
       ('${published}', 'Test published', 'theatre', true),
       ('${deleted}', 'Test deleted', 'other', true)`,

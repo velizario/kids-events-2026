@@ -6,7 +6,7 @@ Scenario names refer to `specs/event-collection/spec.md` (EC), `event-list` (EL)
 
 ### Task 1.1: Switch sources on and off
 
-- [ ] 1.1 Switch sources on and off (decisions 1, 2, 3 and 5). Failing tests first, in `tests/db/`: EC "Switched off while it is read", "No reminders", "Switched on", "Someone else"; all ED scenarios as visitor and signed-in user, also for performances; a source without a row; the sources after the migration. Then add the migration and types; existing tests switch their made-up sources on. Update the seed and `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Switch sources on and off`
+- [x] 1.1 Switch sources on and off (decisions 1, 2, 3 and 5). Failing tests first, in `tests/db/`: EC "Switched off while it is read", "No reminders", "Switched on", "Someone else"; all ED scenarios as visitor and signed-in user, also for performances; a source without a row; the sources after the migration. Then add the migration and types; existing tests switch their made-up sources on. Update the seed and `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Switch sources on and off`
 
 ### Task 1.2: List the same event once
 

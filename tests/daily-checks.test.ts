@@ -224,6 +224,7 @@ test("Daily check: fails for each quiet source, and says since when", async () =
     waiting(0, 0, true, [
       { source: "test-one", last_success_at: "2026-12-19T03:17:00+00:00" },
       { source: "test-two", last_success_at: "2026-12-20T03:17:00.5+00:00" },
+      { source: "test-three", last_success_at: null },
     ]),
   );
 
@@ -239,6 +240,7 @@ test("Daily check: fails for each quiet source, and says since when", async () =
           /^test-one was last collected at 2026-12-19T03:17Z\. .*"A source is quiet" in docs\/deployment\.md/,
         ),
         expect.stringMatching(/^test-two was last collected at 2026-12-20T03:17Z\./),
+        expect.stringMatching(/^test-three is switched on but was never collected\./),
       ],
     },
   ]);
@@ -246,7 +248,7 @@ test("Daily check: fails for each quiet source, and says since when", async () =
 
 test.each<[string, unknown]>([
   ["no list", ""],
-  ["a source without a time", [{ source: "test-one", last_success_at: null }]],
+  ["a source without a time", [{ source: "test-one" }]],
   ["a time that isn't one", [{ source: "test-one", last_success_at: "x" }]],
 ])("the check of the sources fails with %s", async (_, quiet) => {
   database.answerWith(waiting(0, 0, true, quiet));

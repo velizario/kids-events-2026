@@ -20,7 +20,13 @@ const moveYears = (text: string, by: number) =>
 /** After the first performance on the pages, and before all the others. */
 const NOW = new Date("2082-12-10T03:17:00Z");
 
-beforeAll(() => runSql(...removeTestEvents));
+beforeAll(() =>
+  runSql(
+    ...removeTestEvents,
+    `insert into public.collection_sources (name, is_enabled)
+      values ('${SOURCE}', true)`,
+  ),
+);
 afterAll(() => runSql(...removeTestEvents));
 
 async function collectSavedPages() {

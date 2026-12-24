@@ -17,7 +17,12 @@ const removeTestEvents = [
 let job: SupabaseClient;
 
 beforeAll(async () => {
-  await runSql(...removeTestEvents);
+  await runSql(
+    ...removeTestEvents,
+    // More than there are tests. Each takes the next one.
+    `insert into public.collection_sources (name, is_enabled)
+      select 'test-store-' || n, true from generate_series(1, 200) as n`,
+  );
   job = await jobClient();
 });
 

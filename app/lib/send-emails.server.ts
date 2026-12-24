@@ -38,7 +38,8 @@ type DueAlert = {
   attempt: number;
   kind: SourceAlertKind;
   source: string;
-  last_success_at: string;
+  /** Null if the source was never collected. */
+  last_success_at: string | null;
 };
 
 type AddressedEmail = Email & { to: string; replyTo?: string };

@@ -21,6 +21,10 @@ begin
   into working, weekend
   from generate_series(1, 42) as n;
 
+  -- Nothing is collected here, so nobody should be reminded of it.
+  update public.collection_sources set is_enabled = false
+    where name = 'sofia-puppet-theatre';
+
   -- Sample IDs all start like this. Performances go with their events.
   delete from public.events where id::text like '5eed0000-0000-4000-8000-%';
 
@@ -151,9 +155,18 @@ begin
       (23, 'sample-lost-source', 11)
   ),
   collected as (
-    insert into public.collection_sources (name, last_success_at)
-      select source, now() - make_interval(days => days_ago) from checks
-      on conflict (name) do update set last_success_at = excluded.last_success_at
+    insert into public.collection_sources (
+      name, is_enabled, enabled_at, last_success_at
+    )
+      select source, true, moment, moment
+      from checks
+      cross join lateral (
+        select now() - make_interval(days => days_ago) as moment
+      ) as c
+      on conflict (name) do update set
+        is_enabled = true,
+        enabled_at = excluded.enabled_at,
+        last_success_at = excluded.last_success_at
   ),
   identified as (
     select

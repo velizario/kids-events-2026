@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "collection_sources": {
                   Row: {
-                    "last_success_at": string,"name": string
+                    "enabled_at": string,"is_enabled": boolean,"last_success_at": string | null,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "last_success_at": string,"name": string
+                    "enabled_at"?: string,"is_enabled"?: boolean,"last_success_at"?: string | null,"name": string
                   }
                   Update: {
-                    "last_success_at"?: string,"name"?: string
+                    "enabled_at"?: string,"is_enabled"?: boolean,"last_success_at"?: string | null,"name"?: string
                   }
                   Relationships: [
                     
@@ -172,6 +172,12 @@ isOneToOne: false
                            },
 "set_site_key":
 { Args: { "key_hash": string }; Returns: undefined
+                           },
+"source_is_enabled":
+{ Args: { "source": string }; Returns: boolean
+                           },
+"source_is_shown":
+{ Args: { "source": string }; Returns: boolean
                            },
 "store_collection":
 { Args: { "accept_fewer"?: boolean,"collected_events": Json,"collected_source": string,"from_day": string,"until_day": string }; Returns: Json
