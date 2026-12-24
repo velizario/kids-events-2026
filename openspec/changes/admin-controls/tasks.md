@@ -9,7 +9,7 @@ Scenario names refer to `specs/admin-controls/spec.md` (AC), `event-submission` 
 ## 2. Site
 
 - [x] 2.1 Show the overview (decisions 2, 6). The stand-in database learns the admin's functions. Failing tests in `tests/admin.test.ts`: AC "Admin", "Another organiser", "Visitor with a link", the overview, finding, switching a source, ending a block, "Database can't be reached", "Another site"; nothing personal in the log. Then `/admin`, `?next=` for signing in, and the link in my events. Verify: `npm test` passes. Commit: `NOKEY: Show the admin what needs them`
-- [ ] 2.2 Hide events and block senders (decisions 3, 4, 6). Failing tests in `tests/admin-event.test.ts`: AC hiding, showing again, blocking with all scenarios. Then `/admin/events/:eventId` and the link on the decision page. Browser tests in `tests/browser/admin.spec.ts` at phone size, with and without scripts, focus and 320 pixels. Verify: `npm test` and the browser tests pass. Commit: `NOKEY: Hide events and block senders on the site`
+- [x] 2.2 Hide events and block senders (decisions 3, 4, 6). Failing tests in `tests/admin-event.test.ts`: AC hiding, showing again, blocking with all scenarios. Then `/admin/events/:eventId` and the link on the decision page. Browser tests in `tests/browser/admin.spec.ts` at phone size, with and without scripts, focus and 320 pixels. Verify: `npm test` and the browser tests pass. Commit: `NOKEY: Hide events and block senders on the site`
 
 ## 3. Putting it online
 

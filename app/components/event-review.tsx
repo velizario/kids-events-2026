@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Form } from "react-router";
 
 import type { EventReview, ReviewAnswer } from "../domain/review";
+import { adminTexts } from "../texts/admin-bg";
 import {
   formatDecision,
   formatRefusalReason,
@@ -23,6 +24,7 @@ export function EventReviewView({
   answer,
   focusId,
   waiting,
+  hasAdminPages,
 }: {
   /** The moment the page was made for, as ISO 8601. */
   asOf: string;
@@ -36,6 +38,8 @@ export function EventReviewView({
   focusId: string | null;
   /** An answer is on its way, so nothing can be sent again. */
   waiting: boolean;
+  /** The admin can sign in, and there hide events and block senders. */
+  hasAdminPages: boolean;
 }) {
   return (
     <main className="mx-auto max-w-xl">
@@ -63,6 +67,14 @@ export function EventReviewView({
           focusId={focusId}
           waiting={waiting}
         />
+      )}
+      {review && hasAdminPages && (
+        <a
+          href={`/admin/events/${review.event.eventId}`}
+          className="mx-4 mb-8 inline-block py-2 underline"
+        >
+          {adminTexts.toAdminEvent}
+        </a>
       )}
     </main>
   );
@@ -125,7 +137,7 @@ function About({
 }
 
 /** An address can hold `?`, which would start a subject or another receiver. */
-function mailto(address: string): string {
+export function mailto(address: string): string {
   return `mailto:${encodeURIComponent(address).replace("%40", "@")}`;
 }
 

@@ -11,10 +11,11 @@ import {
 import { sofiaDay } from "../app/domain/event-details";
 import { adminNotices, adminStates, adminTexts } from "../app/texts/admin-bg";
 import { formatDay } from "../app/texts/bg";
+import { reviewLink } from "../app/lib/review-link.server";
 import { startApp } from "./app-server";
 import { type Browser, signIn, startBrowser } from "./organiser-browser";
 import type { AdminEventRow } from "./stand-in-admin";
-import { startStandInEmailService } from "./stand-in-email-service";
+import { SITE_KEY, startStandInEmailService } from "./stand-in-email-service";
 
 let service: Awaited<ReturnType<typeof startStandInEmailService>>;
 let app: Awaited<ReturnType<typeof startApp>>;
@@ -109,7 +110,7 @@ describe("who may open it", () => {
 
   test("Visitor with a link: signs in and comes back", async () => {
     addEvent();
-    for (const path of ["/admin"]) {
+    for (const path of ["/admin", `/admin/events/${ID}`]) {
       browser = startBrowser(app.siteUrl);
       const { status, location } = await browser.open(path);
       expect(status).toBe(302);
@@ -380,4 +381,24 @@ describe("finding", () => {
     )!;
     expect(found.body.wanted).toMatch(/^а б{198}$/);
   });
+});
+
+test("the decision page leads to the admin's page of the event", async () => {
+  const event = addEvent();
+  app.database.reviews.push({
+    ...event,
+    contact_email: "ana@example.test",
+    decision: null,
+    refusal_reason: null,
+    is_over: false,
+    is_published: false,
+  });
+  const link = await reviewLink(
+    { siteKey: SITE_KEY, siteUrl: new URL(app.siteUrl).origin },
+    ID,
+  );
+  const { page } = await browser.open(link);
+  expect(page.querySelector(`a[href="/admin/events/${ID}"]`)!.text).toBe(
+    adminTexts.toAdminEvent,
+  );
 });

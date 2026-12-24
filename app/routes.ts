@@ -3,6 +3,7 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 export default [
   index("routes/home.tsx"),
   route("admin", "routes/admin.tsx"),
+  route("admin/events/:eventId", "routes/admin-event.tsx"),
   route("delete-account", "routes/delete-account.tsx"),
   route("delete-account/done", "routes/account-deleted.tsx"),
   route("events/:eventId", "routes/event.tsx"),

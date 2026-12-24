@@ -8,6 +8,9 @@ test("the site has only the known addresses, and none starts a collection", () =
   // The home page has no path of its own.
   expect(routes.map(({ path }) => path ?? "/")).toEqual([
     "/",
+    // These two are only for the admin.
+    "admin",
+    "admin/events/:eventId",
     "delete-account",
     "delete-account/done",
     "events/:eventId",

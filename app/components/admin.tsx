@@ -150,7 +150,7 @@ function Waiting({
             <li key={eventId} className={ITEM}>
               <a
                 href={reviewLink ?? `/admin/events/${eventId}`}
-                className="inline-block py-1 font-bold underline"
+                className="inline-block py-2 font-bold underline"
               >
                 {title}
               </a>
@@ -203,7 +203,7 @@ function Finding({
             <li key={event.eventId} className={ITEM}>
               <a
                 href={`/admin/events/${event.eventId}`}
-                className="inline-block py-1 font-bold underline"
+                className="inline-block py-2 font-bold underline"
               >
                 {event.title}
               </a>

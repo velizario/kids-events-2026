@@ -13,6 +13,7 @@ import { isReviewCode } from "../lib/review-link.server";
 import { decide, loadReview } from "../lib/review.server";
 import { sendDueEmailsAfterAnswer } from "../lib/send-emails.server";
 import { DATABASE_TIMEOUT_MS } from "../lib/supabase.server";
+import { useHasAccounts } from "../lib/use-has-accounts";
 import { useReviewAnswer } from "../lib/use-review-answer";
 import { reviewTexts, texts } from "../texts/bg";
 import type { Route } from "./+types/review-event";
@@ -178,6 +179,7 @@ export default function ReviewEvent({
   const isDecided = review !== null && review.decision !== null;
   const { focusId, isOver } = useReviewAnswer(actionData, review);
   const waiting = useNavigation().state !== "idle";
+  const hasAccounts = useHasAccounts();
 
   return (
     <>
@@ -189,6 +191,7 @@ export default function ReviewEvent({
         answer={actionData ?? null}
         focusId={focusId}
         waiting={waiting}
+        hasAdminPages={hasAccounts}
       />
     </>
   );
