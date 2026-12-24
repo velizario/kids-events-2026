@@ -48,7 +48,7 @@ The site SHALL limit how often a code can be asked for and tried, and SHALL then
 - **THEN** the page says so and keeps what was typed, and the log has the cause without the address or the code
 
 ### Requirement: Organiser sees their own events
-A signed-in organiser SHALL see the events that were sent from their address, also those sent without an account, newest date first, each with its state: waiting, published, no longer published, refused with the reason, or over. An event SHALL stay there for 30 days after its last date.
+A signed-in organiser SHALL see the events that were sent from their address, also those sent without an account, newest date first, each with its state: waiting, published, cancelled, no longer published, refused with the reason, or over. An event whose change waits or was refused SHALL say so, with the reason. Withdrawn events SHALL NOT be shown. An event SHALL stay there for 30 days after its last date.
 
 #### Scenario: States
 - **GIVEN** three events sent from one address: one waits, one is published, one was refused with a reason
@@ -68,6 +68,11 @@ A signed-in organiser SHALL see the events that were sent from their address, al
 - **GIVEN** an event sent from `Ana@example.test`
 - **WHEN** the organiser of `ana@example.test` opens their events
 - **THEN** the event is there
+
+#### Scenario: Change of an event
+- **GIVEN** a published event with a change that was refused with a reason
+- **WHEN** the organiser opens their events
+- **THEN** the event is there once, as published, with the refused change and its reason
 
 ### Requirement: Nobody sees the events of others
 Only an organiser who proved an address with a code SHALL see what was sent from it. Visitors, other organisers and the collection job SHALL NOT.

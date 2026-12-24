@@ -19,4 +19,4 @@
 
 ## Workflow follow-up
 
-- Final review with `/aidd:review-pr`, fixes, archive on this branch.
+- Done: final review with `/aidd:review-pr`, its findings fixed. Archive on this branch.
