@@ -10,7 +10,7 @@ Scenario names refer to `specs/event-list/spec.md` (EL), `event-details` (ED) an
 
 ### Task 1.2: Remember collections and plan emails
 
-- [ ] 1.2 Remember collections and plan emails (decisions 4, 5 and 6). Failing tests first, in `tests/db/store-collection.test.ts` and a new `tests/db/source-alerts.test.ts`: all EC scenarios that the database decides, the pauses between tries, two runs at once, a wrong and a missing key, each role that is refused, and an existing source after the migration. Then add the migration, apply it, update the types and `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Remember when a source was last collected`
+- [x] 1.2 Remember collections and plan emails (decisions 4, 5 and 6). Failing tests first, in `tests/db/store-collection.test.ts` and a new `tests/db/source-alerts.test.ts`: all EC scenarios that the database decides, the pauses between tries, two runs at once, a wrong and a missing key, each role that is refused, and an existing source after the migration. Then add the migration, apply it, update the types and `docs/architecture.md`. Verify: `npm run verify:db` and `npm run typecheck` pass. Commit: `NOKEY: Remember when a source was last collected`
 
 ## 2. For parents
 

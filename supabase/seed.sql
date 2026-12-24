@@ -142,9 +142,19 @@ begin
         'Куклен театър „Шареният таралеж“', 'ул. „Примерна“ 1',
         'Трупа „Бодливите приятели“', 'https://example.org/repetitsia')
   ),
-  -- As if collected from a made-up source: one checked today, one that is marked
-  -- because of its last check, and one that is no longer in the list.
-  checks (number, days_ago) as (values (1, 0), (2, 4), (23, 11)),
+  -- As if collected from made-up sources: one works, one is quiet, so its event
+  -- is marked, and one was quiet for so long that its event left the list.
+  checks (number, source, days_ago) as (
+    values
+      (1, 'sample-source', 0),
+      (2, 'sample-quiet-source', 4),
+      (23, 'sample-lost-source', 11)
+  ),
+  collected as (
+    insert into public.collection_sources (name, last_success_at)
+      select source, now() - make_interval(days => days_ago) from checks
+      on conflict (name) do update set last_success_at = excluded.last_success_at
+  ),
   identified as (
     select
       ('5eed0000-0000-4000-8000-' || lpad(number::text, 12, '0'))::uuid as id,
@@ -162,8 +172,8 @@ begin
     select
       id, title, category, area, age_min, age_max, price_min, price_max,
       description, venue, address, organiser, organiser_url, is_published,
-      case when days_ago is not null then 'sample-source' end,
-      case when days_ago is not null then number::text end,
+      source,
+      case when source is not null then number::text end,
       now() - make_interval(days => days_ago)
     from identified
   )

@@ -9,18 +9,20 @@ let lastSource = 0;
 const newSource = () => `test-store-${++lastSource}`;
 
 // Also removes leftovers of an interrupted run.
-const removeTestEvents = `delete from public.events
-  where source like 'test-store-%'`;
+const removeTestEvents = [
+  "delete from public.events where source like 'test-store-%'",
+  "delete from public.collection_sources where name like 'test-store-%'",
+];
 
 let job: SupabaseClient;
 
 beforeAll(async () => {
-  await runSql(removeTestEvents);
+  await runSql(...removeTestEvents);
   job = await jobClient();
 });
 
 afterAll(async () => {
-  await runSql(removeTestEvents);
+  await runSql(...removeTestEvents);
 });
 
 const show = {

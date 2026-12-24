@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "event_emails": {
+            "collection_sources": {
+                  Row: {
+                    "last_success_at": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "last_success_at": string,"name": string
+                  }
+                  Update: {
+                    "last_success_at"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"event_emails": {
                   Row: {
                     "attempts": number,"created_at": string,"event_id": string,"id": string,"kind": string,"last_problem": string | null,"next_attempt_at": string,"sent_at": string | null
                   }
@@ -93,6 +107,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"source_alerts": {
+                  Row: {
+                    "attempts": number,"created_at": string,"id": string,"kind": string,"last_problem": string | null,"next_attempt_at": string,"quiet_since": string,"sent_at": string | null,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind": string,"last_problem"?: string | null,"next_attempt_at"?: string,"quiet_since": string,"sent_at"?: string | null,"source": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"last_problem"?: string | null,"next_attempt_at"?: string,"quiet_since"?: string,"sent_at"?: string | null,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "source_alerts_source_fkey"
+      columns: ["source"]
+isOneToOne: false
+      referencedRelation: "collection_sources"
+      referencedColumns: ["name"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -125,6 +159,14 @@ isOneToOne: true
 "health_check":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"quiet_sources":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "last_success_at": string,"source": string
+            }[]
+                           },
+"record_alert_result":
+{ Args: { "alert_id": string,"problem": string,"site_key": string,"was_sent": boolean }; Returns: undefined
+                           },
 "record_email_result":
 { Args: { "email_id": string,"problem": string,"site_key": string,"was_sent": boolean }; Returns: undefined
                            },
@@ -139,6 +181,9 @@ isOneToOne: true
                            },
 "submit_event":
 { Args: { "submission": Json }; Returns: string
+                           },
+"take_due_alerts":
+{ Args: { "site_key": string }; Returns: Json
                            },
 "take_due_emails":
 { Args: { "site_key": string }; Returns: Json

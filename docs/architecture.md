@@ -170,7 +170,7 @@ official sources ──► collection job (GitHub, daily) ┤
 
 | Store | What it holds | Owner |
 |---|---|---|
-| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()` and `waiting_too_long()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
+| Supabase Postgres | `events`: one row per event. `event_performances`: its dated starts and ends, deleted with the event. `event_submissions`: who sent an event for approval and what was decided, deleted with the event. `site_keys`: the SHA-256 of the site's own key, one row at most. `event_emails`: which emails about a sent event are due or sent, deleted with the submission. `collection_sources`: when each source was last collected successfully. `source_alerts`: which emails about a quiet source are due or sent. The functions `health_check()`, `upcoming_event_cards()`, `event_details()`, `store_collection()`, `submit_event()`, `delete_old_submissions()`, `submission_for_review()`, `decide_submission()`, `decide_submission_as_admin()`, `set_site_key()`, `take_due_emails()`, `record_email_result()`, `waiting_too_long()`, `unchecked_since()`, `quiet_sources()`, `take_due_alerts()` and `record_alert_result()`. The daily job `delete-old-submissions`, planned with the extension `pg_cron` | this repo |
 
 Besides what the list shows, an event can hold a description, place (`venue`), address, organiser's public name and organiser's link (`organiser_url`). All five are optional. The database refuses a blank one, and a link that isn't an `http://` or `https://` address. The right to read is on the whole `events` table, so any column added to it is public: private data needs a table of its own.
 
@@ -185,6 +185,7 @@ A collected event that wasn't checked for more than 3 days is marked: `upcoming_
 - It adds and updates events by source and identity, so their addresses stay. A new event is published; one that the administrator hid stays hidden.
 - Coming performances in the period that aren't in the input are removed. Past ones and other events are never touched.
 - An event without any performance left stays, because its address must keep working.
+- At its end it notes in `collection_sources` that the source was collected, also when nothing changed. A failure undoes everything, so it doesn't count.
 
 `submit_event(submission)` stores an event that a visitor sends, unpublished, with its performances and a row in `event_submissions`. Only visitors may call it: not signed-in users, and not the role of the secret keys. The site uses it through `sendSubmission()`.
 
@@ -212,6 +213,8 @@ A collected event that wasn't checked for more than 3 days is marked: `upcoming_
 - `record_email_result(site_key, email_id, was_sent, problem)` ends the tries, or keeps a short code for the problem. Anything that isn't such a code is stored as `unknown`. A sent email stays sent.
 - Both need the site's key, like the functions above.
 - `waiting_too_long()` says how many emails and how many undecided events have waited for more than 6 hours, and whether the site's key is stored. Only the role of Supabase's secret keys may call it.
+
+A source is quiet when its last successful collection was more than 36 hours ago. `quiet_sources()` lists such sources, for the role of Supabase's secret keys only. `take_due_alerts(site_key)` plans and gives the site the emails about them: `quiet`, and `hidden` when 10 days have passed and the events left the list. Each is sent once for the same last collection, and dropped when the source is collected again. The pauses, the key and `record_alert_result()` are as for `event_emails`. No role of the public interface can reach the two tables. To end the reminders for a source that is no longer collected, the administrator deletes its row in `collection_sources`.
 
 `delete_old_submissions()` deletes who sent an event 30 days after the event's last date. `pg_cron` runs it inside the database every day at 02:30 UTC, and nobody but its owner may call it.
 
