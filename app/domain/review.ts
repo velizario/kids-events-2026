@@ -17,6 +17,8 @@ export type EventReview = {
   contactEmail: string;
   /** Null while the event waits. */
   decision: Verdict | null;
+  /** The administrator can hide an event after it was approved. */
+  isPublished: boolean;
   refusalReason: string | null;
   /** No date is left, so the event can only be refused. */
   isOver: boolean;

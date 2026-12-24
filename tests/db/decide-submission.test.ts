@@ -210,8 +210,27 @@ describe("reading a sent event", () => {
       decision: null,
       refusal_reason: null,
       is_over: false,
+      is_published: false,
     });
     expect(await stored(id)).toEqual(before);
+  });
+
+  test("hidden after approval: still approved, but not public", async () => {
+    const id = await addEvent();
+    await decide(id, "approved");
+    expect((await review(id)).data).toMatchObject({
+      decision: "approved",
+      is_published: true,
+    });
+
+    await runSql(
+      `update public.events set is_published = false where id = '${id}'`,
+    );
+
+    expect((await review(id)).data).toMatchObject({
+      decision: "approved",
+      is_published: false,
+    });
   });
 });
 

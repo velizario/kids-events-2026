@@ -280,14 +280,14 @@ export const reviewTexts = {
   firstStands: "Първото решение остава и не може да се промени тук.",
   toEvent: "Вижте страницата на събитието",
   eventNotShown: "В момента не можем да покажем събитието.",
-  publishHeading: "Публикуване",
+  publishHeading: "Публикуване на събитието",
   publishDetails:
     "Събитието веднага ще стане публично. Човекът, който го изпрати, ще получи имейл.",
-  publish: "Публикувайте",
-  refuseHeading: "Отказ",
+  publish: "Публикувайте събитието",
+  refuseHeading: "Отказване на събитието",
   refuseDetails:
     "Събитието няма да стане публично. Човекът, който го изпрати, ще получи имейл. Ако напишете причина, тя ще е в него.",
-  refuse: "Откажете",
+  refuse: "Откажете събитието",
   reason: "Причина",
   reasonHint: "До 500 знака.",
 };
@@ -308,8 +308,14 @@ export const reviewMistakes: Record<ReasonMistake, string> = {
     "В причината има знак, който не можем да запазим. Изтрийте този знак и опитайте отново.",
 };
 
-export function formatDecision(decision: Verdict): string {
-  return `Вече е решено: събитието е ${decision === "approved" ? "публикувано" : "отказано"}.`;
+export function formatDecision(decision: Verdict, isPublic: boolean): string {
+  const result =
+    decision === "refused"
+      ? "отказано"
+      : isPublic
+        ? "публикувано"
+        : "одобрено, но сега не е публично";
+  return `Вече е решено: събитието е ${result}.`;
 }
 
 export function formatRefusalReason(reason: string | null): string {

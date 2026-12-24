@@ -165,7 +165,10 @@ function showDecision(eventId: string, code: string) {
 function pageTitle(answer: ReviewAnswer | undefined, isDecided: boolean) {
   const title = `${isDecided ? reviewTexts.decidedTitle : reviewTexts.title} | ${texts.siteName}`;
   if (answer?.mistake) return `${texts.mistakesTitle}: ${title}`;
-  return answer?.notice ? `${texts.tryAgain}: ${title}` : title;
+  // An event that is over can't be published by trying again.
+  return answer?.notice && answer.notice !== "over"
+    ? `${texts.tryAgain}: ${title}`
+    : title;
 }
 
 export default function ReviewEvent({

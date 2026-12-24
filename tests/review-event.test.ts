@@ -55,6 +55,7 @@ const waiting = (changes: Partial<ReviewRow> = {}): ReviewRow => ({
   decision: null,
   refusal_reason: null,
   is_over: false,
+  is_published: false,
   ...changes,
 });
 
@@ -215,6 +216,11 @@ describe("with email settings", () => {
         ["post", ["approved"]],
         ["post", ["refused"]],
       ]);
+      // „Откажете“ alone would mean "Cancel".
+      expect(page.querySelectorAll("button").map(({ text }) => text)).toEqual([
+        "Публикувайте събитието",
+        "Откажете събитието",
+      ]);
       expect(
         page.querySelectorAll("form")[0].querySelector("[name=reason]"),
       ).toBeNull();
@@ -364,6 +370,21 @@ describe("with email settings", () => {
       const toEvent = page.querySelector(`a[href='/events/${ID}']`)!;
       expect(toEvent.text).toBe("Вижте страницата на събитието");
       expect((await open(`${app.siteUrl}events/${ID}`)).status).toBe(200);
+    });
+
+    test("an event that was hidden later isn't called public, and has no link", async () => {
+      await post(link, { intent: "approved" });
+      app.database.reviews[0].is_published = false;
+
+      const { status, page } = await open(link);
+
+      expect(status).toBe(200);
+      expect(page.getElementById("decision")!.text).toBe(
+        "Вече е решено: събитието е одобрено, но сега не е публично.",
+      );
+      expect(focused(page)).toEqual(["decision"]);
+      expect(page.querySelector("a[href^='/events/']")).toBeNull();
+      expect(buttons(page)).toEqual([]);
     });
 
     test("the sender of a published event gets one email with its page", async () => {
@@ -539,6 +560,8 @@ describe("with email settings", () => {
       expect(decision()).toBeNull();
       expect(page.getElementById("notice")!.text).toBe(reviewNotices.over);
       expect(focused(page)).toEqual(["notice"]);
+      // Trying again wouldn't help.
+      expect(page.querySelector("title")!.text).toMatch(/^Преглед на /);
       expect(buttons(page)).toEqual(["refused"]);
       expect(service.requests).toEqual([]);
     });
@@ -569,6 +592,7 @@ describe("with email settings", () => {
       expect(page.getElementById("notice")!.text).toBe(
         reviewNotices.notConfirmed,
       );
+      expect(page.querySelector("title")!.text).toMatch(/^Опитайте отново: /);
       expect(focused(page)).toEqual(["notice"]);
       expect(reasonField(page).text).toBe("За възрастни");
       expect(buttons(page)).toEqual(["approved", "refused"]);

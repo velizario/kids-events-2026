@@ -9,6 +9,7 @@ type ReviewRow = DetailsRow & {
   decision: Verdict | null;
   refusal_reason: string | null;
   is_over: boolean;
+  is_published: boolean;
 };
 
 type LoadedReview =
@@ -93,6 +94,7 @@ function toReview(row: ReviewRow): EventReview {
     event: toDetails(row),
     contactEmail: row.contact_email,
     decision: row.decision,
+    isPublished: row.is_published,
     refusalReason: row.refusal_reason,
     isOver: row.is_over,
   };

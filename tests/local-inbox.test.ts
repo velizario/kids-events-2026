@@ -85,8 +85,11 @@ describe("the inbox", () => {
   test("its HTML can open links in a new tab, and can't run scripts", async () => {
     await post({ html: '<head></head>"><script>alert(1)</script>' });
 
-    const { page, emails } = await open();
+    const { response, page, emails } = await open();
 
+    expect(response.headers.get("content-security-policy")).toBe(
+      "script-src 'none'",
+    );
     const frame = emails[0].querySelector("iframe")!;
     expect(frame.getAttribute("sandbox")).toBe(
       "allow-popups allow-popups-to-escape-sandbox",

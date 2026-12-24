@@ -39,6 +39,7 @@ export type ReviewRow = EventRow & {
   decision: "approved" | "refused" | null;
   refusal_reason: string | null;
   is_over: boolean;
+  is_published: boolean;
 };
 
 /** What the database function `take_due_emails` gives, but for the attempt. */
@@ -114,6 +115,7 @@ export async function startStandInDatabase() {
         decision: null,
         refusal_reason: null,
         is_over: false,
+        is_published: false,
       });
       return "stored";
     },
@@ -128,7 +130,8 @@ export async function startStandInDatabase() {
 
       review.decision = verdict as "approved" | "refused";
       review.refusal_reason = (reason as string) || null;
-      if (verdict === "approved") events = [...events, review];
+      review.is_published = verdict === "approved";
+      if (review.is_published) events = [...events, review];
       addEmail({
         id: randomUUID(),
         event_id: review.event_id,

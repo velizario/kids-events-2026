@@ -34,6 +34,7 @@ async function addEvent(app: App, changes: Partial<ReviewRow> = {}) {
     decision: null,
     refusal_reason: null,
     is_over: false,
+    is_published: false,
     ...changes,
   });
   const siteUrl = new URL(app.siteUrl).origin;
@@ -41,9 +42,9 @@ async function addEvent(app: App, changes: Partial<ReviewRow> = {}) {
 }
 
 const toPublish = (page: Page) =>
-  page.getByRole("button", { name: "Публикувайте", exact: true });
+  page.getByRole("button", { name: "Публикувайте събитието", exact: true });
 const toRefuse = (page: Page) =>
-  page.getByRole("button", { name: "Откажете", exact: true });
+  page.getByRole("button", { name: "Откажете събитието", exact: true });
 const reason = (page: Page) => page.getByLabel("Причина (по избор)");
 const decided = (page: Page, what: "публикувано" | "отказано") =>
   page.getByRole("heading", { name: `Вече е решено: събитието е ${what}.` });

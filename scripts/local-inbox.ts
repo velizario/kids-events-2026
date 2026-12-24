@@ -46,6 +46,8 @@ export function answerInbox() {
       response.writeHead(status, {
         "Content-Type": `${type}; charset=utf-8`,
         "Cache-Control": "no-store",
+        // Beside the sandbox of an email's frame, which its new tabs leave.
+        "Content-Security-Policy": "script-src 'none'",
       });
       response.end(body);
     };

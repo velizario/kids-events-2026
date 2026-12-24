@@ -79,7 +79,7 @@ function About({
   review: EventReview;
   isOver: boolean;
 }) {
-  const { decision, refusalReason, contactEmail } = review;
+  const { decision, isPublished, refusalReason, contactEmail } = review;
   const headingId = decision ? DECISION_ID : "review-heading";
 
   return (
@@ -95,7 +95,7 @@ function About({
         className="text-xl font-bold outline-hidden"
       >
         {decision
-          ? formatDecision(decision)
+          ? formatDecision(decision, isPublished)
           : isOver
             ? reviewTexts.overHeading
             : reviewTexts.heading}
@@ -103,7 +103,7 @@ function About({
       <p className="mt-1">
         {decision ? reviewTexts.firstStands : reviewTexts.details}
       </p>
-      {decision === "approved" && (
+      {decision === "approved" && isPublished && (
         <a
           href={`/events/${review.event.eventId}`}
           className="mt-1 inline-block py-2 font-bold underline"

@@ -53,6 +53,7 @@ This replaces the earlier samples, whose IDs start with `5eed0000-`, including a
 
 With the settings in `.env.example`, no email leaves your computer: the development server shows them at http://localhost:5173/__inbox until you stop it. Send an event through the form to get the first one.
 
+- The inbox needs port 5173, because the addresses in `.env.example` name it. If something else uses that port, stop it and restart the server.
 - If your `.env` is older, copy the lines from `SITE_KEY` on into it and restart the server. Then load the sample events again as above: that also stores the hash of the key.
 - Every 10 minutes the online site tries failed emails again. Locally you start that yourself by opening http://localhost:5173/cdn-cgi/handler/scheduled.
 
