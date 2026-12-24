@@ -18,7 +18,6 @@ The menu names were checked on 2026-12-22, those for collecting events on 2026-1
 | [GitHub](https://github.com) | keeps the code, checks it and puts it online | Free. The free plan includes a monthly amount of running time for a private repository. If it is used up and there is no payment method, nothing runs until it is renewed. |
 | [Supabase](https://supabase.com) | the database | Free, for up to two active projects. A project with little use is paused after about a week: see [Resume a paused database](#resume-a-paused-database). |
 | [Cloudflare](https://dash.cloudflare.com) | runs the site and gives it an address | Free, up to 100,000 requests a day. |
-
 | [Resend](https://resend.com) | sends the site's emails about events that people send. You can add it later | Free, up to 100 emails a day. Emails to other people also need a domain of your own, which costs a yearly fee. |
 
 You need an account at each. None of the steps below needs a paid plan.
@@ -285,15 +284,16 @@ Do this before you tell people about the form. ([Add a domain](https://resend.co
 
 ### Stop sending emails
 
-1. On GitHub, delete all four secrets: `SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` and `ADMIN_EMAIL`.
-2. Start a deployment by hand. Its log says `The site will send no emails`. From then on, the links in older emails don't work.
-3. Delete the key at Resend, on the **API keys** page.
+1. [Find the events that wait](#find-sent-events), and decide on all of them now. Later their links stop working, and the daily check doesn't count events about which you have already got an email. Wait 10 minutes, so that the senders still get their results.
+2. On GitHub, delete all four secrets: `SITE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM` and `ADMIN_EMAIL`.
+3. Start a deployment by hand. Its log says `The site will send no emails`. From then on, the links in older emails don't work.
+4. Delete the key at Resend, on the **API keys** page.
 
-New events still wait in the database: [decide in Supabase](#decide-in-supabase).
+New events still wait in the database: look there every few days, and [decide in Supabase](#decide-in-supabase).
 
 ## Events that people send
 
-Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. Otherwise the [daily check](#read-a-red-daily-check) reminds you: it is red on every day on which an event has waited for more than 6 hours.
+Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. Otherwise the [daily check](#read-a-red-daily-check) reminds you: it is red while an event has waited for more than 6 hours. It doesn't count an event about which you have already got an email.
 
 ### Decide by email
 
@@ -303,7 +303,7 @@ Anyone can send an event with the form on the site. It becomes public only when 
 4. Choose one:
    - **Publish:** the event is public at once.
    - **Refuse:** the event stays hidden. You can write a reason, and the sender gets it. Write no personal data in it.
-5. The sender gets the result by email. **Your first decision stands**: the page can't change it. In Supabase you can [hide a published event](#hide-a-published-event) or [publish a refused one](#publish-an-event-that-was-refused-by-mistake).
+5. The sender gets the result by email. If they reply, label the conversation: see [Delete your emails about an event](#delete-your-emails-about-an-event). **Your first decision stands**: the page can't change it. In Supabase you can [hide a published event](#hide-a-published-event) or [publish a refused one](#publish-an-event-that-was-refused-by-mistake).
 
 Don't forward the email: whoever has the link can decide on this event. When its last date has passed, [delete the email](#delete-your-emails-about-an-event).
 
@@ -466,9 +466,10 @@ This text can delete only events whose sender's email is still stored. Collected
 
 The privacy notice promises that emails between you and a sender are deleted too, and also the emails in which the site told you about a new event. **Nothing does this automatically: the database can't reach your Gmail.**
 
-- **When:** at the latest 31 days after the event's last date, and at once when a sender asks for deletion. The easiest is once a month, for all events whose last date has passed. When you write to a sender, put a reminder in your calendar for the day 30 days after the last date, with the event's title and not the sender's address.
+- **When:** at the latest 31 days after the event's last date, and at once when a sender asks for deletion. Do it once a month, always on the same day, for all events whose last date has passed. Put a reminder that repeats every month in your calendar.
+- **Label every conversation with a sender** as soon as it starts, also when the sender starts it, for example by replying to the email with the result. Use the same label for all, for example `Изпратени събития`. If the subject doesn't have the event's last date, write the title and the last date in your calendar, not the sender's address: later you may not find the date any more.
 - **Emails from the site:** in Gmail, search for `subject:"Ново събитие за преглед"`. The title is in the subject, and the dates are in the email. Delete those of events whose last date has passed, and the one of a sender who asked.
-- **Emails with senders:** open the label that you gave these conversations, and look for events whose last date is 30 days ago or more, or for the event of the sender who asked. Don't rely on the sender's address: by then the database has deleted it. Delete the emails you received and those you sent.
+- **Emails with senders:** open the label that you gave these conversations, and look for events whose last date has passed, or for the event of the sender who asked. Don't rely on the sender's address: by then the database has deleted it. Delete the emails you received and those you sent.
 - **Then open the trash** and delete them there too.
 
 Resend deletes its copies by itself after 30 days.
@@ -537,7 +538,7 @@ Every day at 07:43 UTC, which is 09:43 in Sofia in winter and 10:43 in summer, *
 
 | The line says | What to do |
 |---|---|
-| `Emails waiting for more than 6 hours` | See the steps below. If you have [switched emails off](#stop-sending-emails) since, [remove those](#remove-an-email-that-waits) to senders, and [decide](#decide-in-supabase) on the events that wait. |
+| `Emails waiting for more than 6 hours` | See the steps below. If you have [switched emails off](#stop-sending-emails) since, first [decide](#decide-in-supabase) on the events that wait, and only then [remove the emails](#remove-an-email-that-waits) to senders: each decision plans another one. |
 | `Sent events waiting for your decision` | The site has sent no email yet, so this is your reminder. [Find the events](#find-sent-events) and [decide](#decide-in-supabase). |
 | `Failed: checking the settings.` | It names the secret that is missing or wrong: `SUPABASE_PROJECT_REF` or `SUPABASE_COLLECTOR_KEY`. Correct it: [Replace a secret](#replace-a-secret). |
 | Something else, with `error` | The check couldn't ask the database. See if the last deployment failed, the [database is paused](#resume-a-paused-database) or the collection key was deleted. |
@@ -560,9 +561,11 @@ If emails are stuck:
    | Problem | What it usually means |
    |---|---|
    | nothing, and `attempts` is 0 | The site doesn't try. Look whether all four secrets are on GitHub, then start a deployment by hand. |
-   | `status_401` | Resend refuses the key: [replace it](#replace-the-sites-key). |
-   | `status_403` | Resend has switched off the key, or may not send to this address, or from yours. In the first stage this is normal for senders: [remove the email](#remove-an-email-that-waits) or leave it until your domain works. Otherwise look whether your domain is still verified at Resend. |
+   | nothing, and `attempts` is above 0 | The site stopped before it could store the result, so the email may have gone out. It tries again by itself, and Resend drops a repeat within 24 hours. |
+   | `status_401` | Resend refuses the key: [replace it](#replace-the-resend-key). |
+   | `status_403` | Resend may not send to this address, or from yours, or has switched off the [key](#replace-the-resend-key). In the first stage this is normal for senders: [remove the email](#remove-an-email-that-waits) or leave it until your domain works. Otherwise look whether your domain is still verified at Resend. |
    | `status_400` or `status_422` | Resend probably doesn't accept an address. Compare `EMAIL_FROM` and `ADMIN_EMAIL`. If they are right, the sender mistyped theirs: [remove the email](#remove-an-email-that-waits). |
+   | `status_409` | Resend already got this email within the last 24 hours, and either still works on it or got it with other content, for example before you changed `EMAIL_FROM`. It has probably gone out. The site tries again by itself, and after 24 hours Resend takes it as new, so it may arrive twice. If it stays for more than two days, it is a problem in the code. |
    | `status_429` | Too many emails for today. The site tries again by itself. |
    | `no_answer`, or `status_` with 500 or more | Resend has a problem. The site tries again by itself. |
    | `broken_answer` or `not_written` | A problem in the code. |
@@ -646,7 +649,15 @@ Do this at once if somebody else may have seen `SITE_KEY`: with it they can read
 3. Start a deployment by hand, and wait until it is green. From then on only the new key works.
 4. For events that still wait, you get no second email. [Find them](#find-sent-events) and decide in Supabase.
 
-If somebody may have seen `RESEND_API_KEY`, delete it at Resend **first**, then [create a new one](#1-create-the-resend-account-and-its-key), replace the secret and start a deployment. Emails wait in the meantime.
+### Replace the Resend key
+
+Do this when Resend refuses the key, or when somebody else may have seen `RESEND_API_KEY`. In the second case, do point 5 **first**. The links in earlier emails keep working, and emails wait in the meantime.
+
+1. At Resend, create a new key with **Sending access**, as in [step 1 of the emails](#1-create-the-resend-account-and-its-key), points 2 to 5.
+2. [Replace the secret](#replace-a-secret) `RESEND_API_KEY` with it.
+3. Start a deployment by hand, and wait until it is green.
+4. Emails that waited go out by themselves, after several failures within a day.
+5. Delete the old key at Resend, on the **API keys** page.
 
 ### Change the address
 

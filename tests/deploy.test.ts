@@ -776,6 +776,19 @@ test.each([
 });
 
 test.each([
+  ["replaced", EMAIL_SETTINGS],
+  ["removed", {}],
+])("when publishing fails after the key was %s, the log says what that stops", async (_, env) => {
+  const { log } = await play({ env, answers: { [PUBLISHING]: failing } });
+
+  const line = log.split("\n").find((text) => text.startsWith("Failed:"));
+  expect(line).toContain("SITE_KEY");
+  expect(line).toContain(
+    "the old site can't send emails or take decisions until a deployment works",
+  );
+});
+
+test.each([
   ["secrets", /deployment-/, "wrangler.published.json"],
   ["configuration", /published/, "secrets.json"],
 ])(

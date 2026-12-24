@@ -169,7 +169,7 @@ export async function deploy({
           }),
         ),
       afterFailure:
-        "The site online may already have changed: Cloudflare's dashboard shows which version is in use.",
+        "The site online may already have changed: Cloudflare's dashboard shows which version is in use. If SITE_KEY was replaced or removed, the old site can't send emails or take decisions until a deployment works.",
     },
   ];
 
