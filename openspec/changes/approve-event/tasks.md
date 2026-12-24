@@ -24,7 +24,7 @@ Scenario names refer to `specs/event-approval/spec.md` (EA), and `event-submissi
 
 ### Task 2.3: See emails locally
 
-- [ ] 2.3 See emails locally (decision 8). Failing tests first, in a new `tests/local-inbox.test.ts`: a posted email is listed and can be opened, its HTML can't run scripts in the inbox, a wrong key is refused as by Resend; in `tests/built/built-site.test.ts`: the built site has no inbox. Then add the plugin, the settings in `.env.example` and the hash in `supabase/seed.sql`. Update `README.md` and `AGENTS.md`. Verify: `npm test` and `npm run verify:built` pass. Commit: `NOKEY: Show emails in a local inbox`
+- [x] 2.3 See emails locally (decision 8). Failing tests first, in a new `tests/local-inbox.test.ts`: a posted email is listed and can be opened, its HTML can't run scripts in the inbox, a wrong key is refused as by Resend; in `tests/built/built-site.test.ts`: the built site has no inbox. Then add the plugin, the settings in `.env.example` and the hash in `supabase/seed.sql`. Update `README.md` and `AGENTS.md`. Verify: `npm test` and `npm run verify:built` pass. Commit: `NOKEY: Show emails in a local inbox`
 
 ## 3. Deciding
 
