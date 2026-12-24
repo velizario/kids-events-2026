@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { emailSettings } from "../lib/email-settings.server";
-import { useScriptsRun } from "../lib/use-scripts-run";
+import { useHeadingFocus } from "../lib/use-focus";
+import { useHasAccounts } from "../lib/use-has-accounts";
+import { accountTexts } from "../texts/accounts-bg";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/event-sent";
 
@@ -31,14 +32,8 @@ export async function clientLoader({
  * so it can be reloaded or opened by anyone.
  */
 export default function EventSent({ loaderData }: Route.ComponentProps) {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  // Scripts don't run yet at the first render of a page from the server.
-  const [openedInPlace] = useState(useScriptsRun());
-
-  useEffect(() => {
-    // The browser announces no new page when the site changes it by itself.
-    if (openedInPlace) titleRef.current?.focus();
-  }, [openedInPlace]);
+  const titleRef = useHeadingFocus();
+  const hasAccounts = useHasAccounts();
 
   return (
     <main className="mx-auto max-w-xl p-6">
@@ -55,6 +50,11 @@ export default function EventSent({ loaderData }: Route.ComponentProps) {
         <p className="mt-2">{texts.resultByEmail}</p>
       )}
       <div className="mt-4 flex flex-col items-start gap-2">
+        {hasAccounts && (
+          <a href="/my-events" className="py-2 underline">
+            {accountTexts.myEventsTitle}
+          </a>
+        )}
         <Link to="/" className="py-2 underline">
           {texts.backToList}
         </Link>

@@ -142,6 +142,12 @@ isOneToOne: false
 "decide_submission_as_admin":
 { Args: { "reason": string,"verdict": string,"wanted_id": string }; Returns: string
                            },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"delete_old_accounts":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "delete_old_submissions":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -161,6 +167,14 @@ isOneToOne: false
                            },
 "match_key":
 { Args: { "written": string }; Returns: string
+                           },
+"my_events":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "event_id": string,"refusal_reason": string,"starts_at": string,"state": string,"title": string
+            }[]
+                           },
+"organiser_email":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "quiet_sources":
 { Args: Record<PropertyKey, never>; Returns: {

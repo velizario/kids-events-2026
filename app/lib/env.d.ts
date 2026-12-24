@@ -8,5 +8,7 @@ declare namespace Cloudflare {
     EMAIL_FROM?: string;
     ADMIN_EMAIL?: string;
     EMAIL_API_URL?: string;
+    /** `on` if organisers can sign in; anything else means that they can't. */
+    ORGANISER_ACCOUNTS?: string;
   }
 }

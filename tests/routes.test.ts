@@ -8,12 +8,17 @@ test("the site has only the known addresses, and none starts a collection", () =
   // The home page has no path of its own.
   expect(routes.map(({ path }) => path ?? "/")).toEqual([
     "/",
+    "delete-account",
+    "delete-account/done",
     "events/:eventId",
     "events/:eventId/calendar.ics",
     "health",
+    "my-events",
     "privacy",
     // Opens only with the code from the email to the admin.
     "review-event/:eventId",
+    "sign-in",
+    "sign-out",
     "submit-event",
     "submit-event/sent",
     "upcoming-events",

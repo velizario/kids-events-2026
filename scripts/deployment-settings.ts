@@ -42,6 +42,8 @@ export type Settings = Record<(typeof NAMES)[number], string> & {
   host: string;
   /** The Worker's name. */
   name: string;
+  /** Organisers can sign in. */
+  hasAccounts: boolean;
   /** Not there for a site without emails. */
   email?: EmailSecrets;
 };
@@ -143,9 +145,26 @@ export function readSettings(
   const { email, problems: emailProblems } = readEmailSettings(env, host);
   problems.push(...emailProblems);
 
+  const accounts = env.ORGANISER_ACCOUNTS?.trim()
+    ? env.ORGANISER_ACCOUNTS
+    : "off";
+  if (accounts !== "on" && accounts !== "off") {
+    problems.push(
+      "ORGANISER_ACCOUNTS must be on or off, in small letters and without spaces or line breaks",
+    );
+  }
+
   return problems.length > 0
     ? { problems }
-    : { settings: { ...values, host, name, email } };
+    : {
+        settings: {
+          ...values,
+          host,
+          name,
+          hasAccounts: accounts === "on",
+          email,
+        },
+      };
 }
 
 /** The built configuration, changed so that it publishes at the address. */

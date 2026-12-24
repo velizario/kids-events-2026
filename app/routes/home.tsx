@@ -26,8 +26,10 @@ import {
   saveList,
 } from "../lib/saved-list";
 import { useEventList } from "../lib/use-event-list";
+import { useHasAccounts } from "../lib/use-has-accounts";
 import { useFilterChanges } from "../lib/use-filter-changes";
 import { useListRefresh } from "../lib/use-list-refresh";
+import { accountTexts } from "../texts/accounts-bg";
 import { formatDay, texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
@@ -129,6 +131,7 @@ function useFilters(): EventFilters {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
   const filters = useFilters();
+  const hasAccounts = useHasAccounts();
   const { applyFilters, clearFilters } = useFilterChanges();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
@@ -150,6 +153,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <a href="/submit-event" className="mt-1 inline-block py-2 underline">
         {texts.submitTitle}
       </a>
+      {hasAccounts && (
+        <a href="/my-events" className="block w-fit py-2 underline">
+          {accountTexts.forOrganisers}
+        </a>
+      )}
       <h2
         ref={headingRef}
         tabIndex={-1}

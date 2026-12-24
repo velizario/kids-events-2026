@@ -15,6 +15,7 @@ test.each([
   "sender@xn--e1afmkfd.xn--90ae",
   "o'sender@example.test",
   "a@b.c",
+  `${"a".repeat(64)}@example.test`,
 ])("%s is an address", (text) => {
   expect(isEmailAddress(text)).toBe(true);
 });
@@ -47,6 +48,7 @@ test.each([
   ["such a letter after the @", "sender@ex\u0430mple.test"],
   ["an accent", "josé@example.test"],
   ["other digits", "sender\u0661@example.test"],
+  ["65 characters before the @", `${"a".repeat(65)}@example.test`],
   ["no ending", "sender@example"],
   ["no @", "sender.example.test"],
   ["two @", "sender@@example.test"],

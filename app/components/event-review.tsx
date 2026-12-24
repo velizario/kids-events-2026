@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import { Form } from "react-router";
 
-import type {
-  EventReview,
-  ReviewAnswer,
-  ReviewNotice,
-} from "../domain/review";
+import type { EventReview, ReviewAnswer } from "../domain/review";
 import {
   formatDecision,
   formatRefusalReason,
@@ -16,7 +12,8 @@ import {
 } from "../texts/bg";
 import { EventDetailsView } from "./event-details";
 import { FormField } from "./form-field";
-import { DECISION_ID, NOTICE_ID, REASON_ID } from "./review-field-ids";
+import { Notice, NOTICE_ID } from "./notice";
+import { DECISION_ID, REASON_ID } from "./review-field-ids";
 
 /** A sent event for the admin: what it is, the event itself, and the choice. */
 export function EventReviewView({
@@ -148,7 +145,9 @@ function Choice({
 
   return (
     <div className="grid gap-10 p-4 pb-8">
-      {notice && <Notice notice={notice} autoFocus={focusId === NOTICE_ID} />}
+      {notice && (
+        <Notice autoFocus={focusId === NOTICE_ID}>{reviewNotices[notice]}</Notice>
+      )}
       {!isOver && (
         <Option
           id="publish"
@@ -199,28 +198,6 @@ function Choice({
         </button>
       </Option>
     </div>
-  );
-}
-
-function Notice({
-  notice,
-  autoFocus,
-}: {
-  notice: ReviewNotice;
-  autoFocus: boolean;
-}) {
-  return (
-    <section
-      id={NOTICE_ID}
-      tabIndex={-1}
-      autoFocus={autoFocus}
-      aria-labelledby="notice-text"
-      className="rounded-2xl border-2 border-action bg-white p-4"
-    >
-      <p id="notice-text" className="font-bold">
-        {reviewNotices[notice]}
-      </p>
-    </section>
   );
 }
 

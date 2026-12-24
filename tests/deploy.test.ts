@@ -56,7 +56,7 @@ function problemsWith(changed: Record<string, string | undefined>) {
 
 test("the Worker's name and host come from the address", () => {
   expect(readSettings(SETTINGS)).toEqual({
-    settings: { ...SETTINGS, host: HOST, name: NAME },
+    settings: { ...SETTINGS, host: HOST, name: NAME, hasAccounts: false },
   });
 });
 
@@ -194,6 +194,7 @@ test("with all email settings, the site also gets its own address", () => {
       PREVIEW_URL,
       host: HOST,
       name: NAME,
+      hasAccounts: false,
       email: { ...EMAIL_SETTINGS, SITE_URL: `https://${HOST}` },
     },
   });
@@ -585,6 +586,7 @@ test("the site is published with the secret name and its secrets", async () => {
     SUPABASE_URL: `https://${PROJECT}.supabase.co`,
     SUPABASE_PUBLISHABLE_KEY: SETTINGS.SUPABASE_PUBLISHABLE_KEY,
     ...NO_EMAIL_SETTINGS,
+    ORGANISER_ACCOUNTS: "off",
   });
   expect(published.file.startsWith(tmpdir())).toBe(true);
   // Windows has no such rights.
@@ -610,6 +612,7 @@ test("with all of them, the site gets them and the database the key's hash", asy
     SUPABASE_PUBLISHABLE_KEY: SETTINGS.SUPABASE_PUBLISHABLE_KEY,
     ...EMAIL_SETTINGS,
     SITE_URL: `https://${HOST}`,
+    ORGANISER_ACCOUNTS: "off",
   });
   // After the migrations, which add the function, and before publishing.
   expect(commands.map(({ line }) => line.split(" --")[0])).toEqual([
@@ -628,6 +631,36 @@ test("with all of them, the site gets them and the database the key's hash", asy
   for (const secret of SECRET_TEXTS) expect(log).not.toContain(secret);
   expectNothingLeft({ published });
 });
+
+test("organisers can sign in only if the setting says so, and the log says it", async () => {
+  for (const [value, published, said] of [
+    ["on", "on", "Organisers can sign in."],
+    ["off", "off", "Organisers can't sign in"],
+    ["", "off", "Organisers can't sign in"],
+    [undefined, "off", "Organisers can't sign in"],
+  ]) {
+    const result = await play({ env: { ORGANISER_ACCOUNTS: value } });
+    expect(result.exitCode).toBe(0);
+    expect(result.published.secrets).toMatchObject({
+      ORGANISER_ACCOUNTS: published,
+    });
+    // The value isn't a secret, so no word of the log is hidden for it.
+    expect(result.log).toContain(said);
+    expect(result.log).toContain("online");
+    for (const { env } of result.commands) {
+      expect(env).not.toHaveProperty("ORGANISER_ACCOUNTS");
+    }
+  }
+});
+
+test.each(["yes", "ON", "on\n", "true"])(
+  "accounts can't be switched on with %j",
+  (value) => {
+    expect(problemsWith({ ORGANISER_ACCOUNTS: value })).toEqual([
+      "ORGANISER_ACCOUNTS must be on or off, in small letters and without spaces or line breaks",
+    ]);
+  },
+);
 
 test("secrets that are all `off` count as none", async () => {
   const { exitCode, commands, published, log } = await play({
@@ -1049,6 +1082,8 @@ const DEPLOY_STEP = [
   ...Object.keys({ ...SETTINGS, ...EMAIL_SETTINGS }).map(
     (name) => `          ${name}: \${{ secrets.${name} }}`,
   ),
+  // Not a secret: GitHub would hide every "on" in the log.
+  "          ORGANISER_ACCOUNTS: ${{ vars.ORGANISER_ACCOUNTS }}",
 ];
 
 // The one step of a collection with secrets, and only these two.

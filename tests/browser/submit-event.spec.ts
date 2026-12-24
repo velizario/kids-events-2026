@@ -615,7 +615,8 @@ for (const width of [320, 390]) {
       await field(page, "Сайт на организатора (по избор)").fill(
         `https://example.test/${"x".repeat(300)}`,
       );
-      await email(page).fill(`${"x".repeat(200)}@example.test`);
+      // An address has at most 64 characters before the @.
+      await email(page).fill(`${"x".repeat(64)}@${"x".repeat(136)}.example.test`);
       await toPreview(page).click();
 
       await expect(previewHeading(page)).toBeFocused();

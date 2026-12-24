@@ -347,6 +347,65 @@ Do this before you tell people about the form. ([Add a domain](https://resend.co
 
 New events still wait in the database. The [daily check](#read-a-red-daily-check) now reminds you: it is red while an event has waited for more than 6 hours, also one about which you once got an email. Then [decide in Supabase](#decide-in-supabase). It no longer counts emails that wait.
 
+## Accounts for organisers
+
+Organisers can sign in with a code by email and see what became of their events. This is off until you set it up, and everything else works without it. The names of menus at Supabase and Resend come from their documentation and weren't checked.
+
+You need your [own domain at Resend](#5-send-from-your-own-domain) first: the codes go to other people.
+
+### 1. Let Supabase send through Resend
+
+1. At Resend, create a second key as in [step 1](#1-create-the-resend-account-and-its-key), with **Sending access**, and name it `kids-events sign-in`. Save it in your password manager. It goes only into Supabase, not to GitHub.
+2. In Supabase, open your project, then **Authentication**, then **Email** under **Notifications**, then **SMTP Settings**. ([Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp))
+3. Switch custom SMTP on and fill in:
+
+   | Field | Value |
+   |---|---|
+   | Sender email | an address at the domain that Resend has verified, for example the one in `EMAIL_FROM` |
+   | Sender name | `Детски събития в София` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | the new key |
+
+4. Save. From now on, Supabase sends at most 30 of these emails an hour. You can raise this under **Rate Limits**.
+
+### 2. Put in the texts of the emails
+
+1. In Supabase, open **Authentication**, then the email templates. ([Email templates](https://supabase.com/docs/guides/auth/auth-email-templates))
+2. Open **Confirm sign up**. As the subject, type `Код за вход: {{ .Token }}`. Replace the whole text with that of the file `supabase/templates/sign-in-code.html` in the repository, and save.
+3. Do exactly the same with **Magic link or OTP**. The first one goes to new organisers, the second to those with an account. Both must have the code.
+4. Open **Authentication**, then **Sign In / Providers**, then **Email**. Set **Email OTP expiration** to `900` seconds, because the emails say 15 minutes. If there is a setting for the length of the code, choose `8`.
+5. On the same page, check that new people can sign up and that the email has to be confirmed. Both are so by default.
+
+### 3. Switch accounts on
+
+1. On GitHub, open **Settings**, then **Secrets and variables > Actions**, then the tab **Variables**. This one value isn't secret, and as a secret it would spoil the logs.
+2. Select **New repository variable**. Name: `ORGANISER_ACCOUNTS`. Value: `on`.
+3. [Start a deployment by hand](#start-a-deployment-by-hand). Its log says `Organisers can sign in.`
+4. On your site, open **За организатори: моите събития** and sign in with an address that isn't yours at Resend. Sign out, and sign in with it again: this checks the second template.
+5. Look at **Моите събития**, then delete this account there.
+
+To switch accounts off, change the variable to `off` and start a deployment. Accounts and events stay.
+
+### Delete somebody's account
+
+Organisers can do it themselves. If one asks you by email, make sure that the request comes from the address of the account. Then paste this in the [SQL Editor](#work-in-supabase), and replace the address **in the first line only**:
+
+```sql
+select set_config('app.leaving', lower('PASTE-THE-ADDRESS-HERE'), true);
+delete from events e using event_submissions s
+  where s.event_id = e.id and not e.is_published
+    and lower(s.contact_email) = current_setting('app.leaving');
+delete from event_submissions
+  where lower(contact_email) = current_setting('app.leaving');
+delete from auth.users where email = current_setting('app.leaving');
+```
+
+This deletes their events that aren't public, the address with their public events, and the account. The public events stay.
+
+Accounts that nobody used for 24 months are deleted by themselves every day, at 02:40 UTC, by the job `delete-old-accounts`. You find it where the [other deletion](#see-that-old-emails-are-deleted) is.
+
 ## Events that people send
 
 Anyone can send an event with the form on the site. It becomes public only when you publish it. If the site [sends emails](#emails-about-sent-events), you get one for each new event. The [daily check](#read-a-red-daily-check) then looks only whether emails are stuck, not whether you have decided. If the site sends no emails, the check reminds you: it is red while an event has waited for more than 6 hours.

@@ -28,14 +28,31 @@ import type {
   SubmissionNotice,
   SubmissionStep,
 } from "../domain/submission-step";
+import {
+  organiserSession,
+  withOrganiser,
+} from "../lib/organiser-session.server";
 import { sendDueEmailsAfterAnswer } from "../lib/send-emails.server";
 import { sendSubmission } from "../lib/send-submission.server";
 import { readSubmissionRequest } from "../lib/submission-request.server";
+import { useHasAccounts } from "../lib/use-has-accounts";
 import { moveFocus, useSubmissionSteps } from "../lib/use-submission-steps";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/submit-event";
 
 export { ErrorPage as ErrorBoundary } from "./error-page";
+
+export const middleware: Route.MiddlewareFunction[] = [withOrganiser];
+
+/** The address of the organiser who is signed in, if somebody is. */
+export function loader({ context }: Route.LoaderArgs) {
+  return { accountEmail: context.get(organiserSession).organiser?.email ?? null };
+}
+
+/** Asking again after each step could fail, and lose what was typed. */
+export function shouldRevalidate() {
+  return false;
+}
 
 const NOT_CACHED = { "Cache-Control": "no-store" };
 
@@ -44,11 +61,16 @@ export function headers({ actionHeaders }: Route.HeadersArgs) {
   return actionHeaders;
 }
 
-export async function action({ request }: Route.ActionArgs) {
+export async function action({ request, context }: Route.ActionArgs) {
   const sent = await readSubmissionRequest(request);
   if (!sent) throw data(null, { status: 413, headers: NOT_CACHED });
 
-  const { intent, form, isTrapFilled } = sent;
+  const { intent, isTrapFilled } = sent;
+  const { organiser } = context.get(organiserSession);
+  // Whatever the request says: the account's address is a proven one.
+  const form = organiser
+    ? { ...sent.form, contactEmail: organiser.email }
+    : sent.form;
   switch (intent) {
     case "add-date":
       return show(withAnotherDate(form));
@@ -164,9 +186,13 @@ function pageTitle(step: SubmissionStep | undefined): string {
   return step?.notice ? `${texts.tryAgain}: ${title}` : title;
 }
 
-export default function SubmitEvent({ actionData }: Route.ComponentProps) {
+export default function SubmitEvent({
+  loaderData: { accountEmail },
+  actionData,
+}: Route.ComponentProps) {
   const { step, returnToForm, historyState } = useSubmissionSteps(actionData);
   const waiting = useNavigation().state !== "idle";
+  const hasAccounts = useHasAccounts();
 
   return (
     <>
@@ -181,6 +207,8 @@ export default function SubmitEvent({ actionData }: Route.ComponentProps) {
       ) : (
         <SubmissionFormView
           form={step?.form ?? EMPTY_FORM}
+          accountEmail={accountEmail}
+          hasAccounts={hasAccounts}
           mistakes={step?.mistakes ?? null}
           notice={step?.notice ?? null}
           focusId={step?.focusId ?? null}

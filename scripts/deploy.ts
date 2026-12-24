@@ -31,6 +31,7 @@ const WRANGLER = join(REPOSITORY, "node_modules/wrangler/bin/wrangler.js");
 const TOOL_SETTING = /^(PREVIEW|CLOUDFLARE|CF|WRANGLER|SUPABASE)_/i;
 const isSetting = (name: string) =>
   TOOL_SETTING.test(name) ||
+  name.toUpperCase() === "ORGANISER_ACCOUNTS" ||
   EMAIL_SETTING_NAMES.some((setting) => setting === name.toUpperCase());
 
 /** Runs a command without a shell and collects what it prints. */
@@ -106,6 +107,11 @@ export async function deploy({
     settings.email
       ? "The site will send emails about sent events."
       : "The site will send no emails: none of the email settings is set.",
+  );
+  say(
+    settings.hasAccounts
+      ? "Organisers can sign in."
+      : "Organisers can't sign in: ORGANISER_ACCOUNTS isn't on.",
   );
 
   const commonEnv = Object.fromEntries(
@@ -226,6 +232,7 @@ async function publish(
           // Wrangler keeps a secret that isn't in the file, so without emails
           // each is replaced.
           ...(settings.email ?? NO_EMAIL_SECRETS),
+          ORGANISER_ACCOUNTS: settings.hasAccounts ? "on" : "off",
         }),
         { mode: 0o600 },
       );
@@ -287,6 +294,8 @@ function withoutSecrets(
     : [];
   return (
     [...Object.values(settings), account, ...forEmails]
+      // Whether there are accounts is no secret.
+      .filter((value) => typeof value === "string")
       // The longest first: a shorter one may be a part of it.
       .sort((a, b) => b.length - a.length)
       .reduce((hidden, secret) => hidden.replaceAll(secret, "***"), text)
