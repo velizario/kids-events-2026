@@ -44,7 +44,7 @@ Scenario names refer to `specs/event-approval/spec.md` (EA), and `event-submissi
 
 ### Task 4.2: Check daily for stuck emails
 
-- [x] 4.2 Check daily for stuck emails (decision 7). Failing tests first, in a new `tests/daily-checks.test.ts`: EA "Stuck email", "All sent", undecided events on a site that never sent an email, a database that can't be reached fails the check, and no key in the output. Then add `scripts/daily-checks.ts` and `.github/workflows/daily-checks.yml`. Update `docs/architecture.md` and `docs/deployment.md`. Verify: `npm test -- tests/daily-checks.test.ts` passes. Commit: `NOKEY: Tell the owner when emails are stuck`
+- [x] 4.2 Check daily for stuck emails (decision 7). Failing tests first, in a new `tests/daily-checks.test.ts`: EA "Stuck email", "All sent", undecided events on a site without email settings, a database that can't be reached fails the check, and no key in the output. Then add `scripts/daily-checks.ts` and `.github/workflows/daily-checks.yml`. Update `docs/architecture.md` and `docs/deployment.md`. Verify: `npm test -- tests/daily-checks.test.ts` passes. Commit: `NOKEY: Tell the owner when emails are stuck`
 
 ## 5. Final check
 
