@@ -38,6 +38,8 @@ type Fields = {
  * is typed, so an answer with the same fields changes nothing in them.
  */
 export function SubmissionFormView({
+  heading,
+  intro,
   form,
   accountEmail,
   hasAccounts,
@@ -48,6 +50,8 @@ export function SubmissionFormView({
   waiting,
   onGoToField,
 }: Fields & {
+  heading: string;
+  intro: string;
   /** The address of the organiser who is signed in, if somebody is. */
   accountEmail: string | null;
   /** Organisers can sign in on this site. */
@@ -73,9 +77,9 @@ export function SubmissionFormView({
         autoFocus={focusId === FORM_HEADING_ID}
         className="text-3xl font-bold outline-hidden"
       >
-        {texts.submitTitle}
+        {heading}
       </h1>
-      <p className="mt-2">{texts.submitIntro}</p>
+      <p className="mt-2">{intro}</p>
       <p className="mt-2">{texts.noChildrenData}</p>
       {hasAccounts && accountEmail === null && (
         <p className="mt-2">
