@@ -121,3 +121,13 @@ test("a place without an address, and an address without a place", () => {
 test("an event that is over has none", () => {
   expect(markup({ performances: [] })).toEqual([]);
 });
+
+test("Cancelled event: each date says so", () => {
+  for (const entry of markup({ isCancelled: true })) {
+    expect(entry).toHaveProperty(
+      "eventStatus",
+      "https://schema.org/EventCancelled",
+    );
+  }
+  expect(markup()[0]).not.toHaveProperty("eventStatus");
+});

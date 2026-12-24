@@ -35,6 +35,8 @@ export type EventRow = Omit<CardRow, "day" | "is_match"> & {
   organiser: string | null;
   organiser_url: string | null;
   last_performance: CardRow["performances"][number] | null;
+  /** Only a test about cancelling needs to say it. */
+  is_cancelled?: boolean;
   checked_at: string | null;
 };
 

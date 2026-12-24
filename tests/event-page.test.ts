@@ -586,3 +586,28 @@ test("a failure is logged once with its cause and the request ID", async () => {
   );
   expect(logged.join("\n")).not.toContain("private-");
 }, 30_000);
+
+describe("a cancelled event", () => {
+  const CANCELLED = "Събитието е отменено.";
+
+  test("Parent opens a saved link: it says so first, and keeps the dates", async () => {
+    database.answerWithEvents([{ ...complete, is_cancelled: true }]);
+    const { status, sent, html } = await open();
+
+    expect(status).toBe(200);
+    expect(sent).toContain(
+      "<title>Отменено: Приказка за снежното мече | ",
+    );
+    expect(sent).toMatch(/og:title" content="Отменено: Приказка/);
+    expect(html.indexOf(CANCELLED)).toBeGreaterThan(-1);
+    expect(html.indexOf(CANCELLED)).toBeLessThan(html.indexOf("<h1"));
+    expect(html).toContain("9 януари 2099");
+    expect(html).toContain(ORGANISER_LINK);
+    expect(html).not.toContain("calendar.ics");
+  });
+
+  test("any other event doesn't say it", async () => {
+    database.answerWithEvents([complete]);
+    expect((await open()).html).not.toContain(CANCELLED);
+  });
+});

@@ -57,7 +57,7 @@ afterAll(async () => {
 async function add({
   from = ANA,
   decision = "approved" as string | null,
-  published = decision === "approved",
+  published = (decision === "approved") as boolean,
   starts = "now() + interval '10 days'",
   title = `Обява ${run}`,
 } = {}) {

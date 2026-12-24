@@ -24,6 +24,7 @@ export type DetailsRow = FactsRow & {
   organiser_url: string | null;
   last_performance: PerformanceRow | null;
   checked_at: string | null;
+  is_cancelled: boolean;
 };
 
 type LoadedEvent =
@@ -84,5 +85,6 @@ export function toDetails(row: DetailsRow): EventDetails {
     organiserUrl: row.organiser_url,
     lastPerformance: row.last_performance && toPerformance(row.last_performance),
     lastCheckedOn: row.checked_at && sofiaDay(row.checked_at),
+    ...(row.is_cancelled && { isCancelled: true }),
   };
 }

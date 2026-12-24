@@ -14,7 +14,7 @@ import { loadEventDetails } from "../lib/event-details.server";
 import { isFromList, opensHere } from "../lib/opened-from-list";
 import { PageAddress } from "../lib/page-address";
 import { useShare } from "../lib/use-share";
-import { texts } from "../texts/bg";
+import { formatEventTitle, texts } from "../texts/bg";
 import { reportTexts } from "../texts/report-bg";
 import { formatEventSummary } from "../texts/event-summary-bg";
 import type { Route } from "./+types/event";
@@ -26,7 +26,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [];
 
   const { event, asOf, url } = loaderData;
-  const title = `${event.title} | ${texts.siteName}`;
+  const title = `${formatEventTitle(event)} | ${texts.siteName}`;
   const description = event.description ?? formatEventSummary(event, asOf);
   const markup = eventMarkup(event, url, texts.city);
   return [
@@ -64,7 +64,7 @@ function countClick() {
 }
 
 export default function Event({ loaderData }: Route.ComponentProps) {
-  const { result, attempt, share } = useShare(loaderData.event.title);
+  const { result, attempt, share } = useShare(formatEventTitle(loaderData.event));
   const titleRef = useRef<HTMLHeadingElement>(null);
   const { state } = useLocation();
   const navigate = useNavigate();

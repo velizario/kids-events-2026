@@ -44,6 +44,9 @@ export const texts = {
   practicalHeading: "Място, цена и организатор",
   descriptionHeading: "Описание",
   noUpcomingDates: "Няма предстоящи дати.",
+  cancelled: "Събитието е отменено.",
+  cancelledDetails:
+    "Организаторът съобщи, че няма да се състои. Датите по-долу вече не важат.",
   lastDate: "Последна дата",
   directions: "Упътване",
   addToCalendar: "Добавете в календара",
@@ -478,4 +481,12 @@ export function formatChosenFilters(
     ...(price === null ? [] : [priceNames[price].toLowerCase()]),
   ];
   return `Избрани филтри: ${names.join(", ")}`;
+}
+
+/** An event's title for shared links, where the page's notice isn't seen. */
+export function formatEventTitle(event: {
+  title: string;
+  isCancelled?: true;
+}): string {
+  return event.isCancelled ? `Отменено: ${event.title}` : event.title;
 }

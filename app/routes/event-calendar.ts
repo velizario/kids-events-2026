@@ -15,7 +15,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const performance = loaded.event.performances.find(
     ({ startsAt }) => startsAt === start,
   );
-  if (!performance) return answer(404);
+  if (!performance || loaded.event.isCancelled) return answer(404);
 
   const file = calendarFile(loaded.event, performance, {
     city: texts.city,

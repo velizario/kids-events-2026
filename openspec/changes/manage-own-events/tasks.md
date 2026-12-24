@@ -4,7 +4,7 @@
 
 ## 2. Site
 
-- [ ] 2.1 Page of a cancelled event: notice, title, shared links, data for search engines, no calendar files; tests first
+- [x] 2.1 Page of a cancelled event: notice, title, shared links, data for search engines, no calendar files; tests first
 - [ ] 2.2 Page `/my-events/<id>` for cancelling, taking it back and withdrawing; states in the organiser's list; tests first, also in the browser
 - [ ] 2.3 Form for a change, filled in, sharing the steps of the form for sending events; tests first, also in the browser
 - [ ] 2.4 Emails and the admin's pages say what a change is and what differs; tests first

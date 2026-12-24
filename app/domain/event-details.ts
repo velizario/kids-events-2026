@@ -15,6 +15,8 @@ export type EventDetails = Omit<EventCard, "day"> & {
    * event wasn't collected.
    */
   lastCheckedOn: string | null;
+  /** It doesn't take place. Its dates stay, so that parents recognise it. */
+  isCancelled?: true;
 };
 
 export type PerformanceDay = {

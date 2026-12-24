@@ -148,3 +148,8 @@ test("a database that can't be reached gives a 503", async () => {
     )
     .toHaveLength(1);
 }, 30_000);
+
+test("a cancelled event has no calendar file", async () => {
+  database.answerWithEvents([{ ...event, is_cancelled: true }]);
+  expect((await fetchFile()).status).toBe(404);
+});

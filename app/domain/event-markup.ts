@@ -26,6 +26,7 @@ export function eventMarkup(
         })
       : undefined,
     offers: price(event),
+    eventStatus: event.isCancelled ? `${CONTEXT}/EventCancelled` : undefined,
   };
   return event.performances.map(({ startsAt, endsAt }: EventPerformance) =>
     defined({

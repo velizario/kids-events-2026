@@ -40,6 +40,12 @@ export function EventDetailsView({
 }) {
   return (
     <article className="wrap-anywhere">
+      {event.isCancelled && (
+        <div className="m-4 rounded-2xl border-2 border-action bg-white p-4">
+          <p className="text-xl font-bold">{texts.cancelled}</p>
+          <p className="mt-1">{texts.cancelledDetails}</p>
+        </div>
+      )}
       <EventPicture category={event.category} size="h-40 text-7xl" />
       <div className="px-4 py-4">
         <h1
@@ -62,7 +68,7 @@ export function EventDetailsView({
           <section className="py-3">
             <h2 className="sr-only">{texts.datesHeading}</h2>
             <EventDates
-              eventId={event.eventId}
+              eventId={event.isCancelled ? undefined : event.eventId}
               performances={event.performances}
               lastPerformance={event.lastPerformance}
               asOf={asOf}
