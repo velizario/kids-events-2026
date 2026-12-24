@@ -81,7 +81,11 @@ begin
       (22, 'Непубликувана репетиция на куклите', 'theatre', 'Оборище',
         4, 8, 8, 8, '{12:00}', 60, '{1}', '{1}', false),
       (23, 'Лисицата, която забрави часа', 'theatre', 'Оборище',
-        4, 9, 9, 9, '{11:00}', 50, '{5}', '{3}', true)
+        4, 9, 9, 9, '{11:00}', 50, '{5}', '{3}', true),
+      -- The first one again, as if a visitor had sent it too. The list shows
+      -- only the first.
+      (24, 'ТАРАЛЕЖЪТ, който търсеше есента', 'theatre', null,
+        3, null, 10, 10, '{11:00}', null, '{}', '{1}', true)
   ),
   -- Where and by whom, all invented. A sample left out here has none of it.
   details (
@@ -144,7 +148,9 @@ begin
         'Клуб „Любопитната молекула“', 'https://example.org/zvezdi'),
       (22, 'Куклите още си учат репликите и малко се притесняват.',
         'Куклен театър „Шареният таралеж“', 'ул. „Примерна“ 1',
-        'Трупа „Бодливите приятели“', 'https://example.org/repetitsia')
+        'Трупа „Бодливите приятели“', 'https://example.org/repetitsia'),
+      (24, 'Ходихме миналата година и много се смяхме.',
+        'Шареният таралеж', 'гр. София, ул. Примерна 1', null, null)
   ),
   -- As if collected from made-up sources: one works, one is quiet, so its event
   -- is marked, and one was quiet for so long that its event left the list.

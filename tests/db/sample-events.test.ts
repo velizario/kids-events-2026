@@ -204,6 +204,21 @@ describe("sample events", () => {
     expect(facts.performances.map((p) => p.event_id)).toContain(old(11)[0]!.id);
   });
 
+  test("include an event that is there twice, and the list shows one of them", () => {
+    const twins = published().filter(({ title }) =>
+      /^таралежът, който търсеше есента$/i.test(title),
+    );
+    const [collected, sent] = twins.sort((one) =>
+      one.checked_days_ago === null ? 1 : -1,
+    );
+    const listed = facts.cards.map((card) => card.event_id);
+
+    expect(twins).toHaveLength(2);
+    expect(listed).toContain(collected!.id);
+    expect(listed).not.toContain(sent!.id);
+    expect(facts.performances.map((p) => p.event_id)).toContain(sent!.id);
+  });
+
   test("include several performances on a day and several days of an event", () => {
     expect(facts.cards.some((card) => card.performances.length >= 2)).toBe(true);
     const ids = facts.cards.map((card) => card.event_id);

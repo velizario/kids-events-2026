@@ -36,7 +36,7 @@ Scenario names refer to `specs/event-collection/spec.md` (EC), `event-list` (EL)
 
 ### Task 4.1: Check the whole change
 
-- [ ] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database: switching a sample source off removes its event from the list and its page, and on brings it back; a repeated sample event is listed once. Commit only if something changed: `NOKEY: Fix findings from the final check`
+- [x] 4.1 Check the whole change. Verify: `npm run verify`, `npm run verify:db`, `npm run verify:browser`, `npm run verify:built` and `openspec validate --all --strict` pass. In the running site with the local database: switching a sample source off removes its event from the list and its page, and on brings it back; a repeated sample event is listed once. Commit only if something changed: `NOKEY: Fix findings from the final check`
 
 ## Workflow follow-up
 

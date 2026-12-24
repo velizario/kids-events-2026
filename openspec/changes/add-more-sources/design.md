@@ -74,3 +74,12 @@ Publish the previous version of the site: it works with the changed database. To
 - The pages of the two new sources can change before permission arrives. Then their readers fail loudly at the first collection and must be adapted.
 - Two sources can write the same address so differently that a repeat is shown twice. That is less harmful than hiding a real event.
 - Many opera performances are sold out, and we don't say so yet.
+
+## Decisions made while building
+
+- **Permission is checked after the switch.** A source that is off ends green, also without permission, so the daily run isn't red for months. *If wrong:* nobody notices a missing permission until the source is switched on, and then nothing is read.
+- **The two theatres' texts aren't taken at all**, only counted out in their records. *If wrong:* their events have no description until the readers are extended.
+- **An age is taken only from a phrase about children with "над" or "от"**, and only if the page states one such age. *If wrong:* an age shows as not stated.
+- **Theatre Sofia's months have no year.** The reader takes the collected month with that name, and a weekday that doesn't match is an error. *If wrong:* the collection fails loudly.
+- **Two spellings of a title count as the same only if letters and digits are the same.** *If wrong:* an event is listed twice.
+- **The readers were also run by hand on real pages that were fetched to learn their structure.** Those pages aren't in the repository. This found that Theatre Sofia's page has its main block twice, which the made-up sample now has too.
