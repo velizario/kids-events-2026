@@ -14,15 +14,18 @@ type StandInDatabase = Awaited<ReturnType<typeof startStandInDatabase>>;
  * logs. `reset` forgets the log and the database calls, and removes the events,
  * also those that were sent. Another `databaseUrl` is for an app whose settings
  * are wrong; an empty one would be filled in from `.env`. The app sends emails
- * only with `emailSettings`. A `database` that a test brings is left running.
+ * only with `emailSettings`, and has accounts only with `hasAccounts`. A
+ * `database` that a test brings is left running.
  */
 export async function startApp({
   databaseUrl = "",
   emailSettings = {},
+  hasAccounts = false,
   database: given,
 }: {
   databaseUrl?: string;
   emailSettings?: Partial<Record<EmailSettingName, string>>;
+  hasAccounts?: boolean;
   database?: StandInDatabase;
 } = {}) {
   if (Object.keys(emailSettings).length > 0 && !emailSettings.EMAIL_API_URL) {
@@ -36,6 +39,7 @@ export async function startApp({
     // Blank counts as not set, and keeps out what is in `.env`.
     process.env[name] = emailSettings[name] || " ";
   }
+  process.env.ORGANISER_ACCOUNTS = hasAccounts ? "on" : " ";
 
   const logged: string[] = [];
   const logger = createLogger("info");
@@ -60,6 +64,7 @@ export async function startApp({
       database.reviews.length = 0;
       database.emails.length = 0;
       database.alerts.length = 0;
+      database.accounts.reset();
       database.answerWithRows([]);
       database.answerWithEvents([]);
     },

@@ -1,6 +1,8 @@
 type Failure = {
   event: string;
   code: string | undefined;
+  /** The status of an answer. */
+  status?: number;
   reason?: string;
 };
 
@@ -8,12 +10,16 @@ type Failure = {
  * Logs one structured entry. Only the ID is taken from the request: its address
  * and headers can hold personal data.
  */
-export function logFailure(request: Request, { event, code, reason }: Failure) {
+export function logFailure(
+  request: Request,
+  { event, code, status, reason }: Failure,
+) {
   logEntry({
     event,
     // Cloudflare sets cf-ray on every request it passes on.
     requestId: request.headers.get("cf-ray") ?? crypto.randomUUID(),
     code,
+    status,
     reason,
   });
 }

@@ -182,7 +182,9 @@ const ofLength = {
   address: (length: number) => "ж".repeat(length),
   organiser: (length: number) => "ж".repeat(length),
   organiserUrl: (length: number) => "https://a.test/".padEnd(length, "x"),
-  contactEmail: (length: number) => "@example.test".padStart(length, "x"),
+  // Long after the @: before it, an address has at most 64 characters.
+  contactEmail: (length: number) =>
+    `sender@${"x".repeat(length - "sender@.example.test".length)}.example.test`,
 };
 
 describe("texts", () => {

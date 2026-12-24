@@ -20,9 +20,19 @@ const NOT_LISTED = "noindex, nofollow";
  * `Origin: null`, and a decision would be refused.
  */
 function referrerPolicy(request: Request): string {
-  // The router doesn't tell capitals apart.
-  const isReview = /^\/review-event\//i.test(new URL(request.url).pathname);
+  // As the router reads it: capitals are like small letters, and `%72` is `r`.
+  const isReview = /^\/review-event\//i.test(decoded(request.url));
   return isReview ? "strict-origin" : "same-origin";
+}
+
+/** The path of an address. One that can't be decoded stays as it is. */
+function decoded(address: string): string {
+  const { pathname } = new URL(address);
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
 }
 
 export default {

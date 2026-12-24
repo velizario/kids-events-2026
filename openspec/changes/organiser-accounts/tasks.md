@@ -12,7 +12,7 @@ Scenario names refer to `specs/organiser-accounts/spec.md` (OA), `event-submissi
 
 ### Task 2.1: Sign in and out
 
-- [ ] 2.1 Sign in and out (decisions 1, 3, 9). The stand-in database learns to sign in. Failing tests in `tests/sign-in.test.ts`: all OA scenarios of signing in, too many tries, the session and the setting; renewing the token; nothing personal in the log. Then the session, the page, signing out and the texts. Also from earlier notes: at most 64 characters before the @, and the decision page's stricter `Referrer-Policy` for an address written with codes such as `%72`. Verify: `npm test` passes. Commit: `NOKEY: Sign in with a code by email`
+- [x] 2.1 Sign in and out (decisions 1, 3, 9). The stand-in database learns to sign in. Failing tests in `tests/sign-in.test.ts`: all OA scenarios of signing in, too many tries, the session and the setting; renewing the token; nothing personal in the log. Then the session, the page, signing out and the texts. Also from earlier notes: at most 64 characters before the @, and the decision page's stricter `Referrer-Policy` for an address written with codes such as `%72`. Verify: `npm test` passes. Commit: `NOKEY: Sign in with a code by email`
 
 ### Task 2.2: Show my events
 

@@ -371,13 +371,15 @@ describe("with email settings", () => {
       }
       // The router doesn't tell capitals apart.
       await ask(link.replace("review-event", "Review-Event"));
+      // And it reads an address that is written with codes.
+      await ask(link.replace("review-event", "%72eview-event"));
       await ask(link, press("approved"));
       await ask(forScripts(link), press("approved"));
 
       expect(statuses).toEqual([
         ...[200, 404, 400, 503],
         ...[200, 404, 400, 503],
-        ...[200, 303, 202],
+        ...[200, 200, 303, 202],
       ]);
     });
 

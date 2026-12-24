@@ -1,0 +1,22 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+
+import { startApp } from "./app-server";
+import { startBrowser } from "./organiser-browser";
+
+// A site without the setting for accounts.
+let app: Awaited<ReturnType<typeof startApp>>;
+beforeAll(async () => {
+  app = await startApp();
+}, 60_000);
+afterAll(() => app?.stop());
+
+test("Not set up: the pages for accounts don't exist", async () => {
+  const browser = startBrowser(app.siteUrl);
+  browser.cookies.set("__Host-organiser", "left-over");
+  for (const path of ["/sign-in", "/sign-out"]) {
+    expect((await browser.open(path)).status, path).toBe(404);
+    const sent = await browser.send(path, { email: "ana@example.test" });
+    expect(sent.status, path).toBe(404);
+  }
+  expect(app.database.calls).toEqual([]);
+});

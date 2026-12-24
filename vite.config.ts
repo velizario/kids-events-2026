@@ -8,8 +8,8 @@ import { localInbox } from "./scripts/local-inbox";
 
 // Only settings that are named reach the Worker from .env. These are named here
 // and not as required in wrangler.jsonc, because the site works without them.
-const noEmailSettings = Object.fromEntries(
-  EMAIL_SETTING_NAMES.map((name) => [name, ""]),
+const notSet = Object.fromEntries(
+  [...EMAIL_SETTING_NAMES, "ORGANISER_ACCOUNTS"].map((name) => [name, ""]),
 );
 
 export default defineConfig(({ command }) => ({
@@ -18,7 +18,7 @@ export default defineConfig(({ command }) => ({
     cloudflare({
       viteEnvironment: { name: "ssr" },
       // Not in a build, which would publish them as empty.
-      config: command === "serve" ? { vars: noEmailSettings } : {},
+      config: command === "serve" ? { vars: notSet } : {},
     }),
     tailwindcss(),
     reactRouter(),

@@ -6,6 +6,8 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 
+import { standInAccounts } from "./stand-in-accounts";
+
 /** A row as the database function `upcoming_event_cards` returns it. */
 export type CardRow = {
   event_id: string;
@@ -124,6 +126,7 @@ export async function startStandInDatabase() {
     emails.push(unsent(due));
   };
   const alerts: StoredAlert[] = [];
+  const accounts = standInAccounts();
 
   /** What each database function returns for what it was asked. */
   const functions: Partial<
@@ -190,8 +193,14 @@ export async function startStandInDatabase() {
     record_alert_result: ({ alert_id, ...result }) =>
       recordResult(alerts, { id: alert_id, ...result }),
   };
-  const answerByFunction: RequestListener = (_request, response) => {
+  const answerByFunction: RequestListener = (request, response) => {
     const { path, body } = calls.at(-1)!;
+    if (path.startsWith("/auth/v1/")) {
+      const { status, body: said } = accounts.answer(path, body, request);
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(said === null ? undefined : JSON.stringify(said));
+      return;
+    }
     const run = functions[path.replace("/rest/v1/rpc/", "")];
     response.statusCode = run ? 200 : 404;
     response.setHeader("Content-Type", "application/json");
@@ -223,6 +232,8 @@ export async function startStandInDatabase() {
   return {
     url: `http://127.0.0.1:${port}`,
     calls,
+    /** Signs organisers in. */
+    accounts,
     /** The events that visitors sent, each once and as JSON. */
     submissions,
     /** What the admin sees of each sent event. Sending an event adds one. */

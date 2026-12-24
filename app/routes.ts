@@ -7,6 +7,8 @@ export default [
   route("health", "routes/health.ts"),
   route("privacy", "routes/privacy.tsx"),
   route("review-event/:eventId", "routes/review-event.tsx"),
+  route("sign-in", "routes/sign-in.tsx"),
+  route("sign-out", "routes/sign-out.ts"),
   route("submit-event", "routes/submit-event.tsx"),
   route("submit-event/sent", "routes/event-sent.tsx"),
   route("upcoming-events", "routes/upcoming-events.ts"),
