@@ -1,3 +1,4 @@
+import { parse } from "node-html-parser";
 import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
@@ -91,6 +92,66 @@ const event: EventRow = {
 
 const eventPage = `/events/${EVENT_ID}`;
 const calendarFile = `${eventPage}/calendar.ics?start=${encodeURIComponent(START)}`;
+
+/** The parts of the page in order, and where its header leads. */
+async function openWithHeader(address: string) {
+  const response = await fetch(new URL(address, siteUrl));
+  const page = parse(await response.text());
+  return {
+    status: response.status,
+    parts: page.querySelectorAll("header, main").map((part) => part.rawTagName),
+    links: page
+      .querySelectorAll("header a")
+      .map((link) => [link.text, link.getAttribute("href")]),
+  };
+}
+
+const WITH_HEADER = {
+  parts: ["header", "main"],
+  links: [["Детски събития в София", "/"]],
+};
+
+test.each([
+  ["a shared event", eventPage, 200],
+  ["the form for sending an event", "/submit-event", 200],
+  ["the terms", "/terms", 200],
+  ["an unknown address", "/nyama-takava", 404],
+  ["a list that doesn't exist", "/?page=0", 404],
+])(
+  "the site's name leads home from %s",
+  async (_name, address, status) => {
+    database.answerWithEvents([event]);
+
+    expect(await openWithHeader(address)).toEqual({ status, ...WITH_HEADER });
+  },
+  30_000,
+);
+
+test.each([
+  ["the home page", "/"],
+  ["an event page", eventPage],
+])(
+  "the site's name leads home when %s can't be shown",
+  async (_name, address) => {
+    const shown = await database.whileUnreachable(() =>
+      openWithHeader(address),
+    );
+
+    expect(shown).toEqual({ status: 503, ...WITH_HEADER });
+  },
+  30_000,
+);
+
+test("on the home page the site's name is the main heading and no link", async () => {
+  const page = parse(await (await fetch(siteUrl)).text());
+  const named = (selector: string) =>
+    page
+      .querySelectorAll(selector)
+      .filter(({ text }) => text === "Детски събития в София");
+
+  expect(named("h1")).toHaveLength(1);
+  expect(named("a")).toEqual([]);
+}, 30_000);
 
 const HTML = "text/html";
 const JSON_TYPE = "application/json";

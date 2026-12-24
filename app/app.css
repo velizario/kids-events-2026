@@ -111,6 +111,12 @@
     @apply bg-cream text-ink;
   }
 
+  /* The same on everything, where a class doesn't hide it or show it elsewhere. */
+  :focus-visible {
+    outline: 3px solid var(--color-action);
+    outline-offset: 2px;
+  }
+
   /*
    * The condensed font looks small, so in a heading the classes for sizes, such
    * as `text-xl`, stand for larger ones than in text.

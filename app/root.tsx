@@ -4,10 +4,12 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useMatches,
   useNavigation,
 } from "react-router";
 
 import { LoadingBar } from "./components/loading-bar";
+import { SiteHeader } from "./components/site-header";
 import { hasAccounts } from "./lib/accounts-setting.server";
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -54,13 +56,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   const navigation = useNavigation();
+  // The home page has an opening of its own, and its error page a header.
+  const isHome = useMatches().at(-1)?.id === "routes/home";
 
   return (
     <>
       <LoadingBar loading={navigation.state !== "idle"} />
+      {!isHome && <SiteHeader />}
       <Outlet />
     </>
   );
 }
 
-export { ErrorPage as ErrorBoundary } from "./routes/error-page";
+export { ErrorPageWithHeader as ErrorBoundary } from "./routes/error-page";

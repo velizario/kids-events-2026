@@ -113,6 +113,19 @@ async function openEvent(page: Page, number: number) {
   return place;
 }
 
+test("the site's name opens the list from its start", async ({ app, page }) => {
+  await openList(app, page, { count: 60, shown: 50 });
+  await openEvent(page, 40);
+
+  await page.getByRole("link", { name: "Детски събития в София" }).tap();
+
+  await expect(pageTitle(page)).toHaveText("Детски събития в София");
+  await expect(cards(page)).toHaveCount(25);
+  await expect.poll(() => scriptsRun(page)).toBe(true);
+  await settle(page);
+  expect(await scrollPlace(page)).toBe(0);
+});
+
 for (const [way, goBack] of [
   ["the browser", (page: Page) => page.goBack()],
   ["the event page's link", (page: Page) => toList(page).tap()],

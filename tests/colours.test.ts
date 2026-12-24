@@ -3,12 +3,15 @@ import { expect, test } from "vitest";
 
 const css = readFileSync("app/app.css", "utf8");
 
-/** The site's colours by name, without `--color-`. */
+/**
+ * The site's colours by name, without `--color-`: all of them, whatever their
+ * name and however they are written, so that none goes unchecked.
+ */
 const colours: Record<string, string> = {
   white: "#ffffff",
   ...Object.fromEntries(
-    [...css.matchAll(/--color-([a-z-]+): (#[0-9a-f]{6});/g)].map(
-      ([, name, value]) => [name, value],
+    [...css.matchAll(/--color-([^\s:]+)\s*:\s*([^;}]+)/g)].map(
+      ([, name, value]) => [name, value.trim()],
     ),
   ),
 };
@@ -23,6 +26,7 @@ const LIGHT = [...PAGES, ...CARDS, ...DAYS, "sky"];
 
 /** From 0 for black to 1 for white, as WCAG 2.2 defines it. */
 function luminance(colour: string): number {
+  expect(colour, "a colour that can be checked").toMatch(/^#[0-9a-f]{6}$/);
   const [red, green, blue] = [1, 3, 5].map((start) => {
     const part = parseInt(colour.slice(start, start + 2), 16) / 255;
     return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;

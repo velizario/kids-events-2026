@@ -24,6 +24,7 @@ const ADDRESS = `/events/${ID}`;
 const NO_DATES = "Няма предстоящи дати.";
 const ORGANISER_LINK = "Към сайта на организатора";
 const DIRECTIONS_LINK = "Упътване";
+const HOME_LINK = "Детски събития в София";
 const LIST_LINK = "Към всички събития";
 // Its whole name: the day and time are only for screen readers.
 const CALENDAR_LINK = "Добавете в календара: Петък, 9 януари 2099 г., 10:30";
@@ -257,6 +258,7 @@ test("an event with only a title and a time names what is missing", async () => 
     expect(text.split(missing)).toHaveLength(2);
   }
   expect(linksOf(html)).toEqual({
+    [HOME_LINK]: "/",
     [LIST_LINK]: "/",
     [CALENDAR_LINK]: CALENDAR_FILE,
   });
@@ -336,6 +338,7 @@ test("without an organiser's link there is only the name", async () => {
 
   expect(mainText(html)).toContain("Трупа „Снежинка“");
   expect(Object.keys(linksOf(html))).toEqual([
+    HOME_LINK,
     LIST_LINK,
     CALENDAR_LINK,
     DIRECTIONS_LINK,
@@ -426,6 +429,7 @@ test("a place without an address has no directions", async () => {
   expect(mainText(html)).toContain("Примерен куклен театър");
   expect(mainText(html)).toContain("адрес: не е посочен");
   expect(Object.keys(linksOf(html))).toEqual([
+    HOME_LINK,
     LIST_LINK,
     CALENDAR_LINK,
     ORGANISER_LINK,
@@ -495,6 +499,7 @@ test("without scripts the page has everything and no button", async () => {
   expect(datesOf(html)).toEqual([["Петък, 9 януари 2099 г.", "10:30–11:15"]]);
   const links = linksOf(html);
   expect(Object.keys(links)).toEqual([
+    HOME_LINK,
     LIST_LINK,
     CALENDAR_LINK,
     DIRECTIONS_LINK,

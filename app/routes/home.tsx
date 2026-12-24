@@ -35,7 +35,7 @@ import { accountTexts } from "../texts/accounts-bg";
 import { formatDay, texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
-export { ErrorPage as ErrorBoundary } from "./error-page";
+export { ErrorPageWithHeader as ErrorBoundary } from "./error-page";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   // Without a list the error page has its own title.

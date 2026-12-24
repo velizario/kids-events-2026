@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { isRouteErrorResponse } from "react-router";
 
+import { SiteHeader } from "../components/site-header";
 import { useScriptsRun } from "../lib/use-scripts-run";
 import { texts } from "../texts/bg";
 
@@ -23,6 +24,16 @@ const FAILED = {
   href: "/",
   link: texts.backToHome,
 };
+
+/** For where `App` shows no header: in its own place, and on the home page. */
+export function ErrorPageWithHeader({ error }: { error: unknown }) {
+  return (
+    <>
+      <SiteHeader />
+      <ErrorPage error={error} />
+    </>
+  );
+}
 
 /**
  * What a visitor sees instead of a page that isn't there or can't be shown.
