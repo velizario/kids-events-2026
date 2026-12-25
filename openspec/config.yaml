@@ -1,6 +1,6 @@
 presets:
   - repo: https://github.com/velizario/AIDD.git
-    sha: ce1e8fc8d376fc7da9d83fbd99e886b0893ed493
+    sha: cb5a84faff1b192b98a0aac962348c4c2fb8ee52
     use: [aidd]
 
 schema: spec-driven

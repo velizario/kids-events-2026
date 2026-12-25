@@ -31,7 +31,7 @@
 
 | Step | How |
 |---|---|
-| 1. Explore | `/openspec-explore`, led by **superpowers:brainstorming**: why, two or three approaches with your recommendation, the open decisions, the design. It ends in the conversation with the user's approval and a recommendation to propose: no design document. Questions that aren't heading for a change need no brainstorming |
+| 1. Explore | `/openspec-explore`, led by **superpowers:brainstorming**: why, two or three approaches with your recommendation, the open decisions, the design. It ends in the conversation with the user's approval and a recommendation to propose: no design document. Plain questions need no brainstorming |
 | 2. Propose | `/openspec-propose`, without Superpowers. The agreed design goes into `proposal.md` and `design.md`; `tasks.md` is the only plan |
 | **3. Plan approval** | **The user.** Stop and wait |
 | 4. Build | `/openspec-apply-change`, see "Building" |
@@ -51,13 +51,13 @@
 - **Test first:** invoke **superpowers:test-driven-development** before the first task and follow it for every task, starting from the scenario it names. In baseline and refactor changes, tests pin today's behaviour instead and pass before any production change.
 - **Proving a test:** seeing it fail before the code exists is the proof, for browser tests too. Break working code on purpose only for access, personal data, deleting or money, or when a test was never seen failing: at most five trials per task, with only the tests concerned. Undo each at once, check that it's gone, and report which tests stay unproven. This replaces "revert the fix" in Superpowers' verification skill.
 - **Unexpected failure:** invoke **superpowers:systematic-debugging** before changing code.
-- **8 or more tasks, Tier 3, or a refactor:** invoke **superpowers:subagent-driven-development** with `tasks.md` as the plan (add missing `### Task <number>:` headings) and the delta specs as the spec. Tell each implementer to read "Building" here. Keep its review after each task; stop following it after the last one. Subagents never edit `tasks.md`.
-- **What to run:** per task, its own tests and the suite of the module or app it changes; after the last task, once, the full verify command from `AGENTS.md`. While a test is expected to fail, run only its file, with the short time limit from `AGENTS.md`; it must fail because the behaviour is missing, not because of a slow start. The final run uses the normal limits.
+- **8 or more tasks, or a refactor:** invoke **superpowers:subagent-driven-development** with `tasks.md` as the plan (add missing `### Task <number>:` headings) and the delta specs as the spec. Tell each implementer to read "Building" here. Give small related tasks to one implementer, with one review. Keep its reviews; stop following it after the last task. Subagents never edit `tasks.md`.
+- **What to run:** per task, its own tests and the fast suite of the module or app it changes. After the last task, once: the full verify command and every suite `AGENTS.md` marks as slow. Don't repeat a run on unchanged code, not even a subagent's: read its output. If `AGENTS.md` has a `## Test budget`, that decides how much to test and run. While a test is expected to fail, run only its file, with the short time limit from `AGENTS.md`; it must fail because the behaviour is missing, not from a slow start. The final run uses normal limits.
 - **Tick** a task only when everything it asks for is true, checked with **superpowers:verification-before-completion**, and its review, if any, is clean.
 - **Commit** each task before the next, fixes after a review separately, and ticks at the latest with the final check. Don't rewrite history.
 - **Never** weaken, skip or delete an existing test to get a green build. A baseline changes no production code.
 - **Leave alone unless a task requires it:** `api/`, migrations, security configuration, pipeline files, `.claude/`, `CODEOWNERS`.
-- **Blocked** means only this: the task's work is done, but its check fails on tests that also fail on a clean checkout of `main`, compared by name. Leave it unticked and note below it `BLOCKED`, the command, the failing modules and number of tests, the `main` commit and the ticket. Then finish everything else, including the full verify command and the final review.
+- **Blocked** means only this: the task's work is done, but its check fails on tests that also fail on a clean checkout of `main`, compared by name. Leave it unticked and note below it `BLOCKED`, the command, the failing modules and number of tests, the `main` commit and the ticket. Then finish everything else, including the final run and review.
 
 ### Decide or ask
 
@@ -78,11 +78,11 @@ Decide names, layout, order, test set-up, which existing pattern to follow and s
 Applies only if `.aidd.json` says `"mode": "independent"`; read it before you build. Then, for features, quick fixes, refactors and baselines:
 
 - **After plan approval, go on without stopping** until the pull request is open. The setting is the user's yes to pushing a branch and opening its pull request. A quick fix continues after showing its light spec.
-- **Decide point 1 above yourself:** take the option you would recommend. Put these decisions first in the pull request, under **"Please check"**.
-- **Everything else stays:** points 2 to 5, both approvals, every test and review. Never merge or deploy.
+- **Decide point 1 above yourself:** take the option you would recommend. Also change an existing assertion yourself if the approved spec clearly contradicts it. Put both first in the pull request, under **"Please check"**.
+- **Everything else stays:** the rest of points 2 to 5, both approvals, every test and review. Never merge or deploy.
 
 ### Skills
 
-Use Superpowers' and OpenSpec's skills only where they are named here or in an `/aidd:` skill, by exact name, through the Skill tool. This answers Superpowers' "check for a skill first". Never use `superpowers:writing-plans`, `superpowers:executing-plans`, `superpowers:requesting-code-review` or `superpowers:finishing-a-development-branch`, and never write to `docs/superpowers/`. Other skills may add know-how but don't replace these rules. Don't edit OpenSpec's generated skills.
+Use Superpowers' and OpenSpec's skills only where they are named here or in an `/aidd:` skill, by exact name, through the Skill tool. This answers Superpowers' "check for a skill first". Never use `superpowers:writing-plans`, `superpowers:executing-plans`, `superpowers:requesting-code-review` or `superpowers:finishing-a-development-branch`, and never write to `docs/superpowers/`. Other skills may add know-how, not replace these rules. Don't edit OpenSpec's generated skills.
 
-End with a short summary: what changed, how it was tested, the risk tier, and what you're unsure about.
+End with a short summary: what changed, how it was tested, the risk tier, your doubts.
