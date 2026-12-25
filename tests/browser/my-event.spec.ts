@@ -62,8 +62,10 @@ async function changeTheVenue(page: Page) {
   await page.getByRole("link", { name: "Променете събитието" }).click();
   await expect(heading(page, "Променете събитието")).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await expect(page.getByLabel("Заглавие (задължително)")).toHaveValue(TITLE);
-  await page.getByLabel("Място (задължително)").fill("Нова зала");
+  const field = (name: string) =>
+    page.getByRole("textbox", { name, exact: true });
+  await expect(field("Заглавие")).toHaveValue(TITLE);
+  await field("Място").fill("Нова зала");
   await button(page, "Вижте как ще изглежда").first().click();
   await expect(page.locator("#preview")).toBeVisible();
   await expect(page.getByText("Нова зала")).toBeVisible();

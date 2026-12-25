@@ -83,6 +83,8 @@ export const texts = {
   mistakesHeading: "Поправете тези грешки",
   required: "задължително",
   optional: "по избор",
+  /** What stands before and after the star. */
+  starExplanation: { before: "Полетата със", after: "са задължителни." },
   choose: "Изберете",
   datesHint:
     "До 10 дати, с часовете в София. За всяка дата са нужни ден и начален час. Редовете, които оставите празни, не се броят.",

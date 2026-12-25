@@ -7,7 +7,7 @@ import {
   type ReportNotice,
 } from "../domain/report";
 import { reportMistakes, reportNotices, reportTexts } from "../texts/report-bg";
-import { FormField } from "./form-field";
+import { FormField, StarExplanation } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
 import { TrapField } from "./trap-field";
 
@@ -57,18 +57,19 @@ export function ReportFormView({
           {reportTexts.toPrivacy}
         </a>
       </p>
+      <StarExplanation />
       <Form method="post" className="mt-6 grid gap-6" noValidate>
         <FormField
           id={KIND_ID}
           label={reportTexts.kind}
           required
+          withStar
           mistake={mistakes.kind ? reportMistakes.kind[mistakes.kind] : null}
         >
           {(control) => (
             <select
               {...control}
               name="kind"
-              required
               defaultValue={form.kind}
               autoFocus={focusId === KIND_ID}
             >
@@ -85,6 +86,7 @@ export function ReportFormView({
           id={MESSAGE_ID}
           label={reportTexts.message}
           required={false}
+          withStar
           hint={reportTexts.messageHint}
           mistake={
             mistakes.message ? reportMistakes.message[mistakes.message] : null

@@ -9,12 +9,14 @@ const inDays = (days: number) =>
   sofiaDay(new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString());
 
 const field = (page: Page, name: string) =>
-  page.getByLabel(name, { exact: true });
-const title = (page: Page) => field(page, "Заглавие (задължително)");
-const email = (page: Page) => field(page, "Вашият имейл (задължително)");
-const days = (page: Page) => page.getByLabel(/^Ден /);
-const starts = (page: Page) => page.getByLabel(/^Начало /);
-const ends = (page: Page) => page.getByLabel(/^Край /);
+  page.getByRole("textbox", { name, exact: true });
+const list = (page: Page, name: string) =>
+  page.getByRole("combobox", { name, exact: true });
+const title = (page: Page) => field(page, "Заглавие");
+const email = (page: Page) => field(page, "Вашият имейл");
+const days = (page: Page) => field(page, "Ден");
+const starts = (page: Page) => field(page, "Начало");
+const ends = (page: Page) => field(page, "Край");
 /** Not the copy at the start of the form, which only Enter presses. */
 const toPreview = (page: Page) =>
   page.getByRole("button", { name: "Вижте как ще изглежда" });
@@ -37,14 +39,14 @@ const formHeading = (page: Page) =>
 
 async function fillIn(page: Page) {
   await title(page).fill("Ателие за маски");
-  await field(page, "Вид (задължително)").selectOption("Работилница");
-  await field(page, "Описание (задължително)").fill("Правим маски.\nЗаедно.");
+  await list(page, "Вид").selectOption("Работилница");
+  await field(page, "Описание").fill("Правим маски.\nЗаедно.");
   await days(page).first().fill(inDays(30));
   await starts(page).first().fill("11:00");
-  await field(page, "Място (задължително)").fill("Работилница Пример");
-  await field(page, "Адрес (задължително)").fill("ул. Примерна 1");
-  await field(page, "Най-малка възраст (задължително)").selectOption("4 г.");
-  await field(page, "Име на организатора (задължително)").fill("Клуб Пример");
+  await field(page, "Място").fill("Работилница Пример");
+  await field(page, "Адрес").fill("ул. Примерна 1");
+  await list(page, "Най-малка възраст").selectOption("4 г.");
+  await field(page, "Име на организатора").fill("Клуб Пример");
   await email(page).fill("sender@example.test");
 }
 
@@ -107,10 +109,10 @@ for (const scripts of [true, false]) {
       await toForm(page).press("Enter");
       await expect(formHeading(page)).toBeFocused();
       await expect(title(page)).toHaveValue("Ателие за маски");
-      await expect(field(page, "Описание (задължително)")).toHaveValue(
+      await expect(field(page, "Описание")).toHaveValue(
         "Правим маски.\nЗаедно.",
       );
-      await expect(field(page, "Вид (задължително)")).toHaveValue("workshop");
+      await expect(list(page, "Вид")).toHaveValue("workshop");
       await expect(days(page)).toHaveCount(2);
       await expect(days(page).nth(1)).toHaveValue(inDays(31));
       await expect(starts(page).nth(1)).toHaveValue("10:30");
@@ -160,18 +162,12 @@ test("when the answer gets lost, sending again stores nothing new", async ({
 /** Everything that `fillIn` enters. */
 async function expectFilledIn(page: Page) {
   await expect(title(page)).toHaveValue("Ателие за маски");
-  await expect(field(page, "Вид (задължително)")).toHaveValue("workshop");
-  await expect(field(page, "Описание (задължително)")).toHaveValue(
-    "Правим маски.\nЗаедно.",
-  );
+  await expect(list(page, "Вид")).toHaveValue("workshop");
+  await expect(field(page, "Описание")).toHaveValue("Правим маски.\nЗаедно.");
   await expect(days(page).first()).toHaveValue(inDays(30));
   await expect(starts(page).first()).toHaveValue("11:00");
-  await expect(field(page, "Адрес (задължително)")).toHaveValue(
-    "ул. Примерна 1",
-  );
-  await expect(
-    field(page, "Най-малка възраст (задължително)"),
-  ).toHaveValue("4");
+  await expect(field(page, "Адрес")).toHaveValue("ул. Примерна 1");
+  await expect(list(page, "Най-малка възраст")).toHaveValue("4");
   await expect(email(page)).toHaveValue("sender@example.test");
 }
 

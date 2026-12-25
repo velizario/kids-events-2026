@@ -17,7 +17,7 @@ import {
   submissionNotices,
   texts,
 } from "../texts/bg";
-import { FormField, Mistake, RequiredOrNot } from "./form-field";
+import { FormField, Mistake, StarExplanation } from "./form-field";
 import { SubmissionDates } from "./submission-dates";
 import {
   fieldId,
@@ -81,6 +81,7 @@ export function SubmissionFormView({
       </h1>
       <p className="mt-2">{intro}</p>
       <p className="mt-2">{texts.noChildrenData}</p>
+      <StarExplanation />
       {hasAccounts && accountEmail === null && (
         <p className="mt-2">
           {accountTexts.signInToFollow}{" "}
@@ -145,6 +146,7 @@ export function SubmissionFormView({
           id={fieldId("description")}
           label={fieldLabels.description}
           required
+          withStar
           mistake={fieldMistakeText("description", mistakes)}
         >
           {(control) => (
@@ -273,6 +275,7 @@ function TextField({
       id={fieldId(name)}
       label={fieldLabels[name]}
       required={required}
+      withStar
       hint={hint}
       mistake={fieldMistakeText(name, mistakes)}
     >
@@ -306,6 +309,7 @@ function Choice({
       id={fieldId(name)}
       label={fieldLabels[name]}
       required={required}
+      withStar
       mistake={fieldMistakeText(name, mistakes)}
     >
       {(control) => (
@@ -346,9 +350,7 @@ function Price(fields: Fields) {
             aria-invalid={mistake ? true : undefined}
             className="size-5 shrink-0 accent-ink"
           />
-          <span className="font-bold">
-            {fieldLabels.free} <RequiredOrNot required={false} />
-          </span>
+          <span className="font-bold">{fieldLabels.free}</span>
         </label>
         {mistake && <Mistake id={mistakeId}>{mistake}</Mistake>}
       </div>

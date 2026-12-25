@@ -100,6 +100,7 @@ function DateFields({
         id={id}
         label={datePartLabels[part]}
         required={index === 0 && part !== "end"}
+        withStar
         mistakeElsewhere={mistakeOf(part)}
       >
         {(control) => (

@@ -17,6 +17,7 @@ import {
   fieldMistakes,
   formatDay,
   submissionNotices,
+  texts,
 } from "../app/texts/bg";
 import { startApp } from "./app-server";
 
@@ -169,6 +170,34 @@ const invalid = (page: HTMLElement) =>
 
 const heading = (page: HTMLElement) => page.querySelector("h1")?.text;
 
+/** What a screen reader announces as required. */
+const announcedAsRequired = (page: HTMLElement) =>
+  page
+    .querySelectorAll("form [aria-required=true]")
+    .map((field) => field.getAttribute("name"));
+
+/** The fields whose label has the star. */
+const starred = (page: HTMLElement) =>
+  page
+    .querySelectorAll("form label")
+    .filter((label) => label.text.includes("*"))
+    .map((label) =>
+      page.getElementById(label.getAttribute("for")!)!.getAttribute("name"),
+    );
+
+const REQUIRED = [
+  "title",
+  "category",
+  "description",
+  "day",
+  "start",
+  "venue",
+  "address",
+  "ageMin",
+  "organiser",
+  "contactEmail",
+];
+
 describe("the empty form", () => {
   let page: HTMLElement;
   beforeEach(async () => {
@@ -184,6 +213,15 @@ describe("the empty form", () => {
     expect(page.querySelector("main")!.text).toContain(
       "Не пишете лични данни на деца",
     );
+  });
+
+  test("Required and optional: the star is explained first, and marks what is required", () => {
+    const main = page.querySelector("main")!.innerHTML;
+    const explanation = main.indexOf(texts.starExplanation.after);
+    expect(explanation).toBeGreaterThan(-1);
+    expect(explanation).toBeLessThan(main.indexOf("<label"));
+    expect(announcedAsRequired(page)).toEqual(REQUIRED);
+    expect(starred(page)).toEqual(REQUIRED);
   });
 
   test("says at the email field what it is used for, as the notice does", () => {
@@ -254,6 +292,14 @@ describe("dates", () => {
     expect(page.querySelectorAll("[autofocus]")).toEqual([
       control(page, "day", 3),
     ]);
+  });
+
+  test("Second date: only the first one is required", async () => {
+    const { page } = await post("add-date");
+
+    expect(page.querySelectorAll("form [name=day]")).toHaveLength(2);
+    expect(announcedAsRequired(page)).toEqual(REQUIRED);
+    expect(starred(page)).toEqual(REQUIRED);
   });
 });
 
