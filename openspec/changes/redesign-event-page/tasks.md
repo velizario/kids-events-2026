@@ -28,7 +28,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 2.2: Final check
 
-- [ ] 2.2 Run `npm run verify`, `npm run verify:browser` and `npm run verify:built`; `npm run verify:db` isn't needed, because no database code changes, and it runs on the pull request. Copy the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the event page`
+- [x] 2.2 Run `npm run verify`, `npm run verify:browser` and `npm run verify:built`; `npm run verify:db` isn't needed, because no database code changes, and it runs on the pull request. Copy the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the event page`
 
 ## Workflow follow-up
 

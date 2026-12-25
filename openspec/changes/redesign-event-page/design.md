@@ -65,3 +65,16 @@ See `proposal.md` for the reasons and `mockup.html` for the look. The mockup is 
 ## Migration Plan
 
 Nothing to migrate: no stored data changes. To go back, revert the merge.
+
+## Decisions made while building
+
+| What | Why | If it is wrong |
+|---|---|---|
+| A title is "long" from 41 characters | The plan gives the two sizes but not the limit. At 40 characters the larger size fills about three lines on a phone | Change `LONG_TITLE` in `event-details.tsx` |
+| Where an event is checked, the organiser's link stays a plain link below the description | A second red button would compete with „Изпратете събитието“ and „Публикувайте събитието“ | Give it the button's classes |
+| The heading for screen readers above place and organiser no longer names the price | The price moved to the card | One text in `bg.ts` |
+| On a wide screen the last check and the report link stand beside the share button, whose place is kept free without scripts | As in the mockup, and nothing moves when the button appears | Remove the classes in `WIDE.end` |
+| "Page is opened again" is tested in the browser and not in `tests/event-page.test.ts` | Only a browser can open the days first | Nothing: the page without scripts is checked there too |
+| Five days in view is also tested on the admin's page of an event | The spec names it, the task didn't | Nothing |
+
+No existing assertion changed beyond the table in `proposal.md`.
