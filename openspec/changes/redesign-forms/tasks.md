@@ -6,15 +6,15 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.1: The star
 
-- [ ] 1.1 Add a failing test in `tests/submit-event.test.ts` for "Required and optional" and "Second date": which controls are announced as required, and that the explanation comes before the first field. Then give `FormField` the star, use it in the forms for an event and for a report, and update how the browser tests find the fields. Sign-in and the pages of the admin keep the words. Verify: `npm test -- tests/submit-event.test.ts tests/change-event.test.ts tests/report-event.test.ts tests/sign-in.test.ts tests/review-event.test.ts`, `npx playwright test submit-event my-event report-event`. Commit: `NOKEY: Mark required fields with a star`
+- [x] 1.1 Add a failing test in `tests/submit-event.test.ts` for "Required and optional" and "Second date": which controls are announced as required, and that the explanation comes before the first field. Then give `FormField` the star, use it in the forms for an event and for a report, and update how the browser tests find the fields. Sign-in and the pages of the admin keep the words. Verify: `npm test -- tests/submit-event.test.ts tests/change-event.test.ts tests/report-event.test.ts tests/sign-in.test.ts tests/review-event.test.ts`, `npx playwright test submit-event my-event report-event`. Commit: `NOKEY: Mark required fields with a star`
 
 ### Task 1.2: Choices in view
 
-- [ ] 1.2 Change `tests/browser/submit-event.spec.ts` and `tests/browser/report-event.spec.ts` first, so that they fail for "Choosing a kind", "Choosing a reason" and "No reason chosen". Add "No kind chosen" as a failing test in `tests/submit-event.test.ts`: the mistake at the group, and the link to the first choice. Update the helpers and assertions in the proposal's table. Then build the group of radio buttons as pills, with the colour tokens, and use it in both forms. Verify: the three test files of the forms and those browser tests. Commit: `NOKEY: Show all kinds and reasons at once`
+- [x] 1.2 Change `tests/browser/submit-event.spec.ts` and `tests/browser/report-event.spec.ts` first, so that they fail for "Choosing a kind", "Choosing a reason" and "No reason chosen". Add "No kind chosen" as a failing test in `tests/submit-event.test.ts`: the mistake at the group, and the link to the first choice. Update the helpers and assertions in the proposal's table. Then build the group of radio buttons as pills, with the colour tokens, and use it in both forms. Verify: the three test files of the forms and those browser tests. Commit: `NOKEY: Show all kinds and reasons at once`
 
 ### Task 1.3: Writing the kind
 
-- [ ] 1.3 Extend the whole-way test with scripts in `tests/browser/submit-event.spec.ts`, so that it fails for "Writing a kind", "Tapping a button" and "Kind that the site doesn't have"; the same test without scripts covers "No scripts". Then add the combobox. Verify: `npx playwright test submit-event`. Commit: `NOKEY: Let senders write the kind of event`
+- [x] 1.3 Extend the whole-way test with scripts in `tests/browser/submit-event.spec.ts`, so that it fails for "Writing a kind", "Tapping a button" and "Kind that the site doesn't have"; the same test without scripts covers "No scripts". Then add the combobox. Verify: `npx playwright test submit-event`. Commit: `NOKEY: Let senders write the kind of event`
 
 ### Task 1.4: Parts, ages and price
 
