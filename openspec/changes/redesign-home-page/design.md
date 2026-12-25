@@ -54,3 +54,24 @@ Those below are **proposed**: details that the owner hasn't seen as choices.
 ## Migration Plan
 
 Nothing to migrate. To go back, revert the merge; the database isn't involved.
+
+## Decisions made while building
+
+| What | Why | Cost if wrong |
+|---|---|---|
+| `muted`, `line` and the `tile-*` colours are our choice | The mockup doesn't fix them; `tests/colours.test.ts` checks the contrast | A few values in `app/app.css` |
+| One focus outline (3 px, `action`) for all controls, white on the footer | Browsers' own outline can't be checked against our colours | One CSS rule |
+| Size classes inside `h1` to `h3` mean larger sizes | The heading font is narrow and looks small; pages needed no edits | The rules in `app/app.css` |
+| All calendar pages have the same height, also with a year | Going back finds the same place in the list | One component |
+| Two cards in a row from 760 px, three from 1088 px | Cards stay wide enough for long titles | Two breakpoints |
+| The price is always on a line of its own | One place to look for it on every card | One class |
+| The event page's picture is taller, on phones too | The wide strip cut the heads off the drawings | One class |
+| Pages for the admin, for reviewing and for changes show the event's public drawing | They know the ID. Only the preview of a new event has none (decision 5) | One property |
+| The link for organisers is in the opening from 760 px, below that at the foot | No room beside the form's button on a phone | One class |
+| Links keep a scroll margin only while the refresh notice shows | Otherwise a focused link scrolled the page while an event loaded | One class |
+| 16 px less space above the filters and the first day | The shortcuts pushed the first card down so far that a tap scrolled the page. About 3 px are left at 390 x 844, so more height above the first card needs a check | Spacing |
+| Following the chosen shortcut again closes the panel and loads the list anew | The same as applying the same filters in the panel | One function |
+
+Existing tests changed beyond the proposal's table: the list of the preview's links in `tests/submit-event.test.ts`, counted as one of the "lists of all links of a page".
+
+Known and left for later: with text doubled at 320 px, the open filter panel is about 370 px wide. It was so before this change.
