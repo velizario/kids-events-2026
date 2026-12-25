@@ -12,6 +12,7 @@ export function ChoiceGroup({
   chosen,
   mistake,
   autoFocus = false,
+  isList = false,
   onChoose,
   children,
 }: {
@@ -25,6 +26,8 @@ export function ChoiceGroup({
   /** What to do about it; null if nothing is wrong. */
   mistake: string | null;
   autoFocus?: boolean;
+  /** One below the other, for longer names. */
+  isList?: boolean;
   /** After a visitor has chosen another one. */
   onChoose?: () => void;
   /** Another way to choose, below the buttons. */
@@ -45,7 +48,7 @@ export function ChoiceGroup({
         <Star />
       </legend>
       {mistake && <Mistake id={mistakeId}>{mistake}</Mistake>}
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className={`mt-2 gap-2 ${isList ? "grid" : "flex flex-wrap"}`}>
         {options.map((option, index) => (
           // The border can only be seen in the high contrast mode of Windows.
           <label

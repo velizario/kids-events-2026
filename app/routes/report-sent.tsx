@@ -1,6 +1,9 @@
 import { data } from "react-router";
 
+import { MAIN_BUTTON, OTHER_BUTTON } from "../components/buttons";
+import { Confirmation } from "../components/confirmation";
 import { isEventId } from "../domain/event-id";
+import star from "../drawings/other-star.svg";
 import { useHeadingFocus } from "../lib/use-focus";
 import { texts } from "../texts/bg";
 import { reportTexts } from "../texts/report-bg";
@@ -17,24 +20,25 @@ export function loader({ params }: Route.LoaderArgs) {
 export default function ReportSent({ params }: Route.ComponentProps) {
   const titleRef = useHeadingFocus();
   return (
-    <main className="mx-auto max-w-xl p-6">
+    <>
       <title>{`${reportTexts.sentTitle} | ${texts.siteName}`}</title>
-      <h1
-        ref={titleRef}
-        tabIndex={-1}
-        className="text-3xl font-bold outline-hidden"
+      <Confirmation
+        drawing={star}
+        heading={reportTexts.sentTitle}
+        headingRef={titleRef}
+        waysOn={
+          <>
+            <a href={`/events/${params.eventId}`} className={MAIN_BUTTON}>
+              {reportTexts.backToEvent}
+            </a>
+            <a href="/" className={OTHER_BUTTON}>
+              {texts.backToList}
+            </a>
+          </>
+        }
       >
-        {reportTexts.sentTitle}
-      </h1>
-      <p className="mt-2">{reportTexts.sentDetails}</p>
-      <div className="mt-4 flex flex-col items-start gap-2">
-        <a href={`/events/${params.eventId}`} className="py-2 underline">
-          {reportTexts.backToEvent}
-        </a>
-        <a href="/" className="py-2 underline">
-          {texts.backToList}
-        </a>
-      </div>
-    </main>
+        <p className="mt-2">{reportTexts.sentDetails}</p>
+      </Confirmation>
+    </>
   );
 }

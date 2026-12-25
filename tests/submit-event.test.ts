@@ -553,6 +553,21 @@ describe("sending", () => {
     expect(asked()).toHaveLength(2);
     expect(app.database.submissions).toHaveLength(1);
   });
+
+  test("Sending another: the first way on leads to the empty form", async () => {
+    const open = async (path: string) =>
+      parse(await (await fetch(new URL(path, address))).text());
+    const ways = (await open(RECEIVED.location))
+      .querySelectorAll("main a")
+      .map((way) => [way.text, way.getAttribute("href")!]);
+
+    expect(ways).toEqual([
+      ["Изпратете друго събитие", "/submit-event"],
+      ["Към всички събития", "/"],
+    ]);
+    const form = await open(ways[0][1]);
+    expect(Object.values(carried(form)).join("")).toBe("");
+  });
 });
 
 describe("the trap", () => {
