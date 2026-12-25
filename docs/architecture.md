@@ -21,7 +21,7 @@ official sources ──► collection job (GitHub, daily) ┤
 3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites. The page for deciding on an event (flow 12) has `strict-origin` instead.
 4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
-6. Every page has a header with the site's name. `app/root.tsx` adds it to all but a loaded home page, which has a larger opening of its own; the error page brings its own.
+6. Every page has a header with the site's name. `App` in `app/root.tsx` adds it to every page but the home page, which has a larger opening of its own. Only the error pages of the home page and of the root bring their own header.
 7. Fonts and drawings are files of the site under `/assets/`, so showing a page asks no other company for them. The page asks early (`preload`) for the Cyrillic heading font.
 
 ### Flow 2: list upcoming events
@@ -192,7 +192,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/use-review-answer.ts` | Moves the focus after an answer on the page for deciding, and remembers that an event is over |
 | `app/lib/use-submission-steps.ts` | Decides which step of sending an event the open page shows, also after Back, and moves the focus |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
-| `app/lib/use-filter-changes.ts` | Applies and clears filters without opening the page again |
+| `app/lib/use-filter-changes.ts` | Applies and clears filters and follows the shortcuts without opening the page again |
 | `app/lib/use-list-refresh.ts` | Loads an old list again when a parent returns to it |
 | `app/lib/saved-list.ts` | Keeps the list in the browser while an event is open, and remembers the one on the screen |
 | `app/lib/opened-from-list.ts` | Marks an event opened from the list, and tells a plain click from one for a new tab |

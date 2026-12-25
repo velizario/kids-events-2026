@@ -17,12 +17,12 @@ Use them by name (`bg-cream`, `text-muted`), never as a value in a component. Th
 | `cream` | the page |
 | `ink` | text, dark buttons, borders of controls |
 | `muted` | less important text |
-| `action` | main buttons, the site's name, the strip of calendar pages, the focus outline, mistakes |
+| `action` | main buttons, the site's name, the strip of calendar pages, the focus outline, mistakes, borders of warnings |
 | `line` | quiet borders and dividers |
 | `sky` | the header and the opening of the home page |
 | `footer` | the footer |
 | `calendar-ring` | the rings of calendar pages |
-| `tile-sun`, `tile-mint`, `tile-peach`, `tile-blue` | behind drawings; `tile-sun` also marks what is chosen or needs an answer |
+| `tile-sun`, `tile-mint`, `tile-peach`, `tile-blue` | behind drawings; `tile-sun` also marks what is chosen or needs an answer, and the “published” badge of an organiser's event |
 
 White is for boxes and form fields.
 
@@ -51,7 +51,7 @@ Both come from the site itself (`app/fonts/`, licence beside them), so no other 
 - **Sofia Sans** (`font-sans`), 400 to 700: all text.
 - **Sofia Sans Extra Condensed** (`font-heading`), 900 only: headings, and short large text such as times, prices and the names of shortcuts.
 
-`h1` to `h3` get the heading font by themselves. It looks small, so inside them the size classes `text-lg`, `text-xl`, `text-2xl` and `text-3xl` mean **larger** sizes than in text. Above `text-3xl`, give an explicit size such as `text-[4rem]`: `text-4xl` would be smaller.
+`h1` to `h3` get the heading font by themselves, at `1.375rem` without a size class. It looks small, so inside them the size classes mean **larger** sizes than in text: `text-lg` is `1.5rem`, `text-xl` `1.75rem`, `text-2xl` `2rem` and `text-3xl` `2.5rem`. `font-bold` on them changes nothing you can see, because the font has one weight. Above `text-3xl`, give an explicit size such as `text-[4rem]`: `text-4xl` would be smaller.
 
 Outside headings, write `font-heading font-black` together. There is only the one weight, and the browser is told not to fake others.
 
@@ -67,11 +67,28 @@ The bottom right corner is much larger than the other three. It is the mark of t
 | Calendar page | `rounded-xl` | `2.125rem` |
 | Button for sending an event, on the home page | `0.625rem` | `1.375rem` |
 
-Ordinary boxes and buttons stay `rounded-2xl`, and shortcuts are pills (`rounded-full`). If everything had the large corner, it would no longer mark anything.
+Ordinary boxes and buttons stay `rounded-2xl`, and shortcuts are pills (`rounded-full`). The filter panel and its button are `rounded-3xl`, and the status badge of an organiser's event is `rounded-xl`. If everything had the large corner, it would no longer mark anything.
+
+## Buttons, fields and boxes
+
+What the pages have today. Use the same on the next ones.
+
+| What | Classes | See |
+|---|---|---|
+| Primary button | `rounded-2xl bg-action px-4 py-3 text-center font-bold text-white` | `MAIN_BUTTON` in `admin.tsx` |
+| Secondary button | `rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold` | `OTHER_BUTTON` in `admin.tsx` |
+| Field | `min-h-11 rounded-2xl border border-ink bg-white`; label above in bold, then „задължително“ or „по избор“, a hint in `muted` | `form-field.tsx` |
+| Field with a mistake | `border-2 border-action`, and above it what to do, bold in `action` | `form-field.tsx` |
+| White box | `rounded-2xl border border-line bg-white` | `event-details.tsx` |
+| Notice or warning | `rounded-2xl border-2 border-action bg-white p-4` | `notice.tsx` |
+| Box that asks for a check or a decision | `rounded-2xl bg-tile-sun p-4` | `submission-preview.tsx` |
+| Link | `underline`; on a line of its own `inline-block py-2` | `privacy.tsx` |
+
+Buttons that wait for an answer are dimmed (`disabled:opacity-60`). For touch, fields and labels with a tick box are at least `min-h-11` (44 px), and buttons get their height from `py-3`.
 
 ## Calendar page
 
-The heading of each day ([`calendar-page.tsx`](../app/components/calendar-page.tsx)) looks like a page of a tear-off calendar: an `action` strip with the weekday, two rings, a large day number and the month, and the year if it isn't this one. It is still one `h2`, read as „Петък, 25 декември“. Weekends look like other days. All pages are the same height, so going back finds the same place. On wide screens it stays in view while its day scrolls.
+The heading of each day ([`calendar-page.tsx`](../app/components/calendar-page.tsx)) looks like a page of a tear-off calendar: an `action` strip with the weekday, two rings, a large day number and the month, and the year if it isn't this one. It is still one `h2`, read as „Петък, 25 декември“. Weekends look like other days. All calendar pages are the same height, so going back finds the same place. On wide screens it stays in view while its day scrolls.
 
 ## Cards and columns
 
@@ -100,23 +117,24 @@ Each category has three drawings in `app/drawings/`. An event's ID chooses one, 
 - Flat, soft shapes on a background of its own that fills the picture.
 - Shapes only, under 3,000 characters: no text, styles, `id`, links, images or comments.
 - Keep heads and what matters about 10 units away from every edge: cards and the event page cut some off.
+- Keep the bottom right for background: on a card that corner is rounded by `3.875rem`, on a narrow phone about a quarter of the width.
 
 **To add one:**
 
 1. Save it as `app/drawings/<category>-<name>.svg`.
 2. In [`event-picture.tsx`](../app/components/event-picture.tsx), import it and add it to the table, with the `tile-*` colour closest to its background. That colour shows while it loads, or if it can't.
-3. Update the tests that count: `tests/event-picture.test.ts` (three per category, 21 files), `tests/home.test.ts` (three different drawings) and `tests/built/built-site.test.ts` (22 SVG files: the drawings and the scene).
+3. Update the tests that count: `tests/event-picture.test.ts` (three per category, 21 files), `tests/home.test.ts` and `tests/event-page.test.ts` (three different drawings; the second has six IDs that must cover them all) and `tests/built/built-site.test.ts` (22 SVG files: the drawings and the scene).
 
 Another number or order of drawings gives **existing events other drawings**, so don't reorder without a reason. Pictures are decoration (`alt=""`): what matters is in the text.
 
 ## The scene
 
-`app/scene/sofia.svg` is Sofia with Vitosha, under the headline of the home page. It is far wider than any screen, which shows its middle: draw what matters there. It isn't a card drawing, so it has its own folder. The foot of the home page repeats the outline of Vitosha ([`home-foot.tsx`](../app/components/home-foot.tsx)).
+`app/scene/sofia.svg` is Sofia with Vitosha, under the headline of the home page. It is far wider than any screen, which shows its middle: draw what matters there. It isn't a card drawing, so it has its own folder. It holds shapes only, under 4,000 characters (`tests/built/built-site.test.ts`). The foot of the home page repeats the outline of Vitosha ([`home-foot.tsx`](../app/components/home-foot.tsx)).
 
 ## Avoid
 
 - **All capitals:** Bulgarian is harder to read that way.
-- **Dots between details** („18:00 · 5+“): use lines, space and the small icons of `fact-icon.tsx`.
+- **Dots between details** („18:00 · 5+“): use lines, space and the small icons of `fact-icon.tsx`. Two old ones are still shown: between address and area in `event-details.tsx` (goes with `redesign-event-page`, slice 15) and on the admin's search results in `admin.tsx` (`redesign-account-pages`, slice 17).
 - **Colour that carries meaning:** some readers don't see it. The chosen shortcut also has a tick.
 - **Photos without permission:** see [`constitution.md`](../constitution.md).
 - **Stronger colours:** the owner chose soft ones.
