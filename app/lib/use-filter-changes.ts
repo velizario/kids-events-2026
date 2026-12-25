@@ -47,9 +47,9 @@ export function useFilterChanges() {
     const link = click.currentTarget;
     // For the same choice neither the panel nor the link is made anew. So the
     // panel is closed here, and the link gives up the focus: the new list then
-    // gives it to its heading.
+    // gives it to its heading. Another link keeps it while its list loads.
     link.parentElement?.querySelector("details")?.removeAttribute("open");
-    link.blur();
+    if (link.getAttribute("aria-current")) link.blur();
     forgetList(listHref(SHORTCUTS[shortcut]));
   }
 

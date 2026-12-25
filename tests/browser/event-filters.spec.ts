@@ -563,6 +563,61 @@ test("a lost connection: a shortcut gives the error page", async ({
   await expect(cards(page)).toHaveCount(0);
 });
 
+test("a lost connection: the shortcut already chosen keeps the old list", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/?price=free");
+  await waitForScripts(page);
+  await scrollToEnd(page);
+  await expect(cards(page)).toHaveCount(30);
+  await openPanel(page);
+  await page.route(/\.data(\?|$)/, (route) => route.abort());
+
+  await shortcut(page, "Безплатни").click();
+
+  await expect(
+    page.getByRole("paragraph").filter({ hasText: "Списъкът може да е остарял." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Опитайте отново" }),
+  ).toBeVisible();
+  await expect(cards(page)).toHaveCount(30);
+  await expect(marked(page)).toHaveText(["Безплатни"]);
+  await expect(box(page, "Събота")).toBeHidden();
+  // The keyboard goes on from the shortcut.
+  await page.keyboard.press("Tab");
+  await expect(shortcut(page, "Сутрин")).toBeFocused();
+});
+
+test("another shortcut keeps the focus until its list is there", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(2));
+  await page.goto("/?price=free");
+  await waitForScripts(page);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\.data(\?|$)/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  const asked = page.waitForRequest(/\.data(\?|$)/);
+  await shortcut(page, "Сутрин").focus();
+
+  await page.keyboard.press("Enter");
+
+  await asked;
+  await expect(shortcut(page, "Сутрин")).toBeFocused();
+  release();
+  await expect(marked(page)).toHaveText(["Сутрин"]);
+  await expect(
+    page.getByRole("heading", { name: "Предстоящи събития" }),
+  ).toBeFocused();
+});
+
 test("Chosen in the panel: the shortcut is marked until one more is chosen", async ({
   app,
   page,
