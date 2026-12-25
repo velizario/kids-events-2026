@@ -91,8 +91,10 @@ test("a title that gets the focus after a key has no outline", async ({
   app,
   page,
 }) => {
-  const [card] = cardRows(1);
-  app.database.answerWithRows([card]);
+  // More than one page, so that there is a link that goes with the scripts.
+  const rows = cardRows(26);
+  const [card] = rows;
+  app.database.answerWithRows(rows);
   app.database.answerWithEvents([eventRow(card)]);
   const title = page.getByRole("heading", { level: 1 });
 
