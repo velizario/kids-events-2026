@@ -6,7 +6,7 @@ Read this before you build or change a page. The values live in the code, mostly
 
 Playful but professional: soft solid colours, big cards with one large rounded corner, and our own drawings instead of photos. The content stays first: it is read on a phone, and it works without scripts.
 
-The home page shows the whole style. The other pages have the colours, the fonts and the header, but not their own layouts yet: they are one column (`max-w-xl`).
+The home page and the page of an event show the whole style. The other pages have the colours, the fonts and the header, but not their own layouts yet: they are one column (`max-w-xl`).
 
 ## Colours
 
@@ -33,6 +33,8 @@ Cards and days take turns with six card colours and three day colours. They go b
 | `day-sky` | `card-rose`, `card-yellow`, `card-lilac`, `card-peach`, `card-green` |
 | `day-cream` | `card-blue`, `card-rose`, `card-green`, `card-lilac` |
 | `day-pink` | `card-yellow`, `card-green`, `card-blue`, `card-lilac` |
+
+On its own page an event's card stands on `cream`. There its colour follows from the event's ID, like its drawing (`eventColour()` in the same file), so it can differ from the card in the list. Without an ID, as in a preview, it is the first of the four that go on `day-cream`.
 
 ### Text and background
 
@@ -61,10 +63,12 @@ The bottom right corner is much larger than the other three. It is the mark of t
 
 | What | Other corners | Bottom right |
 |---|---|---|
-| Card (`CARD_CORNERS` in `event-card.tsx`) | `1.375rem` | `4.75rem` |
+| Card (`CARD_CORNERS` in `event-card.tsx`), also on the event's page | `1.375rem` | `4.75rem` |
 | Picture on a card | `0.8125rem` | `3.875rem` |
-| A day's background | square | `5rem` |
+| A day's background, and the dates on an event's page | square | `5rem` |
+| The dates beside the card, on a wide screen | `1.375rem` | `5rem` |
 | Calendar page | `rounded-xl` | `2.125rem` |
+| Small calendar page | `0.5625rem` | `1.5rem` |
 | Button for sending an event, on the home page | `0.625rem` | `1.375rem` |
 
 Ordinary boxes and buttons stay `rounded-2xl`, and shortcuts are pills (`rounded-full`). The filter panel and its button are `rounded-3xl`, and the status badge of an organiser's event is `rounded-xl`. If everything had the large corner, it would no longer mark anything.
@@ -79,7 +83,7 @@ What the pages have today. Use the same on the next ones.
 | Secondary button | `rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold` | `OTHER_BUTTON` in `admin.tsx` |
 | Field | `min-h-11 rounded-2xl border border-ink bg-white`; label above in bold, then „задължително“ or „по избор“, a hint in `muted` | `form-field.tsx` |
 | Field with a mistake | `border-2 border-action`, and above it what to do, bold in `action` | `form-field.tsx` |
-| White box | `rounded-2xl border border-line bg-white` | `event-details.tsx` |
+| White box | `rounded-2xl border border-line bg-white` | `my-events.tsx` |
 | Notice or warning | `rounded-2xl border-2 border-action bg-white p-4` | `notice.tsx` |
 | Box that asks for a check or a decision | `rounded-2xl bg-tile-sun p-4` | `submission-preview.tsx` |
 | Link | `underline`; on a line of its own `inline-block py-2` | `privacy.tsx` |
@@ -89,6 +93,19 @@ Buttons that wait for an answer are dimmed (`disabled:opacity-60`). For touch, f
 ## Calendar page
 
 The heading of each day ([`calendar-page.tsx`](../app/components/calendar-page.tsx)) looks like a page of a tear-off calendar: an `action` strip with the weekday, two rings, a large day number and the month, and the year if it isn't this one. It is still one `h2`, read as „Петък, 25 декември“. Weekends look like other days. All calendar pages are the same height, so going back finds the same place. On wide screens it stays in view while its day scrolls.
+
+On an event's page it is an `h3` in a small size, 80 px wide, with the hours of the day centred beside it.
+
+## The page of an event
+
+[`event-details.tsx`](../app/components/event-details.tsx) shows an event on its own page and wherever it is checked: in the preview, on the page for deciding and on the admin's page of an event.
+
+- **Order:** the card with drawing, title, ages and price; the dates with the place and the organiser on `day-sky`; the description; sharing, the last check and the link for reporting. „Отменено“ stands above everything, and the warning about an event that wasn't checked just above the dates.
+- **Title:** `2.5rem`, and `2.125rem` with more than 40 characters. On a wide screen `3.75rem` and `3rem`.
+- **Dates:** each hour has a line of 44 px with „В календара“ at its end. Days after the third are in a `details`, so they open without scripts.
+- **On a phone** the dates are as wide as the screen, and the organiser's button stays at its bottom.
+- **From `68rem`** (1088 px) the dates stand in a column of 410 px beside the card and the description, with the organiser's button in them. The page is as wide as the home page's content, and the header lines up with it (`EVENT_WIDTH` in `page-sides.ts`).
+- **Where an event is checked** it stays in one column at every width, with all its days open.
 
 ## Cards and columns
 
@@ -134,7 +151,7 @@ Another number or order of drawings gives **existing events other drawings**, so
 ## Avoid
 
 - **All capitals:** Bulgarian is harder to read that way.
-- **Dots between details** („18:00 · 5+“): use lines, space and the small icons of `fact-icon.tsx`. Two old ones are still shown: between address and area in `event-details.tsx` (goes with `redesign-event-page`, slice 15) and on the admin's search results in `admin.tsx` (`redesign-account-pages`, slice 17).
+- **Dots between details** („18:00 · 5+“): use lines, space and the small icons of `fact-icon.tsx`. An old one is still shown, on the admin's search results in `admin.tsx` (`redesign-account-pages`, slice 17).
 - **Colour that carries meaning:** some readers don't see it. The chosen shortcut also has a tick.
 - **Photos without permission:** see [`constitution.md`](../constitution.md).
 - **Stronger colours:** the owner chose soft ones.

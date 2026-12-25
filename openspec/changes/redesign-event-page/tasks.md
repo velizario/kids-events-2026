@@ -24,7 +24,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 2.1: Documents
 
-- [ ] 2.1 Update `docs/design.md`: the event page's layout and breakpoint, the small calendar page, the table of corners, the colour of an event, and the dot that is gone from `event-details.tsx`. Update flow 4 in `docs/architecture.md`. Verify: every file and value they name exists; `openspec validate --all --strict`. Commit: `NOKEY: Describe the design of the event page`
+- [x] 2.1 Update `docs/design.md`: the event page's layout and breakpoint, the small calendar page, the table of corners, the colour of an event, and the dot that is gone from `event-details.tsx`. Update flow 4 in `docs/architecture.md`. Verify: every file and value they name exists; `openspec validate --all --strict`. Commit: `NOKEY: Describe the design of the event page`
 
 ### Task 2.2: Final check
 
