@@ -65,6 +65,8 @@ const WIDE_PAGES = [
   "routes/sign-in",
   "routes/delete-account",
   "routes/admin",
+  "routes/admin-event",
+  "routes/review-event",
 ];
 
 export default function App() {

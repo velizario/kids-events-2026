@@ -16,7 +16,8 @@ import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
 import { FormField } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
-import { Part } from "./part";
+import { WIDE_SIDES, WIDE_WIDTH } from "./page-sides";
+import { Part, PARTS, PARTS_BESIDE } from "./part";
 import { DECISION_ID, REASON_ID } from "./review-field-ids";
 
 /** A sent event for the admin: what it is, the event itself, and the choice. */
@@ -45,7 +46,7 @@ export function EventReviewView({
   hasAdminPages: boolean;
 }) {
   return (
-    <main className="mx-auto max-w-xl">
+    <main className={`pb-8 ${WIDE_WIDTH}`}>
       {review ? (
         <>
           <About review={review} isOver={isOver} />
@@ -58,12 +59,13 @@ export function EventReviewView({
             event={{ ...review.event, eventId: undefined }}
             asOf={asOf}
             isPreview
+            isWide
             publicId={(review.changes ?? review).event.eventId}
           />
         </>
       ) : (
-        <div className="px-4 pt-6">
-          <h1 className="text-2xl font-bold">{reviewTexts.title}</h1>
+        <div className={`pt-6 pb-5 ${WIDE_SIDES}`}>
+          <h1 className="text-[2.75rem]">{reviewTexts.title}</h1>
           <p className="mt-2">{reviewTexts.eventNotShown}</p>
         </div>
       )}
@@ -77,12 +79,14 @@ export function EventReviewView({
         />
       )}
       {review && hasAdminPages && (
-        <a
-          href={`/admin/events/${(review.changes ?? review).event.eventId}`}
-          className="mx-4 mb-8 inline-block py-2 underline"
-        >
-          {adminTexts.toAdminEvent}
-        </a>
+        <div className={`mt-5 ${WIDE_SIDES}`}>
+          <a
+            href={`/admin/events/${(review.changes ?? review).event.eventId}`}
+            className="inline-block py-2 underline"
+          >
+            {adminTexts.toAdminEvent}
+          </a>
+        </div>
       )}
     </main>
   );
@@ -105,54 +109,56 @@ function About({
     <section
       id="review"
       aria-labelledby={headingId}
-      className="m-4 rounded-2xl bg-tile-sun p-4 wrap-anywhere"
+      className={`py-4 wrap-anywhere ${WIDE_SIDES}`}
     >
-      <h2
-        id={headingId}
-        tabIndex={-1}
-        autoFocus={decision !== null}
-        className="text-xl font-bold outline-hidden"
-      >
-        {decision
-          ? formatDecision(decision, isPublished, changes !== null)
-          : isOver
-            ? reviewTexts.overHeading
-            : changes
-              ? reviewTexts.changeHeading
-              : reviewTexts.heading}
-      </h2>
-      <p className="mt-1">
-        {decision === "withdrawn"
-          ? reviewTexts.withdrawnDetails
-          : decision
-            ? reviewTexts.firstStands
-            : changes
-              ? reviewTexts.changeDetails
-              : reviewTexts.details}
-      </p>
-      {changes && !decision && !isPublished && (
-        <p className="mt-2">{reviewTexts.changeOfHidden}</p>
-      )}
-      {(decision === "approved" || (changes && !decision)) && isPublished && (
-        <a
-          href={`/events/${event.eventId}`}
-          className="mt-1 inline-block py-2 font-bold underline"
+      <div className="rounded-2xl bg-tile-sun p-4">
+        <h2
+          id={headingId}
+          tabIndex={-1}
+          autoFocus={decision !== null}
+          className="text-[1.8125rem] outline-hidden"
         >
-          {decision ? reviewTexts.toEvent : reviewTexts.toPublicVersion}
-        </a>
-      )}
-      {decision === "refused" && (
-        <p className="mt-2 whitespace-pre-line">
-          {formatRefusalReason(refusalReason)}
+          {decision
+            ? formatDecision(decision, isPublished, changes !== null)
+            : isOver
+              ? reviewTexts.overHeading
+              : changes
+                ? reviewTexts.changeHeading
+                : reviewTexts.heading}
+        </h2>
+        <p className="mt-1">
+          {decision === "withdrawn"
+            ? reviewTexts.withdrawnDetails
+            : decision
+              ? reviewTexts.firstStands
+              : changes
+                ? reviewTexts.changeDetails
+                : reviewTexts.details}
         </p>
-      )}
-      <p className="mt-2">
-        {reviewTexts.senderEmail}:{" "}
-        <a href={mailto(contactEmail)} className="font-bold underline">
-          {contactEmail}
-        </a>
-        . {texts.emailNotPublic}
-      </p>
+        {changes && !decision && !isPublished && (
+          <p className="mt-2">{reviewTexts.changeOfHidden}</p>
+        )}
+        {(decision === "approved" || (changes && !decision)) && isPublished && (
+          <a
+            href={`/events/${event.eventId}`}
+            className="mt-1 inline-block py-2 font-bold underline"
+          >
+            {decision ? reviewTexts.toEvent : reviewTexts.toPublicVersion}
+          </a>
+        )}
+        {decision === "refused" && (
+          <p className="mt-2 whitespace-pre-line">
+            {formatRefusalReason(refusalReason)}
+          </p>
+        )}
+        <p className="mt-2">
+          {reviewTexts.senderEmail}:{" "}
+          <a href={mailto(contactEmail)} className="font-bold underline">
+            {contactEmail}
+          </a>
+          . {texts.emailNotPublic}
+        </p>
+      </div>
     </section>
   );
 }
@@ -170,9 +176,9 @@ function Changes({
     <section
       id="changes"
       aria-labelledby="changes-heading"
-      className="m-4 wrap-anywhere"
+      className={`pt-1 pb-5 wrap-anywhere ${WIDE_SIDES}`}
     >
-      <h2 id="changes-heading" className="text-xl font-bold">
+      <h2 id="changes-heading" className="text-[1.875rem]">
         {reviewTexts.changesHeading}
       </h2>
       {rows.length === 0 && (
@@ -217,67 +223,73 @@ function Choice({
   const mistake = answer?.mistake;
 
   return (
-    <div className="grid gap-10 p-4 pb-8">
+    <div className={WIDE_SIDES}>
       {notice && (
-        <Notice autoFocus={focusId === NOTICE_ID}>{reviewNotices[notice]}</Notice>
+        <div className="mb-5">
+          <Notice autoFocus={focusId === NOTICE_ID}>
+            {reviewNotices[notice]}
+          </Notice>
+        </div>
       )}
-      {!isOver && (
+      <div className={`border-t border-ink/25 pt-5 ${PARTS} ${PARTS_BESIDE}`}>
+        {!isOver && (
+          <Option
+            id="publish"
+            heading={
+              isChange ? reviewTexts.acceptHeading : reviewTexts.publishHeading
+            }
+            details={
+              isChange ? reviewTexts.acceptDetails : reviewTexts.publishDetails
+            }
+          >
+            <button
+              type="submit"
+              name="intent"
+              value="approved"
+              disabled={waiting}
+              className={MAIN_BUTTON}
+            >
+              {isChange ? reviewTexts.accept : reviewTexts.publish}
+            </button>
+          </Option>
+        )}
         <Option
-          id="publish"
+          id="refuse"
           heading={
-            isChange ? reviewTexts.acceptHeading : reviewTexts.publishHeading
+            isChange ? reviewTexts.refuseChangeHeading : reviewTexts.refuseHeading
           }
           details={
-            isChange ? reviewTexts.acceptDetails : reviewTexts.publishDetails
+            isChange ? reviewTexts.refuseChangeDetails : reviewTexts.refuseDetails
           }
         >
+          <FormField
+            id={REASON_ID}
+            label={reviewTexts.reason}
+            required={false}
+            hint={reviewTexts.reasonHint}
+            mistake={mistake ? reviewMistakes[mistake] : null}
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                name="reason"
+                defaultValue={answer?.reason}
+                autoFocus={focusId === REASON_ID}
+                rows={4}
+              />
+            )}
+          </FormField>
           <button
             type="submit"
             name="intent"
-            value="approved"
+            value="refused"
             disabled={waiting}
-            className={MAIN_BUTTON}
+            className={OTHER_BUTTON}
           >
-            {isChange ? reviewTexts.accept : reviewTexts.publish}
+            {isChange ? reviewTexts.refuseChange : reviewTexts.refuse}
           </button>
         </Option>
-      )}
-      <Option
-        id="refuse"
-        heading={
-          isChange ? reviewTexts.refuseChangeHeading : reviewTexts.refuseHeading
-        }
-        details={
-          isChange ? reviewTexts.refuseChangeDetails : reviewTexts.refuseDetails
-        }
-      >
-        <FormField
-          id={REASON_ID}
-          label={reviewTexts.reason}
-          required={false}
-          hint={reviewTexts.reasonHint}
-          mistake={mistake ? reviewMistakes[mistake] : null}
-        >
-          {(control) => (
-            <textarea
-              {...control}
-              name="reason"
-              defaultValue={answer?.reason}
-              autoFocus={focusId === REASON_ID}
-              rows={4}
-            />
-          )}
-        </FormField>
-        <button
-          type="submit"
-          name="intent"
-          value="refused"
-          disabled={waiting}
-          className={OTHER_BUTTON}
-        >
-          {isChange ? reviewTexts.refuseChange : reviewTexts.refuse}
-        </button>
-      </Option>
+      </div>
     </div>
   );
 }

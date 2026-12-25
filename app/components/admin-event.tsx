@@ -10,7 +10,8 @@ import { EventDetailsView } from "./event-details";
 import { mailto } from "./event-review";
 import { TICK_BOX, tickBoxLook } from "./form-field";
 import { Notice } from "./notice";
-import { Part } from "./part";
+import { WIDE_SIDES, WIDE_WIDTH } from "./page-sides";
+import { Part, PARTS, PARTS_BESIDE } from "./part";
 
 /** Any event for the admin: what it is, and hiding it or blocking its sender. */
 export function AdminEventView({
@@ -32,13 +33,13 @@ export function AdminEventView({
   waiting: boolean;
 }) {
   const told = notice && (
-    <div className="mx-4 mt-4">
+    <div className={`pt-4 ${WIDE_SIDES}`}>
       <Notice autoFocus>{adminNotices[notice]}</Notice>
     </div>
   );
 
   return (
-    <main className="mx-auto max-w-xl pb-8 wrap-anywhere">
+    <main className={`pb-8 wrap-anywhere ${WIDE_WIDTH}`}>
       {told}
       {found ? (
         <>
@@ -49,21 +50,28 @@ export function AdminEventView({
             event={{ ...found.event, eventId: undefined }}
             asOf={asOf}
             isPreview
+            isWide
             publicId={found.event.eventId}
           />
-          <div className="px-4">
-            <Steps found={found} waiting={waiting} />
+          <div className={WIDE_SIDES}>
+            <div
+              className={`border-t border-ink/25 pt-5 ${PARTS} ${PARTS_BESIDE}`}
+            >
+              <Steps found={found} waiting={waiting} />
+            </div>
           </div>
         </>
       ) : (
-        <div className="px-4 pt-6">
-          <h1 className="text-2xl font-bold">{adminTexts.eventTitle}</h1>
+        <div className={`pt-6 ${WIDE_SIDES}`}>
+          <h1 className="mb-2 text-[2.75rem]">{adminTexts.eventTitle}</h1>
           <NotLoaded path={path} />
         </div>
       )}
-      <a href="/admin" className="mx-4 mt-8 inline-block py-2 underline">
-        {adminTexts.backToAdmin}
-      </a>
+      <div className={`mt-5 ${WIDE_SIDES}`}>
+        <a href="/admin" className="inline-block py-2 underline">
+          {adminTexts.backToAdmin}
+        </a>
+      </div>
     </main>
   );
 }
@@ -74,37 +82,39 @@ function About({ found }: { found: AdminEvent }) {
   return (
     <section
       aria-labelledby="about-heading"
-      className="m-4 rounded-2xl bg-tile-sun p-4"
+      className={`py-4 ${WIDE_SIDES}`}
     >
-      <h2 id="about-heading" className="text-xl font-bold">
-        {adminTexts.state}: {adminStates[state]}
-      </h2>
-      {source !== null && (
-        <p className="mt-2">
-          {adminTexts.source}: {formatSource(source)}
-        </p>
-      )}
-      {contactEmail && (
-        <p className="mt-2">
-          {adminTexts.sender}:{" "}
-          <a href={mailto(contactEmail)} className="font-bold underline">
-            {contactEmail}
+      <div className="rounded-2xl bg-tile-sun p-4">
+        <h2 id="about-heading" className="text-[1.8125rem]">
+          {adminTexts.state}: {adminStates[state]}
+        </h2>
+        {source !== null && (
+          <p className="mt-2">
+            {adminTexts.source}: {formatSource(source)}
+          </p>
+        )}
+        {contactEmail && (
+          <p className="mt-2">
+            {adminTexts.sender}:{" "}
+            <a href={mailto(contactEmail)} className="font-bold underline">
+              {contactEmail}
+            </a>
+          </p>
+        )}
+        {isSenderBlocked && (
+          <p className="mt-2">
+            {adminTexts.isBlocked}
+          </p>
+        )}
+        {isPublished && state !== "sourceOff" && (
+          <a
+            href={`/events/${found.event.eventId}`}
+            className="mt-1 inline-block py-2 font-bold underline"
+          >
+            {adminTexts.toPage}
           </a>
-        </p>
-      )}
-      {isSenderBlocked && (
-        <p className="mt-2">
-          {adminTexts.isBlocked}
-        </p>
-      )}
-      {isPublished && state !== "sourceOff" && (
-        <a
-          href={`/events/${found.event.eventId}`}
-          className="mt-1 inline-block py-2 font-bold underline"
-        >
-          {adminTexts.toPage}
-        </a>
-      )}
+        )}
+      </div>
     </section>
   );
 }

@@ -22,7 +22,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.5: Deciding on an event
 
-- [ ] 1.5 Give the page for a sent event and the admin's page for an event the two columns on a wide screen, with the steps side by side below. The preview while sending an event stays as it is. Pure look: the existing tests are a regression check. Verify: `npm test -- tests/review-event.test.ts tests/admin-event.test.ts`, `npx playwright test review-event admin submit-event`, look, also with a change, a decided event and an event that is over. Commit: `NOKEY: Use wide screens for deciding on an event`
+- [x] 1.5 Give the page for a sent event and the admin's page for an event the two columns on a wide screen, with the steps side by side below. The preview while sending an event stays as it is. Pure look: the existing tests are a regression check. Verify: `npm test -- tests/review-event.test.ts tests/admin-event.test.ts`, `npx playwright test review-event admin submit-event`, look, also with a change, a decided event and an event that is over. Commit: `NOKEY: Use wide screens for deciding on an event`
 
 ## 2. Documents and final check
 
