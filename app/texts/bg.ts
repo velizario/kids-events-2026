@@ -42,15 +42,18 @@ export const texts = {
   free: "Безплатно",
   backToList: "Към всички събития",
   datesHeading: "Дати и часове",
-  practicalHeading: "Място, цена и организатор",
-  descriptionHeading: "Описание",
+  practicalHeading: "Място и организатор",
+  descriptionHeading: "За събитието",
   noUpcomingDates: "Няма предстоящи дати.",
   cancelled: "Събитието е отменено.",
   cancelledDetails:
     "Организаторът съобщи, че няма да се състои. Датите по-долу вече не важат.",
   lastDate: "Последна дата",
   directions: "Упътване",
-  addToCalendar: "Добавете в календара",
+  toCalendar: "В календара",
+  fewerDays: "Покажете по-малко дни",
+  // „часа“, after an hour.
+  hourMark: "ч.",
   city: "София",
   toOrganiser: "Към сайта на организатора",
   opensNewTab: "отваря се в нов раздел",
@@ -508,9 +511,9 @@ export function formatPrice(min: number | null, max: number | null): string {
   return `${range} €`;
 }
 
-/** Tells the calendar links of one day apart. */
-export function formatAddToCalendarAt(time: string): string {
-  return `${texts.addToCalendar} за ${time}`;
+/** Opens the days that a page doesn't show at first. */
+export function formatMoreDays(count: number): string {
+  return count === 1 ? "Покажете още 1 ден" : `Покажете още ${count} дни`;
 }
 
 export function formatOrganiser(name: string | null): string {

@@ -57,7 +57,7 @@ export function SubmissionPreview({
           {texts.emailNotPublic}
         </p>
       </section>
-      <EventDetailsView event={event} asOf={asOf} isPreview drawingOf={eventId} />
+      <EventDetailsView event={event} asOf={asOf} isPreview publicId={eventId} />
       <Form
         method="post"
         preventScrollReset

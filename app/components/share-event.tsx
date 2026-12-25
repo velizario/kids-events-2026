@@ -20,7 +20,7 @@ export function ShareEvent({
   const scriptsRun = useScriptsRun();
 
   return (
-    <div className="mt-4">
+    <div>
       {/* As high as the button, so nothing moves when it appears. */}
       <div className="min-h-12.5">
         {scriptsRun && (

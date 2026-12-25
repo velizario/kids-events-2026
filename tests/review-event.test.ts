@@ -266,7 +266,8 @@ describe("with email settings", () => {
       for (const text of [
         "4–7 г.",
         "Работилница Пример",
-        "ул. Примерна 1 · Красна поляна",
+        "ул. Примерна 1",
+        "Красна поляна",
         "8–12 €",
         "организатор: Клуб Пример",
         "Децата правят маски.\nНосете ножици.",
@@ -283,6 +284,15 @@ describe("with email settings", () => {
           body: { site_key: SITE_KEY, wanted_id: ID },
         },
       ]);
+    });
+
+    test("Admin decides: all five days are in view", async () => {
+      app.database.reviews[0].performances = [30, 31, 32, 33, 34].map(performance);
+      const { page } = await open(link);
+
+      const event = page.querySelector("article")!;
+      expect(event.querySelectorAll("h3")).toHaveLength(5);
+      expect(event.querySelector("details")).toBeNull();
     });
 
     test("shows the sender's email apart from the event, as not public", async () => {

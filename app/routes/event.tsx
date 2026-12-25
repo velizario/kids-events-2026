@@ -8,6 +8,7 @@ import {
 
 import { eventMarkup } from "../domain/event-markup";
 import { EventDetailsView } from "../components/event-details";
+import { EVENT_SIDES, EVENT_WIDTH } from "../components/page-sides";
 import { ShareEvent } from "../components/share-event";
 import { emailSettings } from "../lib/email-settings.server";
 import { loadEventDetails } from "../lib/event-details.server";
@@ -85,15 +86,19 @@ export default function Event({ loaderData }: Route.ComponentProps) {
 
   return (
     // What gets the focus must not end up behind the organiser's button.
-    <main className="mx-auto max-w-xl [&_a]:scroll-mb-24 [&_button]:scroll-mb-24">
+    <main
+      className={`${EVENT_WIDTH} [&_a]:scroll-mb-24 [&_button]:scroll-mb-24 [&_summary]:scroll-mb-24`}
+    >
       <PageAddress path={`/events/${loaderData.event.eventId}`} />
-      <a
-        href="/"
-        onClick={handleToList}
-        className="mx-4 my-2 inline-block py-2 underline"
-      >
-        {texts.backToList}
-      </a>
+      <div className={EVENT_SIDES}>
+        <a
+          href="/"
+          onClick={handleToList}
+          className="my-1.5 inline-block py-2 underline"
+        >
+          {texts.backToList}
+        </a>
+      </div>
       <EventDetailsView
         event={loaderData.event}
         asOf={loaderData.asOf}
@@ -103,7 +108,7 @@ export default function Event({ loaderData }: Route.ComponentProps) {
         }
         report={
           loaderData.canReport && (
-            <p className="mt-2 text-center">
+            <p className="text-center min-[68rem]:text-left">
               <a
                 href={`/events/${loaderData.event.eventId}/report`}
                 className="inline-block py-2 underline"

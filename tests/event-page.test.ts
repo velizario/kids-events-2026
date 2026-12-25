@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
+import { eventColour } from "../app/domain/list-colours";
 import { startApp } from "./app-server";
 import type { EventRow } from "./stand-in-database";
 
@@ -27,7 +28,7 @@ const DIRECTIONS_LINK = "Упътване";
 const HOME_LINK = "Детски събития в София";
 const LIST_LINK = "Към всички събития";
 // Its whole name: the day and time are only for screen readers.
-const CALENDAR_LINK = "Добавете в календара: Петък, 9 януари 2099 г., 10:30";
+const CALENDAR_LINK = "В календара: Петък, 9 януари 2099 г., 10:30";
 const CALENDAR_FILE = `${ADDRESS}/calendar.ics?start=2099-01-09T08%3A30%3A00Z`;
 
 const complete: EventRow = {
@@ -102,10 +103,10 @@ function linksOf(html: string): Record<string, string> {
   );
 }
 
-/** Each date heading with the times under it, in the order of the page. */
-function datesOf(html: string): [string, string][] {
-  return [...html.matchAll(/<h3\b[^>]*>(.*?)<\/h3>\s*<p\b[^>]*>(.*?)<\/p>/gs)]
-    .map(([, day, times]) => [withoutTags(day), withoutTags(times)]);
+/** Each date heading with the lines of times beside it, in the page's order. */
+function datesOf(html: string): [string, string[]][] {
+  return [...html.matchAll(/<h3\b[^>]*>(.*?)<\/h3>\s*<ul\b[^>]*>(.*?)<\/ul>/gs)]
+    .map(([, day, hours]) => [withoutTags(day), textsOf(hours, "p")]);
 }
 
 function previewOf(html: string): Record<string, string> {
@@ -214,7 +215,7 @@ test("a complete event shows everything a parent needs", async () => {
   expect(text).not.toContain(NO_DATES);
   expect(html).toMatch(/<img [^>]*src="[^"]*\/theatre-[^"]*" alt=""/);
   expect(datesOf(html)).toEqual([
-    ["Петък, 9 януари 2099 г.", "10:30–11:15"],
+    ["Петък, 9 януари 2099 г.", ["10:30–11:15 ч."]],
   ]);
   expect(html).toContain('<time dateTime="2099-01-09T08:30:00Z">10:30</time>');
 }, 30_000);
@@ -235,6 +236,27 @@ test("From the card to the page: the event keeps its drawing", async () => {
     const { html } = await open(`/events/${event_id}`);
     expect(drawingsOf(html), event_id).toEqual([onCards[index]]);
   }
+}, 30_000);
+
+test("the title is on a card in the event's colour", async () => {
+  const ids = [1, 2, 3, 4].map((number) => ID.replace(/1$/, `${number}`));
+  expect(new Set(ids.map(eventColour)).size).toBe(4);
+
+  for (const event_id of ids) {
+    database.answerWithEvents([{ ...complete, event_id }]);
+    const { html } = await open(`/events/${event_id}`);
+    const colours = [...html.matchAll(/\bbg-card-(\w+)/g)].map(([, name]) => name);
+    expect(colours, event_id).toEqual([eventColour(event_id)]);
+    expect(html.indexOf("bg-card-")).toBeLessThan(html.indexOf("<h1"));
+  }
+}, 30_000);
+
+test("the description has a heading that is seen", async () => {
+  const { html } = await openEvent();
+
+  const [, style] = html.match(/<h2 class="([^"]*)">За събитието<\/h2>/) ?? [];
+  expect(style).toBeDefined();
+  expect(style).not.toContain("sr-only");
 }, 30_000);
 
 test("line breaks in the description are kept", async () => {
@@ -292,9 +314,40 @@ test("several days are shown in order, each with its times", async () => {
   });
 
   expect(datesOf(html)).toEqual([
-    ["Петък, 9 януари 2099 г.", "11:00, 16:00"],
-    ["Събота, 10 януари 2099 г.", "11:00"],
+    ["Петък, 9 януари 2099 г.", ["11:00 ч.", "16:00 ч."]],
+    ["Събота, 10 януари 2099 г.", ["11:00 ч."]],
   ]);
+}, 30_000);
+
+/** One performance on each of so many days, from 9 January 2099. */
+const onDays = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    starts_at: `2099-01-${String(9 + index).padStart(2, "0")}T09:00:00Z`,
+    ends_at: null,
+  }));
+
+test.each([
+  ["Six days", 6, "Покажете още 3 дни"],
+  ["Four days", 4, "Покажете още 1 ден"],
+])("%s: three are in view, and the rest is one step away", async (_, count, more) => {
+  const { html } = await openEvent({ performances: onDays(count) });
+
+  expect(datesOf(html)).toHaveLength(count);
+  const [inView, folded] = html.split(/<details\b/);
+  expect(datesOf(inView)).toHaveLength(3);
+  expect(datesOf(folded.split("</details>")[0])).toHaveLength(count - 3);
+  // Closed whenever the page is opened.
+  expect(folded).not.toMatch(/^[^>]*\bopen\b(?!:)[^>]*>/);
+  const [summary] = html.match(/<summary\b.*?<\/summary>/s)!;
+  expect(textsOf(summary, "span")).toEqual([more, "Покажете по-малко дни"]);
+}, 30_000);
+
+test("Three days: all are in view and nothing offers more", async () => {
+  const { html } = await openEvent({ performances: onDays(3) });
+
+  expect(datesOf(html)).toHaveLength(3);
+  expect(html).not.toContain("<details");
+  expect(mainText(html)).not.toContain("Покажете още");
 }, 30_000);
 
 test("a performance just after midnight is under its day in Sofia", async () => {
@@ -302,7 +355,9 @@ test("a performance just after midnight is under its day in Sofia", async () => 
     performances: [{ starts_at: "2099-01-09T22:30:00Z", ends_at: null }],
   });
 
-  expect(datesOf(html)).toEqual([["Събота, 10 януари 2099 г.", "00:30"]]);
+  expect(datesOf(html)).toEqual([
+    ["Събота, 10 януари 2099 г.", ["00:30 ч."]],
+  ]);
 }, 30_000);
 
 test("the day when the clocks change has the right time", async () => {
@@ -314,7 +369,7 @@ test("the day when the clocks change has the right time", async () => {
 
   const [[day, times]] = datesOf(html);
   expect(day).toMatch(/^Неделя, 28 март/);
-  expect(times).toBe("11:00–12:00");
+  expect(times).toEqual(["11:00–12:00 ч."]);
 }, 30_000);
 
 test("an event that is over shows its last date", async () => {
@@ -329,7 +384,9 @@ test("an event that is over shows its last date", async () => {
   expect(status).toBe(200);
   expect(mainText(html)).toContain(NO_DATES);
   expect(mainText(html)).toContain("Последна дата");
-  expect(datesOf(html)).toEqual([["Петък, 25 декември 2020 г.", "11:00–12:00"]]);
+  expect(datesOf(html)).toEqual([
+    ["Петък, 25 декември 2020 г.", ["11:00–12:00 ч."]],
+  ]);
   expect(html).not.toContain("calendar.ics");
 }, 30_000);
 
@@ -441,6 +498,18 @@ test("a place's name is shown exactly as it is stored", async () => {
   );
 }, 30_000);
 
+test("the address and the area each have a line of their own", async () => {
+  const { html } = await openEvent();
+  const { html: missing } = await openEvent({ address: null, area: null });
+
+  expect(textsOf(html, "p")).toEqual(
+    expect.arrayContaining(["ул. „Примерна“ 1", "Център"]),
+  );
+  expect(textsOf(missing, "p")).toEqual(
+    expect.arrayContaining(["адрес: не е посочен", "район: не е посочен"]),
+  );
+}, 30_000);
+
 test("a place without an address has no directions", async () => {
   const { html } = await openEvent({ address: null });
 
@@ -481,18 +550,18 @@ test("links of several dates and times can be told apart", async () => {
   expect(calendarLinksOf(html)).toEqual([
     {
       href: `${ADDRESS}/calendar.ics?start=2099-01-09T09%3A00%3A00Z`,
-      seen: "Добавете в календара за 11:00",
-      name: "Добавете в календара за 11:00: Петък, 9 януари 2099 г.",
+      seen: "В календара",
+      name: "В календара: Петък, 9 януари 2099 г., 11:00",
     },
     {
       href: `${ADDRESS}/calendar.ics?start=2099-01-09T14%3A00%3A00Z`,
-      seen: "Добавете в календара за 16:00",
-      name: "Добавете в календара за 16:00: Петък, 9 януари 2099 г.",
+      seen: "В календара",
+      name: "В календара: Петък, 9 януари 2099 г., 16:00",
     },
     {
       href: `${ADDRESS}/calendar.ics?start=2099-01-10T09%3A00%3A00Z`,
-      seen: "Добавете в календара",
-      name: "Добавете в календара: Събота, 10 януари 2099 г., 11:00",
+      seen: "В календара",
+      name: "В календара: Събота, 10 януари 2099 г., 11:00",
     },
   ]);
 }, 30_000);
@@ -514,7 +583,9 @@ test("without scripts the page has everything and no button", async () => {
   ]) {
     expect(text).toContain(detail);
   }
-  expect(datesOf(html)).toEqual([["Петък, 9 януари 2099 г.", "10:30–11:15"]]);
+  expect(datesOf(html)).toEqual([
+    ["Петък, 9 януари 2099 г.", ["10:30–11:15 ч."]],
+  ]);
   const links = linksOf(html);
   expect(Object.keys(links)).toEqual([
     HOME_LINK,
@@ -624,7 +695,7 @@ describe("a cancelled event", () => {
     expect(sent).toMatch(/og:title" content="Отменено: Приказка/);
     expect(html.indexOf(CANCELLED)).toBeGreaterThan(-1);
     expect(html.indexOf(CANCELLED)).toBeLessThan(html.indexOf("<h1"));
-    expect(html).toContain("9 януари 2099");
+    expect(mainText(html)).toContain("9 януари 2099");
     expect(html).toContain(ORGANISER_LINK);
     expect(html).not.toContain("calendar.ics");
   });

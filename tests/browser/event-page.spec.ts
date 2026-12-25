@@ -32,6 +32,15 @@ const event: EventRow = {
   checked_at: null,
 };
 
+const organiserLink = (page: Page) =>
+  page.getByRole("link", { name: ORGANISER_LINK });
+/** Something of the card, the dates, the place and the description, in order. */
+const partsOf = (page: Page) => [
+  page.getByRole("heading", { level: 1 }),
+  page.getByRole("heading", { level: 3 }),
+  page.getByText("Примерен куклен театър"),
+  page.getByRole("heading", { name: "За събитието" }),
+];
 const shareButton = (page: Page) => page.getByRole("button", { name: SHARE });
 const announcement = (page: Page) => page.getByRole("status");
 
@@ -225,6 +234,74 @@ test("the organiser's button doesn't cover a focused share button", async ({
   expect(uncovered).toBe(true);
 });
 
+/** Six days, of which the page folds the last three. */
+const sixDays = Array.from({ length: 6 }, (_, index) => ({
+  starts_at: `2099-01-${String(9 + index).padStart(2, "0")}T09:00:00Z`,
+  ends_at: null,
+}));
+const calendarLinks = (page: Page) =>
+  page.getByRole("link", { name: "В календара" });
+
+/** Whether nothing lies over the top and the bottom of what has the focus. */
+const focusIsUncovered = (page: Page) =>
+  page.evaluate(`(() => {
+    const focused = document.activeElement;
+    const { left, width, top, bottom } = focused.getBoundingClientRect();
+    return [top + 1, bottom - 1].every((y) =>
+      focused.contains(document.elementFromPoint(left + width / 2, y)),
+    );
+  })()`);
+
+test("Six days: the rest opens with a keyboard, and the focus stays in view", async ({
+  app,
+  page,
+}) => {
+  await openEvent(app, page, { performances: sixDays });
+  await expect(calendarLinks(page)).toHaveCount(3);
+  await calendarLinks(page).last().focus();
+
+  await page.keyboard.press("Tab");
+  const summary = page.locator("summary");
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveText("Покажете още 3 дни", { useInnerText: true });
+  expect(await focusIsUncovered(page)).toBe(true);
+  await page.keyboard.press("Enter");
+
+  await expect(calendarLinks(page)).toHaveCount(6);
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveText("Покажете по-малко дни", {
+    useInnerText: true,
+  });
+  for (const place of [3, 4, 5]) {
+    await page.keyboard.press("Tab");
+    await expect(calendarLinks(page).nth(place)).toBeFocused();
+    expect(await focusIsUncovered(page)).toBe(true);
+  }
+});
+
+test("Page is opened again: the rest is folded, and nothing was sent or stored", async ({
+  app,
+  page,
+}) => {
+  await openEvent(app, page, { performances: sixDays });
+  await expect(shareButton(page)).toBeVisible();
+  const stored = () =>
+    page.evaluate(
+      "JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }])",
+    );
+  const before = await stored();
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(request.url()));
+
+  await page.locator("summary").tap();
+  await expect(calendarLinks(page)).toHaveCount(6);
+  expect(sent).toEqual([]);
+  expect(await stored()).toBe(before);
+
+  await page.goto(ADDRESS);
+  await expect(calendarLinks(page)).toHaveCount(3);
+});
+
 test("nothing moves when the share button appears", async ({
   app,
   page,
@@ -253,6 +330,53 @@ for (const width of [320, 390]) {
   test.describe(`on a screen ${width} pixels wide`, () => {
     test.use({ viewport: { width, height: 844 } });
 
+    // Regression checks: they passed before the page got its wide layout.
+    test("Phone: one part follows another, and the organiser is in reach", async ({
+      app,
+      page,
+    }) => {
+      await openEvent(app, page, { description: "Ред.\n".repeat(60) });
+
+      const tops = [];
+      for (const part of partsOf(page)) {
+        const box = (await part.boundingBox())!;
+        expect(box.x).toBeLessThan(width / 2);
+        tops.push(box.y);
+      }
+      expect(tops).toEqual([...tops].sort((one, other) => one - other));
+      await expect(organiserLink(page)).toHaveCount(1);
+      await expect(organiserLink(page)).toBeInViewport({ ratio: 1 });
+      // It is the last thing on the page.
+      await organiserLink(page).focus();
+      await page.keyboard.press("Shift+Tab");
+      await expect(shareButton(page)).toBeFocused();
+    });
+
+    test("Narrow phone: a long title and a known end aren't cut off", async ({
+      app,
+      page,
+    }) => {
+      await openEvent(app, page, {
+        title:
+          "Как малкото мече и лисицата Рижка намериха първия сняг в гората край Витоша",
+        performances: [{ ...performance, ends_at: "2099-01-09T09:15:00Z" }],
+      });
+
+      for (const part of [
+        page.getByRole("heading", { level: 1 }),
+        page.getByText("10:30–11:15"),
+        calendarLinks(page),
+        organiserLink(page),
+      ]) {
+        const box = (await part.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+      expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(
+        width,
+      );
+    });
+
     test("nothing scrolls sideways", async ({ app, page }) => {
       const long = "Непротивоконституционствувателствувайте".repeat(3);
       await refuseCopying(page);
@@ -275,8 +399,86 @@ for (const width of [320, 390]) {
   });
 }
 
+test.describe("on a wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("Wide screen: the dates stand beside the card, in line with the header", async ({
+    app,
+    page,
+  }) => {
+    await openEvent(app, page);
+
+    const [title, dates, place, description] = await Promise.all(
+      partsOf(page).map(async (part) => (await part.boundingBox())!),
+    );
+    for (const beside of [dates, place, (await organiserLink(page).boundingBox())!]) {
+      expect(beside.x).toBeGreaterThan(title.x + title.width);
+    }
+    expect(description.x).toBeLessThan(dates.x);
+    expect(description.y).toBeGreaterThan(title.y);
+    const card = (await page.locator("article img").boundingBox())!;
+    expect(dates.y).toBeLessThan(card.y + card.height);
+
+    // The site's name, the link to the list and the card start at one line.
+    const startOf = (link: string) =>
+      page.evaluate(`(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector("${link}"));
+        return range.getBoundingClientRect().left;
+      })()`);
+    const start = await startOf("main a");
+    expect(await startOf("header a")).toBe(start);
+    // The picture is 13 pixels inside its card.
+    expect(card.x - 13).toBeCloseTo(start as number, 0);
+  });
+
+  test("Wide screen: one link to the organiser, and Tab reaches it after the place", async ({
+    app,
+    page,
+  }) => {
+    await openEvent(app, page);
+    await expect(shareButton(page)).toBeVisible();
+
+    await expect(organiserLink(page)).toHaveCount(1);
+    await page.getByRole("link", { name: "Към всички събития" }).focus();
+    for (const next of [
+      calendarLinks(page),
+      page.getByRole("link", { name: "Упътване" }),
+      organiserLink(page),
+      shareButton(page),
+    ]) {
+      await page.keyboard.press("Tab");
+      await expect(next).toBeFocused();
+    }
+  });
+
+  test("the header of an event that isn't there is in line with its message", async ({
+    app,
+    page,
+  }) => {
+    app.database.answerWithEvents([]);
+    await page.goto(ADDRESS);
+
+    const name = page.getByRole("banner").getByRole("link");
+    const title = page.getByRole("heading", { level: 1 });
+    // The link has 8 pixels on each side of its text.
+    expect((await name.boundingBox())!.x + 8).toBe(
+      (await title.boundingBox())!.x,
+    );
+  });
+});
+
 test.describe("without scripts", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("Six days: the rest opens all the same", async ({ app, page }) => {
+    await openEvent(app, page, { performances: sixDays });
+    await expect(calendarLinks(page)).toHaveCount(3);
+
+    await page.locator("summary").tap();
+
+    await expect(calendarLinks(page)).toHaveCount(6);
+  });
 
   test("there is no share button", async ({ app, page }) => {
     await openEvent(app, page);

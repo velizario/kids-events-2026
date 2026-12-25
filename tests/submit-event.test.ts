@@ -493,7 +493,8 @@ describe("the preview", () => {
     for (const text of [
       "4–7 г.",
       "Работилница Пример",
-      "ул. Примерна 1 · Красна поляна",
+      "ул. Примерна 1",
+      "Красна поляна",
       "8–12 €",
       "организатор: Клуб Пример",
       "Децата правят маски.\nНосете ножици.",
@@ -516,6 +517,19 @@ describe("the preview", () => {
     expect(page.querySelectorAll("[autofocus]").map(({ text }) => text)).toEqual(
       [box.querySelector("h2")!.text],
     );
+  });
+
+  test("Sender looks at the preview: all five days are in view", async () => {
+    const { page } = await post("preview", {
+      ...EVERYTHING,
+      day: [30, 31, 32, 33, 34].map(inDays),
+      start: Array(5).fill("11:00"),
+      end: Array(5).fill(""),
+    });
+
+    const event = page.querySelector("article")!;
+    expect(event.querySelectorAll("h3")).toHaveLength(5);
+    expect(event.querySelector("details")).toBeNull();
   });
 
   test("has only links that a parent can use, and a way back to the form", async () => {

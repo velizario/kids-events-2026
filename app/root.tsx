@@ -60,14 +60,20 @@ const PAGES_WITH_EVENT_FORM = ["routes/submit-event", "routes/change-event"];
 export default function App() {
   const navigation = useNavigation();
   // The home page has an opening of its own, and its error page a header.
-  const pageId = useMatches().at(-1)?.id ?? "";
+  const match = useMatches().at(-1);
+  const pageId = match?.id ?? "";
   const isHome = pageId === "routes/home";
+  // Without its data the page shows an error, which is narrow.
+  const isEvent = pageId === "routes/event" && match?.loaderData !== undefined;
 
   return (
     <>
       <LoadingBar loading={navigation.state !== "idle"} />
       {!isHome && (
-        <SiteHeader inNewTab={PAGES_WITH_EVENT_FORM.includes(pageId)} />
+        <SiteHeader
+          inNewTab={PAGES_WITH_EVENT_FORM.includes(pageId)}
+          isAboveEvent={isEvent}
+        />
       )}
       <Outlet />
     </>
