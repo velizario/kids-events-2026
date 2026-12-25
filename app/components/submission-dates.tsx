@@ -17,6 +17,7 @@ import {
 } from "../texts/bg";
 import { OTHER_BUTTON } from "./buttons";
 import { FormField, Mistake } from "./form-field";
+import { FormPart } from "./form-part";
 import { dateFieldId } from "./submission-field-ids";
 import { fieldMistakeText } from "./submission-mistakes";
 
@@ -38,34 +39,30 @@ export function SubmissionDates({
   const mistake = fieldMistakeText("dates", mistakes);
 
   return (
-    <fieldset className="min-w-0">
-      <legend className="text-xl font-bold">{fieldLabels.dates}</legend>
-      <p className="text-muted">{texts.datesHint}</p>
+    <FormPart number={2} heading={fieldLabels.dates} hint={texts.datesHint}>
       {mistake && <Mistake id={DATES_MISTAKE_ID}>{mistake}</Mistake>}
-      <div className="mt-3 grid gap-4">
-        {form.dates.map((row, index) => (
-          <DateFields
-            key={index}
-            row={row}
-            index={index}
-            mistake={mistakes?.dateRows[index] ?? null}
-            aboutAllDates={mistake !== null}
-            focusId={focusId}
-          />
-        ))}
-      </div>
+      {form.dates.map((row, index) => (
+        <DateFields
+          key={index}
+          row={row}
+          index={index}
+          mistake={mistakes?.dateRows[index] ?? null}
+          aboutAllDates={mistake !== null}
+          focusId={focusId}
+        />
+      ))}
       {form.dates.length < MAX_DATES && (
         <button
           type="submit"
           name="intent"
           value="add-date"
           disabled={waiting}
-          className={`mt-4 w-full ${OTHER_BUTTON}`}
+          className={OTHER_BUTTON}
         >
           {texts.addDate}
         </button>
       )}
-    </fieldset>
+    </FormPart>
   );
 }
 
@@ -119,9 +116,11 @@ function DateFields({
   };
 
   return (
-    <fieldset className="min-w-0 rounded-2xl border border-line bg-white px-4 pb-4">
+    <fieldset
+      className={`min-w-0 border-ink/10 ${index > 0 ? "border-t pt-3.5" : ""}`}
+    >
       {/* Floating takes it off the border, where browsers put a legend. */}
-      <legend className="float-left mt-3 w-full text-lg font-bold">
+      <legend className="float-left w-full font-heading text-2xl font-black">
         {formatDateRow(index + 1)}
       </legend>
       <div className="clear-both">

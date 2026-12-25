@@ -17,6 +17,16 @@ const kind = (page: Page, name: string) =>
 /** The field beside the buttons, which only scripts show. */
 const writtenKind = (page: Page) => list(page, "Напишете вида");
 const unknownKind = (page: Page) => page.getByText(/^Няма такъв вид/);
+const youngest = (page: Page) =>
+  page
+    .getByRole("group", { name: "Възраст", exact: true })
+    .getByRole("combobox", { name: "От", exact: true });
+const price = (page: Page, name: "От" | "До") =>
+  page
+    .getByRole("group", { name: "Цена в евро", exact: true })
+    .getByRole("textbox", { name, exact: true });
+const free = (page: Page) =>
+  page.getByRole("checkbox", { name: "Безплатно", exact: true });
 const title = (page: Page) => field(page, "Заглавие");
 const email = (page: Page) => field(page, "Вашият имейл");
 const days = (page: Page) => field(page, "Ден");
@@ -66,7 +76,7 @@ async function fillIn(page: Page) {
   await starts(page).first().fill("11:00");
   await field(page, "Място").fill("Работилница Пример");
   await field(page, "Адрес").fill("ул. Примерна 1");
-  await list(page, "Най-малка възраст").selectOption("4 г.");
+  await youngest(page).selectOption("4 г.");
   await field(page, "Име на организатора").fill("Клуб Пример");
   await email(page).fill("sender@example.test");
 }
@@ -196,9 +206,33 @@ async function expectFilledIn(page: Page) {
   await expect(days(page).first()).toHaveValue(inDays(30));
   await expect(starts(page).first()).toHaveValue("11:00");
   await expect(field(page, "Адрес")).toHaveValue("ул. Примерна 1");
-  await expect(list(page, "Най-малка възраст")).toHaveValue("4");
+  await expect(youngest(page)).toHaveValue("4");
   await expect(email(page)).toHaveValue("sender@example.test");
 }
+
+test("Ticking free after a price, and taking the tick back", async ({
+  page,
+}) => {
+  await openWithScripts(page);
+  await fillIn(page);
+  await expect(free(page)).not.toBeChecked();
+  await price(page, "От").fill("8");
+
+  await free(page).check();
+  await expect(price(page, "От")).toBeDisabled();
+  await expect(price(page, "До")).toBeDisabled();
+
+  await free(page).uncheck();
+  await expect(price(page, "От")).toHaveValue("8");
+  await price(page, "От").fill("9");
+
+  await free(page).check();
+  await toPreview(page).click();
+  await expect(previewHeading(page)).toBeFocused();
+  await expect(
+    page.getByRole("article").getByText("Безплатно", { exact: true }),
+  ).toBeVisible();
+});
 
 test("leaving the page forgets what was typed", async ({ page }) => {
   await openWithScripts(page);

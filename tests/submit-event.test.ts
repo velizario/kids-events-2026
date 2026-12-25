@@ -233,6 +233,16 @@ describe("the empty form", () => {
     expect(starred(page)).toEqual(REQUIRED);
   });
 
+  test("Finding a part: the five parts follow each other", () => {
+    expect(page.querySelectorAll("form h2").map(({ text }) => text)).toEqual([
+      "Събитието",
+      "Дати и часове",
+      "Къде",
+      "За кого и на каква цена",
+      "Кой организира",
+    ]);
+  });
+
   test("the field for writing a kind has its room from the start, so nothing moves", () => {
     expect(page.getElementById("written-kind")).not.toBeNull();
   });

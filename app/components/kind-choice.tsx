@@ -75,7 +75,7 @@ export function KindChoice({
           autoComplete="off"
           onChange={written.onWrite}
           onBlur={written.onLeave}
-          className={`placeholder:text-muted ${fieldLook(false)}`}
+          className={`text-ellipsis placeholder:text-muted ${fieldLook(false)}`}
         />
         <datalist id={LIST_ID}>
           {CATEGORIES.map((category) => (

@@ -16,7 +16,7 @@ import { CARD_BACKGROUNDS, CARD_CORNERS } from "./event-card";
 import { EventDates } from "./event-dates";
 import { EventPicture } from "./event-picture";
 import { FactIcon } from "./fact-icon";
-import { EVENT_SIDES } from "./page-sides";
+import { WIDE_SIDES } from "./page-sides";
 
 /** A title with more characters than this is a little smaller. */
 const LONG_TITLE = 40;
@@ -26,7 +26,7 @@ const LONG_TITLE = 40;
  * The second row takes what they are higher, so nothing below the card moves.
  */
 const WIDE = {
-  page: `${EVENT_SIDES} min-[68rem]:pb-12`,
+  page: `${WIDE_SIDES} min-[68rem]:pb-12`,
   columns:
     "min-[68rem]:grid min-[68rem]:grid-cols-[minmax(0,1fr)_25.625rem] min-[68rem]:grid-rows-[auto_1fr] min-[68rem]:items-start min-[68rem]:gap-x-9",
   title: "min-[68rem]:text-[3.75rem]/[0.98]",

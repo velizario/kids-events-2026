@@ -17,6 +17,7 @@ import { sendDueEmailsAfterAnswer } from "../lib/send-emails.server";
 import { sendSubmission } from "../lib/send-submission.server";
 import { readSubmissionRequest } from "../lib/submission-request.server";
 import { keepWhatWasTyped, submissionPageTitle } from "../lib/submission-steps";
+import { useFreeTick } from "../lib/use-free-tick";
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { moveFocus, useSubmissionSteps } from "../lib/use-submission-steps";
 import { useWrittenKind } from "../lib/use-written-kind";
@@ -80,6 +81,7 @@ export default function SubmitEvent({
 }: Route.ComponentProps) {
   const { step, returnToForm, historyState } = useSubmissionSteps(actionData);
   const writtenKind = useWrittenKind();
+  const freeTick = useFreeTick();
   const waiting = useNavigation().state !== "idle";
   const hasAccounts = useHasAccounts();
 
@@ -107,6 +109,7 @@ export default function SubmitEvent({
           historyState={historyState}
           waiting={waiting}
           writtenKind={writtenKind}
+          freeTick={freeTick}
           onGoToField={moveFocus}
         />
       )}

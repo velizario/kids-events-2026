@@ -112,6 +112,17 @@ test("New time: the form is filled in, then the preview, then it waits", async (
   expect(after.page.text).toContain(myEventTexts.changeWaits);
 });
 
+test("Finding a part: the same five parts as for a new event", async () => {
+  const { page } = await browser.open(PATH);
+  expect(page.querySelectorAll("form h2").map(({ text }) => text)).toEqual([
+    "Събитието",
+    "Дати и часове",
+    "Къде",
+    "За кого и на каква цена",
+    "Кой организира",
+  ]);
+});
+
 test("a mistake keeps what was typed", async () => {
   const fields = fieldsOf((await browser.open(PATH)).page);
   const { status, page } = await browser.send(PATH, {

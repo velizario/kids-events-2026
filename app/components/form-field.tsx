@@ -13,7 +13,7 @@ type ControlProps = {
 
 /** The classes of every field in which one writes or picks from a list. */
 export const fieldLook = (invalid: boolean) =>
-  `mt-2 block min-h-11 w-full min-w-0 rounded-2xl bg-white px-3 py-2 ${invalid ? "border-2 border-action" : "border border-ink"}`;
+  `mt-2 block min-h-11 w-full min-w-0 rounded-2xl bg-field px-3 py-2 ${invalid ? "border-2 border-action" : "border border-b-2 border-field-line border-b-field-edge"}`;
 
 /** A label, a hint, what is wrong, and the control that `children` makes. */
 export function FormField({

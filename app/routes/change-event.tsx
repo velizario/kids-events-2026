@@ -22,6 +22,7 @@ import {
 import { sendDueEmailsAfterAnswer } from "../lib/send-emails.server";
 import { readSubmissionRequest } from "../lib/submission-request.server";
 import { keepWhatWasTyped, submissionPageTitle } from "../lib/submission-steps";
+import { useFreeTick } from "../lib/use-free-tick";
 import { moveFocus, useSubmissionSteps } from "../lib/use-submission-steps";
 import { useWrittenKind } from "../lib/use-written-kind";
 import { myEventTexts } from "../texts/my-event-bg";
@@ -130,6 +131,7 @@ export default function ChangeEvent({
 }: Route.ComponentProps) {
   const { step, returnToForm, historyState } = useSubmissionSteps(actionData);
   const writtenKind = useWrittenKind();
+  const freeTick = useFreeTick();
   const waiting = useNavigation().state !== "idle";
   const form = step?.form ?? loaderData.form ?? EMPTY_FORM;
 
@@ -157,6 +159,7 @@ export default function ChangeEvent({
           historyState={historyState}
           waiting={waiting}
           writtenKind={writtenKind}
+          freeTick={freeTick}
           onGoToField={moveFocus}
         />
       )}

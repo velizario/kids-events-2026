@@ -8,7 +8,7 @@ import {
 
 import { eventMarkup } from "../domain/event-markup";
 import { EventDetailsView } from "../components/event-details";
-import { EVENT_SIDES, EVENT_WIDTH } from "../components/page-sides";
+import { WIDE_SIDES, WIDE_WIDTH } from "../components/page-sides";
 import { ShareEvent } from "../components/share-event";
 import { emailSettings } from "../lib/email-settings.server";
 import { loadEventDetails } from "../lib/event-details.server";
@@ -87,10 +87,10 @@ export default function Event({ loaderData }: Route.ComponentProps) {
   return (
     // What gets the focus must not end up behind the organiser's button.
     <main
-      className={`${EVENT_WIDTH} [&_a]:scroll-mb-24 [&_button]:scroll-mb-24 [&_summary]:scroll-mb-24`}
+      className={`${WIDE_WIDTH} [&_a]:scroll-mb-24 [&_button]:scroll-mb-24 [&_summary]:scroll-mb-24`}
     >
       <PageAddress path={`/events/${loaderData.event.eventId}`} />
-      <div className={EVENT_SIDES}>
+      <div className={WIDE_SIDES}>
         <a
           href="/"
           onClick={handleToList}
