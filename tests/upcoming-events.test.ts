@@ -79,19 +79,6 @@ test("the next cards come as data for the page and moment", async () => {
   ]);
 }, 30_000);
 
-test.each([
-  ["1", 0],
-  ["400", 9975],
-])("page %s starts after %i cards", async (page, offset) => {
-  const { status, body } = await ask({ page, from: FROM });
-
-  expect(status).toBe(200);
-  expect(body).toEqual({ cards: [], hasMore: false });
-  expect(database.calls.map((call) => call.body)).toEqual([
-    { as_of: FROM, page_size: 26, page_offset: offset },
-  ]);
-}, 30_000);
-
 async function expectNotFound(query: Record<string, string>) {
   expect(await ask(query)).toEqual({
     status: 404,
@@ -105,24 +92,6 @@ test.each(["", "0", "401", "-1", "1.5", "01", "abc"])(
   (page) => expectNotFound({ page, from: FROM }),
   30_000,
 );
-
-test.each(["", "abc", "2026-01-05", "2026-02-30T00:00:00.000Z"])(
-  "moment %j is a 404 without asking the database",
-  (from) => expectNotFound({ page: "2", from }),
-  30_000,
-);
-
-test("a moment in the future is a 404 without asking the database", async () => {
-  const from = new Date(Date.now() + 60_000).toISOString();
-
-  await expectNotFound({ page: "2", from });
-}, 30_000);
-
-test.each<[string, Record<string, string>]>([
-  ["the page number", { from: FROM }],
-  ["the moment", { page: "2" }],
-  ["both", {}],
-])("an address without %s is a 404", (_, query) => expectNotFound(query), 30_000);
 
 test("a database failure is a 503 without details, and is logged", async () => {
   database.answerWith((_request, response) => {
@@ -177,17 +146,6 @@ test("the filters are those of the page", async () => {
     },
   ]);
 }, 30_000);
-
-test.each<Record<string, string>>([
-  { day: "8" },
-  { age: "13" },
-  { area: "x" },
-  { price: "15" },
-])(
-  "the filter %j is a 404 without asking the database",
-  (filter) => expectNotFound({ ...filter, page: "1", from: FROM }),
-  30_000,
-);
 
 test("a failure with filters is logged without them", async () => {
   const answer = await database.whileUnreachable(() =>

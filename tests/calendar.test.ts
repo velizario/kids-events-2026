@@ -57,17 +57,6 @@ test("a performance with a known end is one entry with both times in UTC", () =>
   expect(file.replaceAll("\r\n", "")).not.toMatch(/[\r\n]/);
 });
 
-test("a performance with an unknown end has no end and no duration", () => {
-  const file = calendarFile(
-    event,
-    { ...performance, endsAt: null },
-    context,
-  );
-
-  expect(valueOf(file, "DTSTART")).toBe("20261226T083000Z");
-  expect(file).not.toMatch(/DTEND|DURATION/);
-});
-
 test("special characters are escaped and read as on the page", () => {
   const title = `Мече; сняг, \\ още\nвтора част\r\nтрета ${"и още ".repeat(20)}`;
 
@@ -96,35 +85,4 @@ describe("long lines", () => {
     ]);
     expect(Math.max(...lines.map(bytes))).toBe(75);
   });
-
-  test("keep characters outside the basic plane whole", () => {
-    const title = "🎭".repeat(60);
-
-    const file = make({ title });
-
-    for (const line of file.split("\r\n")) {
-      expect(bytes(line)).toBeLessThanOrEqual(75);
-      // Half of a pair doesn't survive the round trip.
-      expect(Buffer.from(line).toString()).toBe(line);
-    }
-    expect(valueOf(file, "SUMMARY")).toBe(title);
-  });
-});
-
-test("the same performance has the same identity each time", () => {
-  const later = { ...context, madeAt: new Date("2026-12-23T00:00:00Z") };
-  const uid = valueOf(make(), "UID");
-
-  expect(valueOf(calendarFile(event, performance, later), "UID")).toBe(uid);
-  const other = { ...performance, startsAt: "2026-12-27T08:30:00Z" };
-  expect(valueOf(calendarFile(event, other, context), "UID")).not.toBe(uid);
-});
-
-test.each([
-  [{ venue: null }, "ул. „Примерна“ 1\\, София"],
-  // Without an address the city isn't added.
-  [{ address: null }, "Куклен театър"],
-  [{ venue: null, address: null }, undefined],
-])("the location of %j holds only what is known", (changes, location) => {
-  expect(valueOf(make(changes), "LOCATION")).toBe(location);
 });

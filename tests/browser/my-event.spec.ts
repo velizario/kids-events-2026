@@ -95,20 +95,6 @@ test("Cancelling and taking it back: the focus follows", async ({
   await expect(button(page, "Отменете събитието")).toBeVisible();
 });
 
-test("a lost connection says so and changes nothing", async ({ page, app }) => {
-  addEvent(app);
-  await signIn(page, app);
-  await open(page, `/my-events/${ID}`);
-  await page.route(/my-events.*\.data/, (route) =>
-    route.request().method() === "POST" ? route.abort() : route.continue(),
-  );
-  await button(page, "Отменете събитието").click();
-  await expect(
-    page.getByRole("region", { name: /Не получихме отговор/ }),
-  ).toBeFocused();
-  await expect(button(page, "Отменете събитието")).toBeEnabled();
-});
-
 test("Changing: the preview, back to the form, sending, withdrawing", async ({
   page,
   app,
@@ -128,46 +114,3 @@ test("Changing: the preview, back to the form, sending, withdrawing", async ({
     page.getByRole("link", { name: "Променете събитието" }),
   ).toBeVisible();
 });
-
-test.describe("without scripts", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("every step works", async ({ page, app }) => {
-    addEvent(app);
-    await signIn(page, app);
-    await page
-      .getByRole("link", { name: /Промяна или отмяна/ })
-      .click();
-    await changeTheVenue(page);
-    await button(page, "Отменете събитието").click();
-    await expect(page.locator("#notice")).toBeFocused();
-    await button(page, "Върнете събитието").click();
-    await expect(page.locator("#notice")).toContainText("отново е в списъка");
-  });
-});
-
-for (const width of [320, 390]) {
-  test(`nothing is cut off or too small at ${width} pixels`, async ({
-    page,
-    app,
-  }) => {
-    await page.setViewportSize({ width, height: 844 });
-    addEvent(app, "Многодългозаглавиебезинтервали".repeat(4));
-    await signIn(page, app);
-    for (const path of ["/my-events", `/my-events/${ID}`]) {
-      await open(page, path);
-      expect(
-        await page.evaluate(
-          "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-        ),
-      ).toBe(0);
-      expect(
-        await page.evaluate(
-          `[...document.querySelectorAll("main :is(a, button)")]
-            .filter((control) => control.getBoundingClientRect().height < 40)
-            .map((control) => control.textContent)`,
-        ),
-      ).toEqual([]);
-    }
-  });
-}

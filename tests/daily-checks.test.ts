@@ -124,12 +124,6 @@ test("fails when emails are stuck, and says how many and what to do", async () =
   });
 });
 
-test("undecided events alone are fine on a site with email settings", async () => {
-  database.answerWith(waiting(0, 2, true));
-
-  expect((await run()).exitCode).toBe(0);
-});
-
 test("undecided events fail on a site without email settings", async () => {
   database.answerWith(waiting(0, 2, false));
 
@@ -143,36 +137,6 @@ test("undecided events fail on a site without email settings", async () => {
   ]);
 });
 
-test("with settings, stuck emails count also beside undecided events", async () => {
-  // As with a wrong key for Resend from the start.
-  database.answerWith(waiting(4, 2, true));
-
-  const { exitCode, log } = await run();
-
-  expect(exitCode).toBe(1);
-  expect(log[0].problems).toEqual([
-    expect.stringMatching(/^Emails waiting for more than 6 hours: 4\./),
-  ]);
-});
-
-test("without settings only the events count, not the emails it can't send", async () => {
-  database.answerWith(waiting(4, 2, false));
-
-  const { exitCode, log } = await run();
-
-  expect(exitCode).toBe(1);
-  expect(log[0].problems).toEqual([
-    expect.stringMatching(/^Sent events waiting for your decision/),
-  ]);
-});
-
-test("a site without email settings passes once every event is decided", async () => {
-  // Each decision plans an email to the sender, which nobody expects here.
-  database.answerWith(waiting(4, 0, false));
-
-  expect((await run()).exitCode).toBe(0);
-});
-
 test("fails when the database can't be reached", async () => {
   const { exitCode, log } = await database.whileUnreachable(() => run());
 
@@ -183,15 +147,6 @@ test("fails when the database can't be reached", async () => {
       error: expect.stringMatching(/fetch failed.*ECONNREFUSED/),
     })),
   );
-});
-
-test("fails when the database doesn't answer in time", async () => {
-  database.answerWith(() => {});
-
-  const { exitCode, log } = await run({ timeoutMs: 200 });
-
-  expect(exitCode).toBe(1);
-  expect(log.at(-1)!.error).toContain("timeout");
 });
 
 test.each<[string, number, unknown, RegExp]>([

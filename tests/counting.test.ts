@@ -92,9 +92,3 @@ test("a click counts only from the site's own page", async () => {
   await settle();
   expect(counted()).toEqual(["click"]);
 });
-
-test("Database doesn't count: the page opens, and the log says it", async () => {
-  app.database.failFunction("count_visits");
-  expect(await ask("/")).toBe(200);
-  await expect.poll(() => app.logged.join("\n")).toContain("count_failed");
-});

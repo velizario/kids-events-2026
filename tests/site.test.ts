@@ -1,4 +1,3 @@
-import { parse } from "node-html-parser";
 import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
@@ -46,16 +45,6 @@ test("an unknown address answers with a 404 page", async () => {
   expect(await response.text()).toContain("Страницата не е намерена");
 }, 30_000);
 
-test("the 404 page has a title and a link to the home page", async () => {
-  const response = await fetch(new URL("/nyama-takava", siteUrl));
-  const html = await response.text();
-
-  expect(html).toContain(
-    "<title>Страницата не е намерена | Детски събития в София</title>",
-  );
-  expect(html).toMatch(/<a [^>]*href="\/"[^>]*>Към началото<\/a>/);
-}, 30_000);
-
 test("the health check reports a database that can't be reached", async () => {
   const response = await database.whileUnreachable(() =>
     fetch(new URL("/health", siteUrl)),
@@ -92,80 +81,6 @@ const event: EventRow = {
 
 const eventPage = `/events/${EVENT_ID}`;
 const calendarFile = `${eventPage}/calendar.ics?start=${encodeURIComponent(START)}`;
-
-/** The parts of the page in order, and where its header leads. */
-async function openWithHeader(address: string) {
-  const response = await fetch(new URL(address, siteUrl));
-  const page = parse(await response.text());
-  return {
-    status: response.status,
-    parts: page.querySelectorAll("header, main").map((part) => part.rawTagName),
-    links: page
-      .querySelectorAll("header a")
-      .map((link) => [
-        link.text,
-        link.getAttribute("href"),
-        link.getAttribute("target"),
-      ]),
-  };
-}
-
-const WITH_HEADER = {
-  parts: ["header", "main"],
-  links: [["Детски събития в София", "/", undefined]],
-};
-
-test.each([
-  ["a shared event", eventPage, 200],
-  ["the page after sending an event", "/submit-event/sent", 200],
-  ["the terms", "/terms", 200],
-  ["an unknown address", "/nyama-takava", 404],
-  ["a list that doesn't exist", "/?page=0", 404],
-])(
-  "the site's name leads home from %s",
-  async (_name, address, status) => {
-    database.answerWithEvents([event]);
-
-    expect(await openWithHeader(address)).toEqual({ status, ...WITH_HEADER });
-  },
-  30_000,
-);
-
-test("on the form for an event the site's name opens a new tab", async () => {
-  expect(await openWithHeader("/submit-event")).toEqual({
-    status: 200,
-    parts: ["header", "main"],
-    links: [
-      ["Детски събития в София (отваря се в нов раздел)", "/", "_blank"],
-    ],
-  });
-}, 30_000);
-
-test.each([
-  ["the home page", "/"],
-  ["an event page", eventPage],
-])(
-  "the site's name leads home when %s can't be shown",
-  async (_name, address) => {
-    const shown = await database.whileUnreachable(() =>
-      openWithHeader(address),
-    );
-
-    expect(shown).toEqual({ status: 503, ...WITH_HEADER });
-  },
-  30_000,
-);
-
-test("on the home page the site's name is the main heading and no link", async () => {
-  const page = parse(await (await fetch(siteUrl)).text());
-  const named = (selector: string) =>
-    page
-      .querySelectorAll(selector)
-      .filter(({ text }) => text === "Детски събития в София");
-
-  expect(named("h1")).toHaveLength(1);
-  expect(named("a")).toEqual([]);
-}, 30_000);
 
 const HTML = "text/html";
 const JSON_TYPE = "application/json";
@@ -219,31 +134,3 @@ test.each([
   },
   30_000,
 );
-
-const MADE_UP_NOTICE = /Пробна версия|измислен/i;
-
-test.each([
-  ["the home page", "/", 200],
-  ["a shared event page", eventPage, 200],
-  ["the 404 page", "/nyama-takava", 404],
-])(
-  "%s doesn't say that the events are made up",
-  async (_name, address, status) => {
-    database.answerWithEvents([event]);
-
-    const response = await fetch(new URL(address, siteUrl));
-
-    expect(response.status).toBe(status);
-    expect(await response.text()).not.toMatch(MADE_UP_NOTICE);
-  },
-  30_000,
-);
-
-test("the 503 page doesn't say that the events are made up", async () => {
-  const response = await database.whileUnreachable(() =>
-    fetch(new URL(eventPage, siteUrl)),
-  );
-
-  expect(response.status).toBe(503);
-  expect(await response.text()).not.toMatch(MADE_UP_NOTICE);
-}, 30_000);

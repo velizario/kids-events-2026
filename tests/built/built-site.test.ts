@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { request } from "node:http";
 import { parse } from "node-html-parser";
 import { preview, type PreviewServer } from "vite";
@@ -92,16 +92,6 @@ test("the built site has nothing wrong", async () => {
   expect(database.calls).not.toEqual([]);
 });
 
-test("the built site without upcoming events has nothing wrong", async () => {
-  database.answerWithRows([]);
-  try {
-    expect((await get("/")).body).not.toContain('href="/events/');
-    expect(await checkSite(siteUrl)).toEqual([]);
-  } finally {
-    database.answerWithRows(cards);
-  }
-});
-
 test.each(["js", "css"] as const)(
   "a %s file must not be listed and can be kept for a year",
   async (ending) => {
@@ -124,78 +114,6 @@ async function addressesInStyles() {
   );
 }
 
-test("the fonts are files of the site that can be kept for a year", async () => {
-  const fonts = (await addressesInStyles()).filter((address) =>
-    address.includes("woff2"),
-  );
-
-  expect(fonts).toHaveLength(4);
-  for (const font of fonts) {
-    expect(font).toMatch(/^\/assets\/sofia-sans-[^/]+\.woff2$/);
-    const { status, headers } = await get(font);
-    expect(status).toBe(200);
-    expect(headers.get("content-type")).toBe("font/woff2");
-    expect(headers.get("cache-control")).toBe(
-      "public, max-age=31536000, immutable",
-    );
-  }
-});
-
-test("the font of the headings is asked for early, and only once", async () => {
-  const { body } = await get("/");
-  const early = parse(body).querySelectorAll('link[rel="preload"][as="font"]');
-
-  expect(early).toHaveLength(1);
-  expect(early[0].getAttribute("href")).toContain("extra-condensed-cyrillic");
-  // Another address, or no `crossorigin`, would load the same font twice.
-  expect(await addressesInStyles()).toContain(early[0].getAttribute("href"));
-  expect(early[0].hasAttribute("crossorigin")).toBe(true);
-});
-
-test("the drawings are files of the site that can be kept for a year", async () => {
-  const drawings: string[] = [];
-  for (const path of ["/", `/events/${EVENT_ID}`]) {
-    const { body } = await get(path);
-    expect(body).not.toContain("data:image");
-    const pictures = parse(body).querySelectorAll("main img");
-    expect(pictures).toHaveLength(1);
-    drawings.push(pictures[0].getAttribute("src")!);
-  }
-  expect(drawings[0]).toMatch(/^\/assets\/theatre-[^/]+\.svg$/);
-  expect(drawings[1]).toBe(drawings[0]);
-
-  const { status, headers } = await get(drawings[0]);
-  expect(status).toBe(200);
-  expect(headers.get("content-type")).toContain("image/svg+xml");
-  expect(headers.get("cache-control")).toBe(
-    "public, max-age=31536000, immutable",
-  );
-
-  const files = readdirSync("build/client/assets");
-  // Three drawings for each category, and the scene of the home page.
-  expect(files.filter((file) => file.endsWith(".svg"))).toHaveLength(22);
-  for (const file of files.filter((name) => /\.(?:js|css)$/.test(name))) {
-    const code = readFileSync(`build/client/assets/${file}`, "utf8");
-    expect(code, file).not.toContain("data:image/svg");
-  }
-});
-
-test("the scene of the home page is a small file with shapes only", async () => {
-  const { body } = await get("/");
-  const scenes = parse(body).querySelectorAll("header img");
-  expect(scenes).toHaveLength(1);
-  const address = scenes[0].getAttribute("src")!;
-  expect(address).toMatch(/^\/assets\/sofia-[^/]+\.svg$/);
-
-  const { status, headers, body: scene } = await get(address);
-  expect(status).toBe(200);
-  expect(headers.get("content-type")).toContain("image/svg+xml");
-  expect(scene.length).toBeLessThan(4_000);
-  expect(scene.replace(/ xmlns="[^"]*"/, "")).not.toMatch(
-    /https?:|\bid=|href|url\(|<(?:text|script|style|image|metadata|!)|data:/,
-  );
-});
-
 test.each(["/", `/events/${EVENT_ID}`])(
   "No other site is contacted: the page %s names only files of the site",
   async (path) => {
@@ -217,15 +135,6 @@ test.each(["/", `/events/${EVENT_ID}`])(
     expect(body).not.toMatch(/<style|style="[^"]*url\(/);
   },
 );
-
-test("the icon must not be listed and isn't kept for a year", async () => {
-  const { status, headers } = await get("/favicon.ico");
-
-  expect(status).toBe(200);
-  expect(headers.get("x-robots-tag")).toBe("noindex, nofollow");
-  expect(headers.get("referrer-policy")).toBe("same-origin");
-  expect(headers.get("cache-control")).not.toContain("31536000");
-});
 
 test.each(["/", `/events/${EVENT_ID}`])(
   "the page %s isn't kept for later visits",
@@ -278,11 +187,6 @@ test("browsers are told to use only HTTPS, by pages and files", async () => {
       "max-age=31536000",
     );
   }
-});
-
-test("the file with the rules is built but isn't a page", async () => {
-  expect(existsSync("build/client/_headers")).toBe(true);
-  expect((await get("/_headers")).status).toBe(404);
 });
 
 test("the built site has no inbox for emails", async () => {

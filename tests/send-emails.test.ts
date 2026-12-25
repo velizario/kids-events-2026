@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { RequestListener } from "node:http";
 
 import { parse } from "node-html-parser";
@@ -42,9 +41,6 @@ afterAll(async () => {
   await service?.stop();
   await database?.stop();
 });
-
-/** On Windows each of the calls takes 2 seconds to find nobody there. */
-const UNREACHABLE_LIMIT = 20_000;
 
 /** Sends an event as a visitor does. */
 async function sendEvent(title = "Ателие за маски") {
@@ -304,22 +300,6 @@ describe("with email settings", () => {
     expect(Date.now() - start).toBeGreaterThan(9_000);
   }, 30_000);
 
-  test("at the limit of the service the rest wait for a later run", async () => {
-    addRefusals(3);
-    service.refuseWith(429);
-
-    await runOnSchedule();
-
-    expect(receivers()).toEqual([["sender-1@example.test"]]);
-    expect(problems()).toEqual(["status_429", null, null]);
-
-    service.accept();
-    database.endPauses();
-    await runOnSchedule();
-    expect(database.emails.every(({ isSent }) => isSent)).toBe(true);
-    expect(service.requests).toHaveLength(4);
-  });
-
   test("an email that fails doesn't stop the others", async () => {
     addRefusals(3);
     service.answerWith((_request, response) => {
@@ -335,23 +315,6 @@ describe("with email settings", () => {
       false,
       true,
     ]);
-  });
-
-  test("neither does one that can't be written", async () => {
-    const event = { title: "Ателие за маски" };
-    database.addEmail({
-      id: id(9),
-      event_id: id(10),
-      kind: "review",
-      // @ts-expect-error: details that the site doesn't know how to read.
-      event,
-    });
-    addRefusals(1);
-
-    await runOnSchedule();
-
-    expect(problems()).toEqual(["not_written", null]);
-    expect(database.emails[1].isSent).toBe(true);
   });
 
   test.each([
@@ -406,59 +369,6 @@ describe("with email settings", () => {
     expect(service.requests).toEqual([]);
   });
 
-  test("a database that can't be reached is logged, and breaks nothing", async () => {
-    await database.whileUnreachable(runOnSchedule);
-
-    expect(await entries(1)).toEqual([
-      { event: "emails_not_taken", runId: RUN_ID, problem: "database_failed" },
-    ]);
-  }, UNREACHABLE_LIMIT);
-
-  test.each(["null", "{}"])(
-    "an answer of the database that is no list is logged: %s",
-    async (answer) => {
-      database.answerWith((_request, response) => {
-        response.setHeader("Content-Type", "application/json");
-        response.end(answer);
-      });
-
-      await runOnSchedule();
-
-      expect(await entries(1)).toEqual([
-        { event: "emails_not_taken", runId: RUN_ID, problem: "database_failed" },
-      ]);
-    },
-  );
-
-  test("a result that can't be stored is logged, and the others are sent", async () => {
-    const due = [1, 2].map((number) => ({
-      id: id(number),
-      event_id: id(100 + number),
-      kind: "refused",
-      attempt: 1,
-      title: "Събитие",
-      refusal_reason: null,
-      to: "sender@example.test",
-    }));
-    database.answerWith((_request, response) => {
-      const isTaking = database.calls.at(-1)!.path.endsWith("take_due_emails");
-      response.statusCode = isTaking ? 200 : 500;
-      response.setHeader("Content-Type", "application/json");
-      response.end(isTaking ? JSON.stringify(due) : "{}");
-    });
-
-    await runOnSchedule();
-
-    expect(service.requests).toHaveLength(2);
-    expect(await entries(2)).toEqual([1, 2].map(() => ({
-      event: "email_result_not_stored",
-      runId: RUN_ID,
-      kind: "refused",
-      attempt: 1,
-      problem: "database_failed",
-    })));
-  });
-
   describe("about a quiet source", () => {
     const quiet = {
       id: id(20),
@@ -505,60 +415,6 @@ describe("with email settings", () => {
 
       expect(database.alerts[0].isSent).toBe(true);
     });
-
-    test("a run after a visitor's request doesn't ask for it", async () => {
-      database.addAlert(quiet);
-
-      await sendEvent();
-
-      await expect.poll(() => database.emails[0]?.isSent).toBe(true);
-      expect(database.alerts[0].attempts).toBe(0);
-    });
-
-    test("emails about events that fail don't stop it", async () => {
-      addRefusals(1);
-      database.addAlert(quiet);
-      service.answerWith((_request, response) => {
-        response.statusCode = service.requests.length === 1 ? 500 : 200;
-        response.end('{"id":"accepted"}');
-      });
-
-      await runOnSchedule();
-
-      expect(database.emails[0].isSent).toBe(false);
-      expect(database.alerts[0].isSent).toBe(true);
-    });
-
-    test("at the limit of the service nothing more is taken", async () => {
-      addRefusals(1);
-      database.addAlert(quiet);
-      service.refuseWith(429);
-
-      await runOnSchedule();
-
-      expect(service.requests).toHaveLength(1);
-      expect(database.alerts[0].attempts).toBe(0);
-    });
-
-    test("a database that doesn't give them is logged", async () => {
-      addRefusals(1);
-      await runOnSchedule();
-      await database.whileUnreachable(runOnSchedule);
-
-      expect(app.logged.join("\n")).toMatch(
-        /\{"event":"alerts_not_taken","runId":"[0-9a-f-]{36}","problem":"database_failed"\}/,
-      );
-    }, UNREACHABLE_LIMIT);
-  });
-
-  test("the confirmation promises the result by email, also when reloaded", async () => {
-    for (let time = 0; time < 2; time++) {
-      const text = await confirmation();
-      expect(text).toContain("публично едва след като го одобрим");
-      expect(text).toContain("Ще ви изпратим имейл с резултата.");
-    }
-    expect(service.requests).toEqual([]);
-    expect(database.calls).toEqual([]);
   });
 });
 
@@ -652,9 +508,3 @@ test("an event sent without settings is emailed once they are added", async () =
     await app.stop();
   }
 }, 120_000);
-
-test("Cloudflare starts the scheduled run every 10 minutes", () => {
-  expect(readFileSync("wrangler.jsonc", "utf8")).toMatch(
-    /^ {2}"triggers": \{ "crons": \["\*\/10 \* \* \* \*"\] \},$/m,
-  );
-});

@@ -296,9 +296,9 @@ const dailyJob = {
 
 test("the deletion is planned once, for every day at 02:30 UTC", async () => {
   expect(await selectSql(plannedJobs)).toEqual([dailyJob]);
-  expect(await selectSql("show cron.timezone")).toEqual([
-    { "cron.timezone": "GMT" },
-  ]);
+  expect(
+    await selectSql("select current_setting('cron.timezone') as timezone"),
+  ).toEqual([{ timezone: "GMT" }]);
 });
 
 test("planning it again replaces a job of that name", async () => {

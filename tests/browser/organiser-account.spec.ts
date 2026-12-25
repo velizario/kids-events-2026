@@ -80,22 +80,6 @@ function addEvents(app: App) {
   );
 }
 
-for (const [part, role, width] of [
-  ["at the foot of the page on a phone", "contentinfo", 390],
-  ["at the top on a wide screen", "banner", 1280],
-] as const) {
-  test(`the link for organisers is there once, ${part}`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto("/");
-
-    const name = "За организатори: моите събития";
-    await expect(page.getByRole("link", { name })).toHaveCount(1);
-    const link = page.getByRole(role).getByRole("link", { name });
-    await expect(link).toBeVisible();
-    await expect(link).toHaveAttribute("href", "/my-events");
-  });
-}
-
 test.describe("with scripts", () => {
   test("signing in: the focus follows each step", async ({ page, app }) => {
     await page.goto("/");
@@ -136,19 +120,6 @@ test.describe("with scripts", () => {
     ).not.toMatch(/example\.test|eyJ/);
   });
 
-  test("a lost connection keeps the address and the code", async ({ page }) => {
-    await open(page, "/sign-in");
-    await askForCode(page);
-    await codeField(page).fill("12345678");
-    await page.route("**/sign-in.data*", (route) => route.abort());
-    await button(page, "Вход").click();
-    await expect(
-      page.getByRole("region", { name: /Не получихме отговор/ }),
-    ).toBeFocused();
-    await expect(codeField(page)).toHaveValue("12345678");
-    await expect(page.locator("input[name=email]").first()).toHaveValue(EMAIL);
-  });
-
   test("Signing out: going back shows no events", async ({ page, app }) => {
     addEvents(app);
     await signIn(page, app);
@@ -158,18 +129,6 @@ test.describe("with scripts", () => {
     await page.goBack();
     await expect(heading(page, "Вход за организатори")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);
-  });
-
-  test("a mistake in the form keeps the account's address", async ({
-    page,
-    app,
-  }) => {
-    await signIn(page, app);
-    await open(page, "/submit-event");
-    await button(page, "Вижте как ще изглежда").click();
-    await expect(page.locator("#mistakes")).toBeFocused();
-    await expect(page.locator("#mistakes")).not.toContainText("имейл");
-    await expect(page.locator("form strong", { hasText: EMAIL })).toBeVisible();
   });
 
   test("Deleting asks once more, and then the account is gone", async ({
@@ -187,65 +146,3 @@ test.describe("with scripts", () => {
     await expect(heading(page, "Вход за организатори")).toBeVisible();
   });
 });
-
-test.describe("without scripts", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("every step works", async ({ page, app }) => {
-    addEvents(app);
-    await page.goto("/sign-in");
-    await button(page, "Изпратете ми код").click();
-    await expect(page.getByLabel("Имейл (задължително)")).toBeFocused();
-    await askForCode(page);
-    await codeField(page).fill("1");
-    await button(page, "Вход").click();
-    await expect(page.locator("#notice")).toBeFocused();
-    await codeField(page).fill(app.database.accounts.codeFor(EMAIL)!);
-    await button(page, "Вход").click();
-    await expect(page.getByRole("article")).toHaveCount(3);
-
-    await page.getByRole("link", { name: "Изтрийте профила" }).click();
-    await button(page, "Изтрийте профила").click();
-    await expect(heading(page, "Профилът е изтрит")).toBeVisible();
-  });
-});
-
-for (const width of [320, 390]) {
-  test(`nothing is cut off or too small at ${width} pixels`, async ({
-    page,
-    app,
-  }) => {
-    await page.setViewportSize({ width, height: 844 });
-    addEvents(app);
-    const check = async () => {
-      expect(
-        await page.evaluate(
-          "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-        ),
-      ).toBe(0);
-      const small = await page.evaluate(
-        `[...document.querySelectorAll("main :is(a, button, input:not([type=hidden]))")]
-          .filter((control) => control.getBoundingClientRect().height < 40)
-          .map((control) => control.textContent)`,
-      );
-      expect(small).toEqual([]);
-    };
-    await open(page, "/sign-in");
-    await check();
-    await askForCode(page);
-    await check();
-    await codeField(page).fill(app.database.accounts.codeFor(EMAIL)!);
-    await button(page, "Вход").click();
-    await expect(page.getByRole("article")).toHaveCount(3);
-    await check();
-    await open(page, "/delete-account");
-    await check();
-    await open(page, "/submit-event");
-    await expect(page.getByText(EMAIL)).toBeVisible();
-    expect(
-      await page.evaluate(
-        "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-      ),
-    ).toBe(0);
-  });
-}

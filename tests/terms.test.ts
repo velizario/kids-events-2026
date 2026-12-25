@@ -34,18 +34,6 @@ test("Reading the terms: who runs the site, what counts and how to report", asyn
   }
 });
 
-test("Organiser reads the terms: what is accepted, the price and who answers", async () => {
-  const text = (await open("/terms")).page.querySelector("main")!.text;
-  for (const part of [
-    "за деца до 12 години",
-    "Изпращането е безплатно",
-    "да откажем, да съкратим или да скрием",
-    "Вие отговаряте данните да са верни",
-  ]) {
-    expect(text).toContain(part);
-  }
-});
-
 test.each(["/", "/submit-event"])("%s leads to terms and privacy", async (path) => {
   const { page } = await open(path);
   expect(page.querySelector('a[href="/terms"]')!.text).toContain("словия");

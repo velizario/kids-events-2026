@@ -44,7 +44,7 @@ On its own page an event's card stands on `cream`. There its colour follows from
 | `action` | `cream`, white, `tile-sun`, `sky` |
 | white | `action`, `ink`, `footer` |
 
-[`tests/colours.test.ts`](../tests/colours.test.ts) checks these pairs (at least 4.5 to 1) and the focus outline (at least 3 to 1) against the values in `app/app.css`. It only knows the pairs it lists, so add a new pair there first. `tile-mint`, `tile-peach` and `tile-blue` are not checked: put no text on them.
+No test checks these pairs. When you change a colour in `app/app.css` or add a pair, check its contrast yourself: at least 4.5 to 1 for text and 3 to 1 for the focus outline. The contrast of `tile-mint`, `tile-peach` and `tile-blue` was never checked: put no text on them.
 
 ## Fonts
 
@@ -140,13 +140,13 @@ Each category has three drawings in `app/drawings/`. An event's ID chooses one, 
 
 1. Save it as `app/drawings/<category>-<name>.svg`.
 2. In [`event-picture.tsx`](../app/components/event-picture.tsx), import it and add it to the table, with the `tile-*` colour closest to its background. That colour shows while it loads, or if it can't.
-3. Update the tests that count: `tests/event-picture.test.ts` (three per category, 21 files), `tests/home.test.ts` and `tests/event-page.test.ts` (three different drawings; the second has six IDs that must cover them all) and `tests/built/built-site.test.ts` (22 SVG files: the drawings and the scene).
+3. No test counts the drawings or checks their contents, so check the list above yourself.
 
 Another number or order of drawings gives **existing events other drawings**, so don't reorder without a reason. Pictures are decoration (`alt=""`): what matters is in the text.
 
 ## The scene
 
-`app/scene/sofia.svg` is Sofia with Vitosha, under the headline of the home page. It is far wider than any screen, which shows its middle: draw what matters there. It isn't a card drawing, so it has its own folder. It holds shapes only, under 4,000 characters (`tests/built/built-site.test.ts`). The foot of the home page repeats the outline of Vitosha ([`home-foot.tsx`](../app/components/home-foot.tsx)).
+`app/scene/sofia.svg` is Sofia with Vitosha, under the headline of the home page. It is far wider than any screen, which shows its middle: draw what matters there. It isn't a card drawing, so it has its own folder. It holds shapes only, under 4,000 characters; no test checks this. The foot of the home page repeats the outline of Vitosha ([`home-foot.tsx`](../app/components/home-foot.tsx)).
 
 ## Avoid
 

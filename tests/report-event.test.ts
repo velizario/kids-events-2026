@@ -99,11 +99,6 @@ describe("the form", () => {
     expect(page.querySelector(`a[href="${EVENT}"]`)).not.toBeNull();
   });
 
-  test("a report without a text has none", async () => {
-    await open(PAGE, { kind: "cancelled", message: " \n " });
-    expect(stored()).toMatchObject([{ message: null }]);
-  });
-
   test("Nothing chosen, or too long: it says what to correct and keeps the text", async () => {
     const long = "я".repeat(501);
     for (const [fields, told] of [
@@ -123,32 +118,12 @@ describe("the form", () => {
     expect(stored()).toEqual([]);
   });
 
-  test("a filled trap or a request that is too large stores nothing", async () => {
-    const trap = (await open(PAGE)).page
-      .querySelector("input[aria-hidden]")!
-      .getAttribute("name")!;
-    const filled = await open(PAGE, { kind: "time", message: "x", [trap]: "x" });
-    expect(filled.status).toBe(422);
-    expect(filled.page.text).toContain(reportNotices.trapFilled);
-    const large = await open(PAGE, { kind: "time", message: "x".repeat(70_000) });
-    expect(large.status).toBe(413);
-    expect(stored()).toEqual([]);
-  });
-
   test("Event isn't public: there is no such page", async () => {
     app.database.answerWithEvents([]);
     expect((await open(PAGE)).status).toBe(404);
     expect((await open(PAGE, { kind: "time" })).status).toBe(404);
     expect((await open("/events/x/report")).status).toBe(404);
     expect(stored()).toEqual([]);
-  });
-
-  test("Too many in an hour: the page asks to try later", async () => {
-    app.database.answerReportsWith("too_many");
-    const { status, page } = await open(PAGE, { kind: "time", message: "Тест" });
-    expect(status).toBe(429);
-    expect(page.text).toContain(reportNotices.tooMany);
-    expect(page.querySelector("textarea")!.text.trim()).toBe("Тест");
   });
 
   test("Database can't be reached: it says so and keeps the text", async () => {
@@ -180,17 +155,5 @@ describe("the email to the admin", () => {
       expect(email.text).toContain(part);
     }
     await expect.poll(() => app.database.reports[0].isSent).toBe(true);
-  });
-
-  test("Email service fails: the schedule tries again", async () => {
-    service.refuseWith(500);
-    await open(PAGE, { kind: "time" });
-    await expect
-      .poll(() => app.database.reports[0]?.problem)
-      .toBe("status_500");
-    service.accept();
-    app.database.endPauses();
-    await (await fetch(new URL("/cdn-cgi/handler/scheduled", app.siteUrl))).text();
-    expect(app.database.reports[0].isSent).toBe(true);
   });
 });

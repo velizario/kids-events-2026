@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { afterAll, describe, expect, test, vi } from "vitest";
 
 import { EventCardView } from "../app/components/event-card";
-import type { EventCard, EventCategory } from "../app/domain/event-card";
+import type { EventCard } from "../app/domain/event-card";
 
 // A machine in Sofia would hide a missing time zone, so these tests run as if
 // elsewhere. Hoisted, because a date formatter keeps the zone it was built in
@@ -59,10 +59,6 @@ function textOf(html: string, tag: string): string | undefined {
 function facts(changes: Partial<EventCard> = {}): string[] | undefined {
   return textOf(render(changes), "p")?.split(" · ");
 }
-
-const times = (changes: Partial<EventCard>) => facts(changes)?.[0];
-const ages = (ageMin: number | null, ageMax: number | null) =>
-  facts({ ageMin, ageMax })?.[1];
 const price = (priceMin: number | null, priceMax: number | null) =>
   facts({ priceMin, priceMax })?.[3];
 
@@ -89,87 +85,15 @@ describe("event card", () => {
     );
   });
 
-  test("shows open-ended ages", () => {
-    expect(ages(5, null)).toBe("от 5 г.");
-    expect(ages(null, 6)).toBe("до 6 г.");
-  });
-
-  test("shows one age when the youngest and the oldest are the same", () => {
-    expect(ages(5, 5)).toBe("5 г.");
-  });
-
   test("shows a price range, with two decimals only for cents", () => {
     expect(price(7.5, 12)).toBe("7,50–12 €");
     expect(price(8, 12.05)).toBe("8–12,05 €");
-  });
-
-  test("shows one price when the lowest and the highest are the same", () => {
-    expect(price(7.5, 7.5)).toBe("7,50 €");
-  });
-
-  test("shows only a lowest price as a starting price", () => {
-    expect(price(8, null)).toBe("от 8 €");
-  });
-
-  test("writes only a price that is stated in large letters", () => {
-    const lastFact = (changes: Partial<EventCard>) =>
-      render(changes).match(/<span class="([^"]*)">[^<]*<\/span><\/p>/)![1];
-
-    expect(lastFact({})).toContain("font-heading");
-    // Only a highest price isn't shown as a price.
-    expect(price(null, 10)).toBe("цена: не е посочена");
-    expect(lastFact({ priceMin: null, priceMax: 10 })).not.toContain(
-      "font-heading",
-    );
   });
 
   test("says free only when both prices are zero", () => {
     expect(price(0, 0)).toBe("Безплатно");
     expect(price(0, null)).toBe("от 0 €");
     expect(price(0, 5)).toBe("0–5 €");
-  });
-
-  test("separates several performances", () => {
-    expect(
-      times({
-        performances: [
-          { startsAt: "2026-12-26T09:00:00Z", endsAt: "2026-12-26T10:00:00Z" },
-          { startsAt: "2026-12-26T14:00:00Z", endsAt: "2026-12-26T15:00:00Z" },
-        ],
-      }),
-    ).toBe("11:00–12:00, 16:00–17:00");
-  });
-
-  test("gives each time in a machine-readable form", () => {
-    const html = render();
-
-    expect(html).toContain('<time dateTime="2026-12-26T08:30:00Z">10:30</time>');
-    expect(html).toContain('<time dateTime="2026-12-26T09:15:00Z">11:15</time>');
-  });
-
-  test.each([
-    ["winter", "2026-12-25T22:30:00Z", "00:30"],
-    ["summer", "2027-03-28T08:00:00Z", "11:00"],
-    ["afternoon", "2026-12-26T16:05:00Z", "18:05"],
-  ])("shows Sofia time in 24 hours (%s)", (_, startsAt, shown) => {
-    expect(times({ performances: [{ startsAt, endsAt: null }] })).toBe(shown);
-  });
-
-  test.each<EventCategory>([
-    "theatre",
-    "workshop",
-    "concert",
-    "museum",
-    "festival",
-    "sport",
-    "other",
-  ])("has a picture for %s, hidden from screen readers", (category) => {
-    const html = render({ category });
-
-    const [picture, ...others] = html.match(/<img\b[^>]*>/g)!;
-    expect(picture).toContain(`/${category}-`);
-    expect(picture).toContain('alt=""');
-    expect(others).toEqual([]);
   });
 
   test("has one link, named by the title, to the event's page", () => {

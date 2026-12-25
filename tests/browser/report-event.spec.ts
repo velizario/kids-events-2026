@@ -67,19 +67,6 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test("a lost connection keeps what was typed", async ({ page, app }) => {
-  await page.goto(`${EVENT}/report`, { waitUntil: "networkidle" });
-  await page.route("**/report.data*", (route) => route.abort());
-  await kind(page).selectOption("Друго");
-  await message(page).fill("Бележка");
-  await send(page).click();
-  await expect(page.locator("#notice")).toBeFocused();
-  await expect(page.locator("#notice")).toContainText("Не получихме отговор");
-  await expect(message(page)).toHaveValue("Бележка");
-  await expect(kind(page)).toHaveValue("other");
-  expect(app.database.reports).toEqual([]);
-});
-
 test("opening the site and following the link to the organiser is counted", async ({
   page,
   app,

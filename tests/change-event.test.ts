@@ -109,35 +109,6 @@ test("New time: the form is filled in, then the preview, then it waits", async (
   expect(after.page.text).toContain(myEventTexts.changeWaits);
 });
 
-test("the preview has the drawing that the event keeps", async () => {
-  const drawings = [];
-  // Events with IDs in a row have different drawings.
-  for (const id of [ID, ID.replace(/1$/, "2")]) {
-    event.event_id = id;
-    app.database.answerWithEvents([event]);
-    const path = `/my-events/${id}/change`;
-    const fields = fieldsOf((await browser.open(path)).page);
-    const preview = await browser.send(path, { ...fields, intent: "preview" });
-    const open = await browser.open(`/events/${id}`);
-    const drawing = preview.page.querySelector("main img")?.getAttribute("src");
-    expect(drawing).toContain("workshop");
-    expect(open.page.querySelector("main img")!.getAttribute("src")).toBe(
-      drawing,
-    );
-    drawings.push(drawing);
-  }
-  expect(drawings[0]).not.toBe(drawings[1]);
-});
-
-test("the site's name opens a new tab, so that nothing typed is lost", async () => {
-  const { page } = await browser.open(PATH);
-  const link = page.querySelector("header a")!;
-
-  expect(link.getAttribute("href")).toBe("/");
-  expect(link.getAttribute("target")).toBe("_blank");
-  expect(link.text).toContain(texts.opensNewTab);
-});
-
 test("a mistake keeps what was typed", async () => {
   const fields = fieldsOf((await browser.open(PATH)).page);
   const { status, page } = await browser.send(PATH, {

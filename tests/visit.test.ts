@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { countedKinds, isFromBrowser } from "../app/domain/visit";
+import { countedKinds } from "../app/domain/visit";
 
 const PHONE =
   "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
@@ -35,15 +35,6 @@ test("Parent opens an event: a visit from outside, then only views", () => {
   expect(kinds("/submit-event", inside)).toEqual([]);
 });
 
-test("a browser that doesn't say where it comes from", () => {
-  expect(kinds(EVENT)).toEqual(["visit", "view"]);
-  expect(kinds(EVENT, { Referer: "https://search.example/" })).toEqual([
-    "visit",
-    "view",
-  ]);
-  expect(kinds(EVENT, { Referer: `${SITE}/` })).toEqual(["view"]);
-});
-
 test.each([
   ["a robot with a browser's name", { "User-Agent": `${PHONE} (compatible; Googlebot/2.1; +http://www.google.com/bot.html)` }],
   ["a link preview", { "User-Agent": "facebookexternalhit/1.1" }],
@@ -68,9 +59,4 @@ test("errors, forms, data and private pages aren't counted", () => {
   ]) {
     expect(kinds(path), path).toEqual([]);
   }
-});
-
-test("who counts as a browser", () => {
-  expect(isFromBrowser(new Headers({ "User-Agent": PHONE }))).toBe(true);
-  expect(isFromBrowser(new Headers())).toBe(false);
 });

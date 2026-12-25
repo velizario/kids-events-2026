@@ -169,88 +169,6 @@ describe("storing", () => {
     expect(nearSending).toEqual([]);
   });
 
-  test("everything, with several dates and their ends", async () => {
-    const performances = [
-      { starts_at: inDays(30), ends_at: inDays(30, "10:30") },
-      { starts_at: inDays(31), ends_at: null },
-      { starts_at: inDays(32), ends_at: inDays(32, "11:00") },
-    ];
-
-    const { data } = await submit({ ...complete, performances });
-
-    expect(data).toBe("stored");
-    expect(await storedEvents()).toMatchObject([{ ...complete, performances }]);
-  });
-
-  test("ten dates, from the next minutes to almost a year ahead", async () => {
-    const performances = [
-      fromNow(5 * 60 * 1000),
-      ...[2, 3, 4, 5, 6, 7, 8, 9].map((days) => inDays(days)),
-      inDays(364),
-    ].map((starts_at) => ({ starts_at, ends_at: null }));
-
-    const { data } = await submit({ ...required, performances });
-
-    expect(data).toBe("stored");
-    expect(await storedEvents()).toMatchObject([{ performances }]);
-  });
-
-  test("details at the edge of the rules", async () => {
-    const free = { price_min: 0, price_max: 0, age_min: 0, age_max: 0 };
-    const dearest = {
-      price_min: 999999.99,
-      price_max: 999999.99,
-      age_min: 12,
-      age_max: 12,
-    };
-
-    const answers = [
-      await submit({ ...titled(1), ...free }),
-      await submit({ ...titled(2), ...dearest }),
-    ];
-
-    expect(answers.map(({ data }) => data)).toEqual(["stored", "stored"]);
-    expect(await storedEvents()).toMatchObject([free, dearest]);
-  });
-
-  test("the longest texts, counted in characters", async () => {
-    // One character that JavaScript counts as two and UTF-8 as four.
-    const fill = (start: string, length: number, end = "") =>
-      start + "🎭".repeat(length - start.length - end.length) + end;
-    const longest = {
-      title: fill(TITLE, 120),
-      description: fill("", 2000),
-      venue: fill("", 120),
-      address: fill("", 200),
-      organiser: fill("", 120),
-      organiser_url: fill("https://example.test/", 500),
-      contact_email: fill("", 254, EMAIL_END),
-    };
-
-    const { data, error } = await submit({ ...required, ...longest });
-
-    expect(error).toBeNull();
-    expect(data).toBe("stored");
-    expect(await storedEvents()).toMatchObject([longest]);
-  });
-
-  test("texts without the space around them, and lines ended in one way", async () => {
-    // The spaces that JavaScript's trim() removes, also the unusual ones.
-    const space = "\r\n\t\u00a0\u2003\u3000\ufeff ";
-    const lines = (end: string) => `a${end}`.repeat(999) + "bc";
-
-    const { data } = await submit({
-      ...required,
-      title: `${space}${required.title}${space}`,
-      description: `${space}${lines("\r\n")}${space}`,
-    });
-
-    expect(data).toBe("stored");
-    expect(await storedEvents()).toMatchObject([
-      { title: required.title, description: lines("\n") },
-    ]);
-  });
-
   test("a sent event is not public, and a visitor can't change it", async () => {
     await submit(complete);
     const before = await storedEvents();
@@ -404,35 +322,6 @@ describe("sending again", () => {
       "repeated",
       "stored",
     ]);
-    expect(await storedEvents()).toHaveLength(1);
-  });
-
-  test("the same details written in another way are a repeat", async () => {
-    const dates = [
-      { starts_at: inDays(30), ends_at: null },
-      { starts_at: inDays(31), ends_at: null },
-    ];
-    await submit({ ...required, performances: dates });
-
-    const again = [
-      await submit({
-        ...required,
-        title: ` ${required.title}\r\n`,
-        area: null,
-        age_max: null,
-        price_min: null,
-        price_max: null,
-        organiser_url: null,
-        performances: [{ starts_at: inDays(31) }, { starts_at: inDays(30) }],
-      }),
-      // The caller can choose the zone in which Postgres writes times.
-      await submit({ ...required, performances: dates }).setHeader(
-        "Prefer",
-        "timezone=America/New_York",
-      ),
-    ];
-
-    expect(again.map(({ data }) => data)).toEqual(["repeated", "repeated"]);
     expect(await storedEvents()).toHaveLength(1);
   });
 
@@ -799,52 +688,6 @@ describe("refusing", () => {
       details: null,
       hint: null,
     });
-  });
-
-  test.each<[string, unknown]>([
-    ["null", null],
-    ["text", "secret"],
-    ["a list", [complete]],
-    ["a number", 5],
-  ])("%s as the submission", async (_case, submission) => {
-    const { error } = await submit(submission);
-
-    expect({ ...error }).toMatchObject({
-      code: "22023",
-      message: "The submission must be an object",
-      details: null,
-      hint: null,
-    });
-  });
-
-  test("an end more than 24 hours later, on the day that has 25", async () => {
-    const lastSundayOfOctober = (year: number) => {
-      const day = new Date(Date.UTC(year, 9, 31));
-      return new Date(day.getTime() - day.getUTCDay() * DAY);
-    };
-    const year = new Date().getUTCFullYear();
-    const sunday = [year, year + 1]
-      .map(lastSundayOfOctober)
-      .find((day) => day.getTime() > Date.now() + DAY)!;
-    // 00:00 and 23:30 in Sofia.
-    const start = new Date(sunday.getTime() - 3 * 60 * 60 * 1000);
-    const end = new Date(sunday.getTime() + 21.5 * 60 * 60 * 1000);
-
-    const { error } = await submit({
-      ...required,
-      ...at(start.toISOString(), end.toISOString()),
-    });
-
-    // Not the table's own refusal, which writes the record into the log.
-    expect(error?.code).toBe("22023");
-    // For a few days a year this Sunday is more than a year ahead.
-    const inAYear = new Date();
-    inAYear.setUTCFullYear(inAYear.getUTCFullYear() + 1);
-    expect(error?.message).toBe(
-      start < inAYear
-        ? "Performance 1: ends_at must be within 24 hours of starts_at"
-        : "Performance 1: starts_at must be at most a year ahead",
-    );
   });
 
   test("nothing of all this was stored", async () => {

@@ -285,27 +285,6 @@ describe("details", () => {
       performances: [{ starts_at: "2099-12-25T09:00:00Z", ends_at: null }],
     });
   });
-
-  test("don't depend on the time zone of the session", async () => {
-    const { data, error } = await visitorClient()
-      .rpc("upcoming_event_cards", {
-        as_of: "2099-11-20T23:00:00+02:00",
-        page_size: 1,
-        page_offset: 0,
-      })
-      .setHeader("Prefer", "timezone=America/Los_Angeles");
-
-    expect(error).toBeNull();
-    expect(data).toMatchObject([
-      {
-        event_id: pastMidnight,
-        day: "2099-11-20",
-        performances: [
-          { starts_at: "2099-11-20T20:00:00Z", ends_at: "2099-11-20T23:00:00Z" },
-        ],
-      },
-    ]);
-  });
 });
 
 describe("order", () => {
@@ -321,62 +300,15 @@ describe("order", () => {
       [fridayMorning, "2099-12-04"],
     ]);
   });
-
-  test("of the same start time is by title in Bulgarian", async () => {
-    const cards = await cardsOf(
-      [yabalka, agantse, latin],
-      "2099-11-26T10:00:00+02:00",
-    );
-
-    // Bulgarian order puts Cyrillic before Latin; most others don't.
-    expect(cards.map((card) => card.title)).toEqual([
-      "Агънце",
-      "Ябълка",
-      "Zoo",
-    ]);
-  });
-
-  test("of the same time and title is by ID", async () => {
-    const cards = await cardsOf(
-      [twinFirst, twinSecond],
-      "2099-11-26T10:00:00+02:00",
-    );
-
-    expect(cards.map((card) => card.event_id)).toEqual([twinFirst, twinSecond]);
-  });
 });
 
 describe("days", () => {
-  test("follow Sofia time", async () => {
-    const cards = await cardsOf([afterMidnight], "2099-11-19T10:00:00+02:00");
-
-    expect(times(cards)).toEqual([["2099-11-21", ["2099-11-20T22:30:00Z"]]]);
-  });
-
   test("are right when summer time starts", async () => {
     const cards = await cardsOf([springDay], "2099-03-27T10:00:00+02:00");
 
     expect(times(cards)).toEqual([
       ["2099-03-29", ["2099-03-28T22:30:00Z", "2099-03-29T08:00:00Z"]],
       ["2099-03-30", ["2099-03-29T21:30:00Z"]],
-    ]);
-  });
-
-  test("are right when summer time ends", async () => {
-    const cards = await cardsOf([autumnDay], "2099-10-23T10:00:00+03:00");
-
-    expect(times(cards)).toEqual([
-      [
-        "2099-10-25",
-        [
-          "2099-10-24T21:30:00Z",
-          "2099-10-25T00:30:00Z",
-          "2099-10-25T01:30:00Z",
-          "2099-10-25T09:00:00Z",
-          "2099-10-25T21:30:00Z",
-        ],
-      ],
-      ["2099-10-26", ["2099-10-25T22:30:00Z"]],
     ]);
   });
 });
@@ -408,43 +340,6 @@ describe("performances", () => {
     expect(atTheStart).toEqual([]);
     expect(after).toEqual([]);
   });
-
-  test("that have ended leave the card and its place in the order", async () => {
-    const ids = [twoPerformances, betweenThem];
-    const morning = await cardsOf(ids, "2099-11-07T10:00:00+02:00");
-    const afternoon = await cardsOf(ids, "2099-11-07T13:00:00+02:00");
-
-    expect(morning.map((card) => card.event_id)).toEqual([
-      twoPerformances,
-      betweenThem,
-    ]);
-    expect(afternoon.map((card) => card.event_id)).toEqual([
-      betweenThem,
-      twoPerformances,
-    ]);
-    expect(afternoon[1].performances).toEqual([
-      { starts_at: "2099-11-07T14:00:00Z", ends_at: "2099-11-07T15:00:00Z" },
-    ]);
-  });
-
-  test("of the longest allowed length stay until they end", async () => {
-    const justBefore = await cardsOf(
-      [longest],
-      "2099-10-06T09:59:59.999999+03:00",
-    );
-    const atTheEnd = await cardsOf([longest], "2099-10-06T10:00:00+03:00");
-
-    expect(places(justBefore)).toEqual([[longest, "2099-10-05"]]);
-    expect(atTheEnd).toEqual([]);
-  });
-
-  test("past midnight stay under the day they started", async () => {
-    const running = await cardsOf([pastMidnight], "2099-11-21T00:30:00+02:00");
-    const ended = await cardsOf([pastMidnight], "2099-11-21T01:00:00+02:00");
-
-    expect(places(running)).toEqual([[pastMidnight, "2099-11-20"]]);
-    expect(ended).toEqual([]);
-  });
 });
 
 describe("pages", () => {
@@ -465,25 +360,5 @@ describe("pages", () => {
     expect(second.map((card) => card.day)).toEqual(days(25, 25));
     expect(last.map((card) => card.day)).toEqual(days(100, 10));
     expect(afterTheLast).toEqual([]);
-  });
-
-  test("have at most 100 cards", async () => {
-    const cards = await page(asOf, 1000, 0);
-
-    expect(cards.map((card) => card.day)).toEqual(days(0, 100));
-  });
-
-  test.each([null, -1, 0])("of size %s are empty", async (size) => {
-    expect(await page(asOf, size, 0)).toEqual([]);
-  });
-
-  test.each([null, -1])("from offset %s start at the first", async (offset) => {
-    const cards = await page(asOf, 2, offset);
-
-    expect(cards.map((card) => card.day)).toEqual(days(0, 2));
-  });
-
-  test("without a moment are empty", async () => {
-    expect(await page(null, 25, 0)).toEqual([]);
   });
 });

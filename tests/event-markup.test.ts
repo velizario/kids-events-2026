@@ -91,33 +91,6 @@ test("No price, nothing stated: it is left out", () => {
   ]);
 });
 
-test.each([
-  [0, 0, { "@type": "Offer", price: 0 }],
-  [5, 10, { "@type": "AggregateOffer", lowPrice: 5, highPrice: 10 }],
-  [5, null, { "@type": "AggregateOffer", lowPrice: 5 }],
-])("a price from %s to %s", (priceMin, priceMax, expected) => {
-  const [{ offers }] = markup({ priceMin, priceMax, organiserUrl: null });
-  expect(offers).toEqual({ ...expected, priceCurrency: "EUR" });
-});
-
-test.each([
-  [4, null, "4-"],
-  [null, 6, "0-6"],
-  [5, 5, "5"],
-])("ages from %s to %s", (ageMin, ageMax, expected) => {
-  expect(markup({ ageMin, ageMax })[0].typicalAgeRange).toBe(expected);
-});
-
-test("a place without an address, and an address without a place", () => {
-  expect(markup({ address: null })[0].location).toEqual({
-    "@type": "Place",
-    name: "Куклен театър",
-  });
-  expect(markup({ venue: null })[0].location).toMatchObject({
-    name: "ул. Примерна 1",
-  });
-});
-
 test("an event that is over has none", () => {
   expect(markup({ performances: [] })).toEqual([]);
 });

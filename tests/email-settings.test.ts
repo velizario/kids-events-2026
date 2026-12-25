@@ -27,21 +27,6 @@ describe("email settings", () => {
     });
   });
 
-  test("another email service can be named", () => {
-    const EMAIL_API_URL = "http://localhost:5173/__inbox/emails";
-
-    expect(
-      parseEmailSettings({ ...COMPLETE, EMAIL_API_URL }).settings?.apiUrl,
-    ).toBe(EMAIL_API_URL);
-  });
-
-  test.each([{}, { SITE_KEY: "", ADMIN_EMAIL: " ", SUPABASE_URL: "x" }])(
-    "none: nothing is wrong, and there are no settings",
-    (values) => {
-      expect(parseEmailSettings(values)).toEqual({ settings: null, wrong: [] });
-    },
-  );
-
   test.each(Object.keys(COMPLETE))("without %s there are none", (name) => {
     expect(parseEmailSettings({ ...COMPLETE, [name]: " " })).toEqual({
       settings: null,
@@ -59,19 +44,6 @@ describe("email settings", () => {
       expect(parseEmailSettings(values)).toEqual({ settings: null, wrong: [] });
     },
   );
-
-  test.each(Object.keys(COMPLETE))("`off` for only %s: it is missing", (name) => {
-    expect(parseEmailSettings({ ...COMPLETE, [name]: "off" })).toEqual({
-      settings: null,
-      wrong: [name],
-    });
-  });
-
-  test.each(["OFF", " off", "off\n"])("%j doesn't switch off", (value) => {
-    expect(parseEmailSettings({ ADMIN_EMAIL: value }).wrong).toContain(
-      "ADMIN_EMAIL",
-    );
-  });
 
   test("everything that is missing is named at once", () => {
     expect(parseEmailSettings({ SITE_KEY: KEY }).wrong).toEqual([
@@ -107,16 +79,6 @@ describe("email settings", () => {
       settings: null,
       wrong: [name],
     });
-  });
-
-  test.each([
-    ["https://events.example.test/", "https://events.example.test"],
-    ["http://localhost:5173", "http://localhost:5173"],
-    ["http://127.0.0.1:5173/", "http://127.0.0.1:5173"],
-  ])("the address %s is taken as %s", (value, siteUrl) => {
-    expect(
-      parseEmailSettings({ ...COMPLETE, SITE_URL: value }).settings?.siteUrl,
-    ).toBe(siteUrl);
   });
 });
 

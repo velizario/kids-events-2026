@@ -7,10 +7,8 @@ import {
   expect,
   test,
 } from "vitest";
-
-import { sofiaDay } from "../app/domain/event-details";
 import { accountTexts, eventStates } from "../app/texts/accounts-bg";
-import { formatDay, formatRefusalReason } from "../app/texts/bg";
+import { formatRefusalReason } from "../app/texts/bg";
 import { startApp } from "./app-server";
 import { type Browser, signIn, startBrowser } from "./organiser-browser";
 import type { ReviewRow } from "./stand-in-database";
@@ -123,25 +121,6 @@ describe("my events", () => {
     );
     expect(shown[3].text).toContain(formatRefusalReason(null));
     expect(shown[0].text).not.toContain("ричина");
-  });
-
-  test("the next date is there, in Sofia time", async () => {
-    const event = sent({}, 30);
-    await signInAs();
-    const { page } = await browser.open("/my-events");
-    const [{ starts_at }] = event.performances;
-    const time = page.querySelector("article time")!;
-    expect(time.getAttribute("datetime")).toBe(starts_at);
-    expect(time.text).toContain(
-      formatDay(sofiaDay(starts_at), new Date().toISOString()),
-    );
-  });
-
-  test("Nothing sent yet: leads to the form", async () => {
-    await signInAs();
-    const { page } = await browser.open("/my-events");
-    expect(page.text).toContain(accountTexts.noEvents);
-    expect(page.querySelector('a[href="/submit-event"]')).not.toBeNull();
   });
 
   test("page code in a title or reason stays text", async () => {

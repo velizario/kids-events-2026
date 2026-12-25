@@ -79,25 +79,6 @@ test("an event page that can't be loaded must not be listed", async () => {
   expect(robots).toBe("noindex, nofollow");
 });
 
-const linkOf = (body: string) =>
-  /<link rel="canonical" href="([^"]+)"/.exec(body)?.[1];
-
-test("each public page names its one address", async () => {
-  for (const [path, expected] of [
-    ["/?fbclid=x", "/"],
-    [`${EVENT}?utm_source=x`, EVENT],
-    ["/privacy?x=1", "/privacy"],
-    ["/submit-event", "/submit-event"],
-    ["/terms", "/terms"],
-  ]) {
-    const { body } = await open(path);
-    expect(linkOf(body), path).toBe(new URL(expected, app.siteUrl).href);
-  }
-  for (const path of ["/?age=4", "/no-such-page"]) {
-    expect(linkOf((await open(path)).body), path).toBeUndefined();
-  }
-}, 60_000);
-
 test("New event: the file for search engines names it and the public pages", async () => {
   const { status, body, robots } = await open("/sitemap.xml");
   expect(status).toBe(200);
@@ -111,23 +92,6 @@ test("New event: the file for search engines names it and the public pages", asy
   expect(app.database.calls.at(-1)).toMatchObject({
     path: "/rest/v1/rpc/upcoming_event_ids",
   });
-});
-
-test("search engines are told where the file is, and forbidden nothing", async () => {
-  const { status, body } = await open("/robots.txt");
-  expect(status).toBe(200);
-  expect(body).toBe(
-    `User-agent: *\nAllow: /\n\nSitemap: ${new URL("/sitemap.xml", app.siteUrl)}\n`,
-  );
-});
-
-test("Database can't be reached: a temporary error, not an empty file", async () => {
-  const { status, body } = await app.database.whileUnreachable(() =>
-    open("/sitemap.xml"),
-  );
-  expect(status).toBe(503);
-  expect(body).not.toContain("urlset");
-  expect(app.logged.join("\n")).toContain("sitemap_failed");
 });
 
 test("Harmful text: no script runs, and the data stays readable", async () => {

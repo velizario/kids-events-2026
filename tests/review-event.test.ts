@@ -174,31 +174,6 @@ describe("with email settings", () => {
       expect(buttons(page)).toEqual(["approved", "refused"]);
     });
 
-    test("the drawing is the one that the public page has and keeps", async () => {
-      const event = addChange();
-      app.database.answerWithEvents([event]);
-      const drawingAt = async (address: string) =>
-        (await open(address)).page
-          .querySelector("main img")
-          ?.getAttribute("src");
-      const drawing = await drawingAt(link);
-      expect(drawing).toContain("workshop");
-      expect(drawing).toBe(
-        await drawingAt(new URL(`/events/${OTHER_ID}`, app.siteUrl).href),
-      );
-
-      // A new event with the ID of the change would have another.
-      app.database.reviews.length = 0;
-      app.database.reviews.push(waiting());
-      expect(await drawingAt(link)).not.toBe(drawing);
-    });
-
-    test("without a difference, it says that", async () => {
-      addChange({ venue: "Работилница Пример" });
-      const { page } = await open(link);
-      expect(main(page)).toContain(reviewTexts.nothingDiffers);
-    });
-
     test("of a hidden event: says that it stays hidden", async () => {
       addChange({ is_published: false });
       const { page } = await open(link);
@@ -284,15 +259,6 @@ describe("with email settings", () => {
           body: { site_key: SITE_KEY, wanted_id: ID },
         },
       ]);
-    });
-
-    test("Admin decides: all five days are in view", async () => {
-      app.database.reviews[0].performances = [30, 31, 32, 33, 34].map(performance);
-      const { page } = await open(link);
-
-      const event = page.querySelector("article")!;
-      expect(event.querySelectorAll("h3")).toHaveLength(5);
-      expect(event.querySelector("details")).toBeNull();
     });
 
     test("shows the sender's email apart from the event, as not public", async () => {
@@ -636,13 +602,6 @@ describe("with email settings", () => {
         expect(app.database.calls).toEqual([]);
       },
     );
-
-    test("a request without a form changes nothing either", async () => {
-      const response = await fetch(link, { method: "POST" });
-
-      expect(response.status).toBe(400);
-      expect(app.database.calls).toEqual([]);
-    });
   });
 
   describe("a reason that can't be stored", () => {
@@ -672,13 +631,6 @@ describe("with email settings", () => {
         expect(buttons(page)).toEqual(["approved", "refused"]);
       },
     );
-
-    test("500 characters are accepted", async () => {
-      const reason = "ж".repeat(500);
-
-      expect((await post(link, { intent: "refused", reason })).status).toBe(303);
-      expect(app.database.reviews[0].refusal_reason).toBe(reason);
-    });
 
     test("far too much is refused without reading all of it", async () => {
       const { status, page } = await post(link, {

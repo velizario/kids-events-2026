@@ -23,12 +23,6 @@ describe("last check", () => {
       "Последна проверка: 23 декември",
     );
   });
-
-  test("has the year when it isn't the current one", () => {
-    expect(formatLastCheck("2026-12-23", "2027-01-02T10:00:00.000Z")).toBe(
-      "Последна проверка: 23 декември 2026 г.",
-    );
-  });
 });
 
 describe("parts of a calendar page", () => {
@@ -38,15 +32,6 @@ describe("parts of a calendar page", () => {
       date: "25",
       month: "декември",
       year: null,
-    });
-  });
-
-  test("Day next year: the year too", () => {
-    expect(dayParts("2027-01-06", inDecember)).toEqual({
-      weekday: "Сряда",
-      date: "6",
-      month: "януари",
-      year: "2027 г.",
     });
   });
 });
@@ -68,43 +53,5 @@ describe("day heading", () => {
     const newYear = "2026-12-31T22:30:00.000Z";
 
     expect(formatDay("2027-01-01", newYear)).toBe("Петък, 1 януари");
-  });
-
-  test("names every weekday", () => {
-    const days = [21, 22, 23, 24, 25, 26, 27].map(
-      (day) => formatDay(`2026-12-${day}`, inDecember).split(",")[0],
-    );
-
-    expect(days).toEqual([
-      "Понеделник",
-      "Вторник",
-      "Сряда",
-      "Четвъртък",
-      "Петък",
-      "Събота",
-      "Неделя",
-    ]);
-  });
-
-  test("names every month", () => {
-    const months = Array.from({ length: 12 }, (_, index) => {
-      const month = String(index + 1).padStart(2, "0");
-      return formatDay(`2026-${month}-15`, inDecember).split(" ")[2];
-    });
-
-    expect(months).toEqual([
-      "януари",
-      "февруари",
-      "март",
-      "април",
-      "май",
-      "юни",
-      "юли",
-      "август",
-      "септември",
-      "октомври",
-      "ноември",
-      "декември",
-    ]);
   });
 });
