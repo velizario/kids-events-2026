@@ -1,5 +1,5 @@
 // The deployment runs this file in plain Node.js, so it can import only types.
-import type { EventFilters } from "../domain/event-filters";
+import type { EventFilters, Shortcut } from "../domain/event-filters";
 import type {
   DateMistake,
   DateRow,
@@ -156,6 +156,13 @@ export const priceNames = {
   free: "Безплатно",
   "10": "До 10 €",
   "20": "До 20 €",
+};
+
+/** Links to common choices of filters. */
+export const shortcutNames: Record<Shortcut, string> = {
+  weekend: "Събота и неделя",
+  free: "Безплатни",
+  morning: "Сутрин",
 };
 
 /** Why what a visitor sent didn't lead on, and what to do. */

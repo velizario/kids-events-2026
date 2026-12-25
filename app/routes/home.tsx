@@ -154,9 +154,9 @@ function useFilters(): EventFilters {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { asOf, startAtTop, refreshFailedAt }: ReturnedList = loaderData;
   const filters = useFilters();
-  const { search } = useLocation();
-  const { applyFilters, clearFilters } = useFilterChanges();
   const hasAccounts = useHasAccounts();
+  const { search } = useLocation();
+  const { applyFilters, clearFilters, followShortcut } = useFilterChanges();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
   const [firstCard] = loaderData.cards;
@@ -180,7 +180,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <main className="grow pb-6">
         {/* The filters stand on the first day's colour, if a day follows them. */}
         <div
-          className={`pt-6 ${startsWithDay ? dayBackgrounds[dayColour(0)] : "pb-8"} ${SIDES}`}
+          className={`pt-4.5 min-[47.5rem]:pt-6 ${startsWithDay ? dayBackgrounds[dayColour(0)] : "pb-8"} ${SIDES}`}
         >
           {/* Only heard: it gets the focus with each new list. */}
           <h2 ref={headingRef} tabIndex={-1} className="sr-only outline-hidden">
@@ -192,6 +192,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             filters={filters}
             onApply={applyFilters}
             onClear={clearFilters}
+            onShortcut={followShortcut}
           />
         </div>
         {/* A new list starts afresh, without what the old one was doing. */}
@@ -264,7 +265,7 @@ function UpcomingEvents({
         <section
           key={day}
           aria-labelledby={headingId}
-          className={`relative rounded-br-[5rem] pt-9 pb-22.5 min-[56.25rem]:grid min-[56.25rem]:grid-cols-[auto_minmax(0,1fr)] min-[56.25rem]:items-start min-[56.25rem]:gap-x-7 ${SIDES} ${dayBackgrounds[dayColour(place)]} ${index > 0 ? UNDER_LAST_CORNER : ""}`}
+          className={`relative rounded-br-[5rem] pt-7.5 pb-22.5 min-[56.25rem]:grid min-[56.25rem]:grid-cols-[auto_minmax(0,1fr)] min-[56.25rem]:items-start min-[56.25rem]:gap-x-7 ${SIDES} ${dayBackgrounds[dayColour(place)]} ${index > 0 ? UNDER_LAST_CORNER : ""}`}
         >
           {/* It stops below the loading bar, which lies over the page. */}
           <CalendarPage

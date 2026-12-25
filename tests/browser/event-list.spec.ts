@@ -485,9 +485,8 @@ test("the keyboard focus is shown around the whole card", async ({
   const card = cards(page).first();
   await expect(card).toHaveCSS("outline-style", "none");
 
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  // The link to the form, the filter panel, three shortcuts, the card.
+  for (let stop = 1; stop <= 6; stop++) await page.keyboard.press("Tab");
 
   await expect(cardLink(page, "Събитие 1")).toBeFocused();
   await expect(card).toHaveCSS("outline-style", "solid");

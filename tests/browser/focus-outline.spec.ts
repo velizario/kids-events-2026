@@ -52,10 +52,9 @@ test("the outline is white on the dark foot of the page", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
 
-  for (const link of await page
-    .getByRole("contentinfo")
-    .getByRole("link")
-    .all()) {
+  const links = page.getByRole("contentinfo").getByRole("link");
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) {
     await link.focus();
     for (const [property, value] of Object.entries({
       ...OUTLINE,

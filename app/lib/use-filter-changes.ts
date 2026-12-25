@@ -1,12 +1,19 @@
-import type { SubmitEvent } from "react";
+import type { MouseEvent, SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 
-import { listHref, NO_FILTERS, parseFilters } from "../domain/event-filters";
+import {
+  listHref,
+  NO_FILTERS,
+  parseFilters,
+  type Shortcut,
+  SHORTCUTS,
+} from "../domain/event-filters";
+import { opensHere } from "./opened-from-list";
 import { forgetList } from "./saved-list";
 
 /**
- * Applies and clears filters without opening the page again. Either way the
- * list is a new one: one kept from before would open where it was left.
+ * Applies, replaces and clears filters without opening the page again. The list
+ * is always a new one: one kept from before would open where it was left.
  */
 export function useFilterChanges() {
   const navigate = useNavigate();
@@ -31,5 +38,20 @@ export function useFilterChanges() {
     forgetList(listHref(NO_FILTERS));
   }
 
-  return { applyFilters, clearFilters };
+  /** For the link of a shortcut beside the panel, which does the rest itself. */
+  function followShortcut(
+    click: MouseEvent<HTMLAnchorElement>,
+    shortcut: Shortcut,
+  ) {
+    if (!opensHere(click)) return;
+    const link = click.currentTarget;
+    // For the same choice neither the panel nor the link is made anew. So the
+    // panel is closed here, and the link gives up the focus: the new list then
+    // gives it to its heading.
+    link.parentElement?.querySelector("details")?.removeAttribute("open");
+    link.blur();
+    forgetList(listHref(SHORTCUTS[shortcut]));
+  }
+
+  return { applyFilters, clearFilters, followShortcut };
 }

@@ -2,9 +2,12 @@ import { describe, expect, test } from "vitest";
 
 import {
   AREA_NAMES,
+  chosenShortcut,
   filterQuery,
+  listHref,
   NO_FILTERS,
   parseFilters,
+  SHORTCUTS,
 } from "../app/domain/event-filters";
 
 const parse = (query: string) => parseFilters(new URLSearchParams(query));
@@ -81,6 +84,44 @@ describe("writing filters into an address", () => {
     const mixed = EVERYTHING.split("&").reverse().join("&");
 
     expect(filterQuery(parse(mixed)!)).toBe(EVERYTHING);
+  });
+});
+
+describe("shortcuts", () => {
+  const ADDRESSES = {
+    weekend: "/?day=6&day=7",
+    free: "/?price=free",
+    morning: "/?time=morning",
+  };
+
+  test("each has the address of the same choice in the filters", () => {
+    expect(
+      Object.fromEntries(
+        Object.entries(SHORTCUTS).map(([name, filters]) => [
+          name,
+          listHref(filters),
+        ]),
+      ),
+    ).toEqual(ADDRESSES);
+  });
+
+  test.each([
+    ["day=6&day=7", "weekend"],
+    ["day=7&age=&day=6", "weekend"],
+    ["price=free", "free"],
+    ["time=morning", "morning"],
+    ["", null],
+    ["day=6", null],
+    ["day=5&day=6&day=7", null],
+    ["day=6&day=7&age=5", null],
+    ["day=6&day=7&age=0", null],
+    ["price=10", null],
+    ["price=free&category=theatre", null],
+    ["time=morning&time=evening", null],
+    ["time=morning&area=lozenets", null],
+    ["time=morning&price=free", null],
+  ])("with the filters %j the chosen one is %j", (query, shortcut) => {
+    expect(chosenShortcut(parse(query)!)).toBe(shortcut);
   });
 });
 

@@ -172,7 +172,8 @@ test("the drawings are files of the site that can be kept for a year", async () 
   );
 
   const files = readdirSync("build/client/assets");
-  expect(files.filter((file) => file.endsWith(".svg"))).toHaveLength(21);
+  // Three drawings for each category, and the scene of the home page.
+  expect(files.filter((file) => file.endsWith(".svg"))).toHaveLength(22);
   for (const file of files.filter((name) => /\.(?:js|css)$/.test(name))) {
     const code = readFileSync(`build/client/assets/${file}`, "utf8");
     expect(code, file).not.toContain("data:image/svg");
