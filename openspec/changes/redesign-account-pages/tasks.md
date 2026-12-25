@@ -14,7 +14,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.3: Sign-in and deleting the account
 
-- [ ] 1.3 Add a failing test for "Opening sign-in" in `tests/sign-in.test.ts`, for both steps. "Nothing typed" is a regression check in the existing tests. Then build the opening, the star, the yellow box and the confirmation, and update how the browser tests find the field. Verify: `npm test -- tests/sign-in.test.ts tests/delete-account.test.ts`, `npx playwright test organiser-account my-event admin`, look. Commit: `NOKEY: Redesign sign-in and deleting the account`
+- [x] 1.3 Add a failing test for "Opening sign-in" in `tests/sign-in.test.ts`, for both steps. "Nothing typed" is a regression check in the existing tests. Then build the opening, the star, the yellow box and the confirmation, and update how the browser tests find the field. Verify: `npm test -- tests/sign-in.test.ts tests/delete-account.test.ts`, `npx playwright test organiser-account my-event admin`, look. Commit: `NOKEY: Redesign sign-in and deleting the account`
 
 ### Task 1.4: The admin's page
 

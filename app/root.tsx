@@ -62,6 +62,8 @@ const WIDE_PAGES = [
   ...PAGES_WITH_EVENT_FORM,
   "routes/my-events",
   "routes/my-event",
+  "routes/sign-in",
+  "routes/delete-account",
 ];
 
 export default function App() {

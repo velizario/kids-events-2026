@@ -79,7 +79,7 @@ function prepare(app: App) {
 /** Opens a page of the admin, who has to sign in first. */
 async function openAsAdmin(page: Page, app: App, path: string) {
   await page.goto(path, { waitUntil: "networkidle" });
-  await page.getByLabel("Имейл (задължително)").fill(ADMIN);
+  await page.getByRole("textbox", { name: "Имейл" }).fill(ADMIN);
   await button(page, "Изпратете ми код").click();
   const code = page.getByLabel("Код от имейла");
   await code.waitFor();

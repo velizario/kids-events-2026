@@ -1,3 +1,6 @@
+import { OTHER_BUTTON } from "../components/buttons";
+import { Confirmation } from "../components/confirmation";
+import map from "../drawings/other-map.svg";
 import { requireAccounts } from "../lib/accounts-setting.server";
 import { useHeadingFocus } from "../lib/use-focus";
 import { accountTexts } from "../texts/accounts-bg";
@@ -15,19 +18,20 @@ export default function AccountDeleted() {
   const headingRef = useHeadingFocus();
 
   return (
-    <main className="mx-auto max-w-xl p-6">
+    <>
       <title>{`${accountTexts.deletedTitle} | ${texts.siteName}`}</title>
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-3xl font-bold outline-hidden"
+      <Confirmation
+        drawing={map}
+        heading={accountTexts.deletedTitle}
+        headingRef={headingRef}
+        waysOn={
+          <a href="/" className={OTHER_BUTTON}>
+            {texts.backToList}
+          </a>
+        }
       >
-        {accountTexts.deletedTitle}
-      </h1>
-      <p className="mt-2">{accountTexts.deletedDetails}</p>
-      <a href="/" className="mt-4 inline-block py-2 underline">
-        {texts.backToList}
-      </a>
-    </main>
+        <p className="mt-2">{accountTexts.deletedDetails}</p>
+      </Confirmation>
+    </>
   );
 }

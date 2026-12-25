@@ -13,6 +13,9 @@ export const SIDES =
 export const WIDE_WIDTH = "mx-auto max-w-xl min-[68rem]:max-w-[72.5rem]";
 export const WIDE_SIDES = "px-4.5 min-[68rem]:px-8";
 
+/** A short form on a wide page: in line with the header, but not as wide. */
+export const SHORT_FORM = "max-w-150";
+
 /** The width and sides of a page and of the header above it, to be in line. */
 export const pageSides = (isWide: boolean) =>
   isWide ? `${WIDE_WIDTH} ${WIDE_SIDES}` : "mx-auto max-w-xl px-6";

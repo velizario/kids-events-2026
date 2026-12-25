@@ -10,6 +10,8 @@ import { fieldMistakes, texts } from "../texts/bg";
 import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { FormField } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
+import { PageOpening } from "./page-opening";
+import { pageSides, SHORT_FORM } from "./page-sides";
 
 const HEADING_ID = "sign-in-heading";
 const EMAIL_ID = "email";
@@ -35,27 +37,39 @@ export function SignInView({
   const focusId = signInFocus(step);
 
   return (
-    <main className="mx-auto max-w-xl p-6 wrap-anywhere">
-      <h1
-        id={HEADING_ID}
-        tabIndex={-1}
+    <main className="wrap-anywhere">
+      <PageOpening
+        heading={asksForCode ? accountTexts.codeTitle : accountTexts.signInTitle}
+        headingId={HEADING_ID}
         autoFocus={focusId === HEADING_ID}
-        className="text-3xl font-bold outline-hidden"
+        hasStar
+        isWide
       >
-        {asksForCode ? accountTexts.codeTitle : accountTexts.signInTitle}
-      </h1>
-      {step?.notice && (
-        <div className="mt-4">
-          <Notice autoFocus={focusId === NOTICE_ID}>
-            {accountNotices[step.notice]}
-          </Notice>
+        {asksForCode ? (
+          !step.notice && <p>{formatCodeSent(step.email)}</p>
+        ) : (
+          <>
+            <p>{accountTexts.signInIntro}</p>
+            <p className="mt-2">{accountTexts.signInNewAccount}</p>
+          </>
+        )}
+      </PageOpening>
+      <div className={`py-6 ${pageSides(true)}`}>
+        <div className={SHORT_FORM}>
+          {step?.notice && (
+            <div className="mb-5">
+              <Notice autoFocus={focusId === NOTICE_ID}>
+                {accountNotices[step.notice]}
+              </Notice>
+            </div>
+          )}
+          {asksForCode ? (
+            <CodeStep step={step} waiting={waiting} />
+          ) : (
+            <EmailStep step={step} focusId={focusId} waiting={waiting} />
+          )}
         </div>
-      )}
-      {asksForCode ? (
-        <CodeStep step={step} waiting={waiting} />
-      ) : (
-        <EmailStep step={step} focusId={focusId} waiting={waiting} />
-      )}
+      </div>
     </main>
   );
 }
@@ -71,13 +85,12 @@ function EmailStep({
 }) {
   return (
     <>
-      <p className="mt-2">{accountTexts.signInIntro}</p>
-      <p className="mt-2">{accountTexts.signInNewAccount}</p>
-      <Form method="post" noValidate className="mt-6 grid gap-6">
+      <Form method="post" noValidate className="grid gap-5">
         <FormField
           id={EMAIL_ID}
           label={accountTexts.email}
           required
+          withStar
           mistake={step?.mistake && fieldMistakes.contactEmail[step.mistake]}
         >
           {(control) => (
@@ -113,13 +126,13 @@ function EmailStep({
 function CodeStep({ step, waiting }: { step: SignInStep; waiting: boolean }) {
   return (
     <>
-      {!step.notice && <p className="mt-2">{formatCodeSent(step.email)}</p>}
-      <Form method="post" noValidate className="mt-6 grid gap-6">
+      <Form method="post" noValidate className="grid gap-5">
         <input type="hidden" name="email" value={step.email} />
         <FormField
           id="code"
           label={accountTexts.code}
           required
+          withStar
           hint={accountTexts.codeHint}
         >
           {(control) => (
