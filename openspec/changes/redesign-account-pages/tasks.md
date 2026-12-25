@@ -18,7 +18,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.4: The admin's page
 
-- [ ] 1.4 Add a failing test for "Something waits", "Nothing waits" and "Report closed" in `tests/admin.test.ts`. "Another organiser" is a regression check there. Then build the opening, the numbers and the two columns. Verify: `npm test -- tests/admin.test.ts`, `npx playwright test admin`, look. Commit: `NOKEY: Redesign the admin's page`
+- [x] 1.4 Add a failing test for "Something waits", "Nothing waits" and "Report closed" in `tests/admin.test.ts`. "Another organiser" is a regression check there. Then build the opening, the numbers and the two columns. Verify: `npm test -- tests/admin.test.ts`, `npx playwright test admin`, look. Commit: `NOKEY: Redesign the admin's page`
 
 ### Task 1.5: Deciding on an event
 

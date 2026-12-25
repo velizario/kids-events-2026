@@ -18,7 +18,7 @@ import { EventPicture } from "./event-picture";
 import { StateLabel } from "./my-events";
 import { Notice } from "./notice";
 import { pageSides } from "./page-sides";
-import { Part } from "./part";
+import { Part, PARTS } from "./part";
 import { RefusedChange } from "./refused-change";
 
 /** One's own event: where it stands and what its organiser can do. */
@@ -112,7 +112,7 @@ export function MyEventView({
           </div>
         </article>
 
-        <div className="mt-6 grid gap-7 min-[68rem]:mt-0">
+        <div className={`mt-6 min-[68rem]:mt-0 ${PARTS}`}>
           {state === "waiting" && (
             <Part
               id="withdraw"

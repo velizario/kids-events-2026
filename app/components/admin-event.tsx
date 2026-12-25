@@ -175,7 +175,7 @@ function Step({
   children?: ReactNode;
 }) {
   return (
-    <Part isOnAdminPage id={id} heading={heading} details={details}>
+    <Part id={id} heading={heading} details={details}>
       {/* The focus goes to the notice, so the page needn't go to its top. */}
       <Form method="post" preventScrollReset className="mt-3 grid gap-4">
         {children}
