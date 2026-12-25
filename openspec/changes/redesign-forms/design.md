@@ -78,3 +78,4 @@ With the existing Vitest and Playwright, as `## Test budget` in `AGENTS.md` says
 - **Texts changed with the mockup:** a hint for the place, a shorter hint for the price, and the texts of the report form, which no longer begins with „Кажете ни какво не е вярно“.
 - **`Part` got a flag for the admin's page,** which sets the space above and the ID that links lead to; the other places have neither.
 - **The notice that the list may be out of date keeps its dark border:** it is a white box that floats over cards.
+- **Prices that were already filled in stay in their fields while „Безплатно“ is ticked,** also after an answer such as one more date, as the spec asks. Only going to the preview and back loses them.

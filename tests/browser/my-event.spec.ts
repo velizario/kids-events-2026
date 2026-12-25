@@ -74,6 +74,33 @@ async function changeTheVenue(page: Page) {
   await expect(heading(page, TITLE)).toBeVisible();
 }
 
+test("Free switches a stored price off, and it is back without the tick", async ({
+  page,
+  app,
+}) => {
+  addEvent(app);
+  Object.assign(app.database.reviews[0], { price_min: 8, price_max: 12 });
+  await signIn(page, app);
+  await open(page, `/my-events/${ID}`);
+  await page.getByRole("link", { name: "Променете събитието" }).click();
+  await expect(heading(page, "Променете събитието")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const price = page.getByRole("group", { name: "Цена в евро" });
+  const lowest = price.getByRole("textbox", { name: "От", exact: true });
+  const free = page.getByRole("checkbox", { name: "Безплатно" });
+  await expect(lowest).toHaveValue("8");
+
+  await free.check();
+  await button(page, "Добавете още една дата").click();
+  await expect(page.getByLabel("Ден")).toHaveCount(2);
+  await free.uncheck();
+
+  await expect(lowest).toHaveValue("8");
+  await expect(
+    price.getByRole("textbox", { name: "До", exact: true }),
+  ).toHaveValue("12");
+});
+
 test("Cancelling and taking it back: the focus follows", async ({
   page,
   app,

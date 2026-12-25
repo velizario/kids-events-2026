@@ -3,6 +3,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   useEffect,
+  useState,
 } from "react";
 import { Form } from "react-router";
 
@@ -432,6 +433,19 @@ function Price({ freeTick, ...fields }: Fields & { freeTick: FreeTick }) {
   // It may be ticked already when scripts start, or after the preview.
   useEffect(read, [read]);
 
+  // Prices that are off aren't sent, so an answer has none. The last ones stay
+  // in the fields for when the tick is taken back.
+  const { free, priceMin, priceMax } = fields.form;
+  const [kept, setKept] = useState({ priceMin, priceMax });
+  const isWithoutPrices = free && !priceMin && !priceMax;
+  if (
+    !isWithoutPrices &&
+    (kept.priceMin !== priceMin || kept.priceMax !== priceMax)
+  ) {
+    setKept({ priceMin, priceMax });
+  }
+  const priceFields = { ...fields, form: { ...fields.form, ...kept } };
+
   return (
     <div>
       <Range
@@ -441,14 +455,14 @@ function Price({ freeTick, ...fields }: Fields & { freeTick: FreeTick }) {
         mistakes={fields.mistakes}
       >
         <TextField
-          {...fields}
+          {...priceFields}
           name="priceMin"
           disabled={isTicked}
           inputMode="decimal"
           autoComplete="off"
         />
         <TextField
-          {...fields}
+          {...priceFields}
           name="priceMax"
           disabled={isTicked}
           inputMode="decimal"
