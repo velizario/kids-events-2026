@@ -1,5 +1,6 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
+import { MAIN_BUTTON } from "../components/buttons";
 import { Notice, NOTICE_ID } from "../components/notice";
 import type { AccountNotice } from "../domain/sign-in";
 import { requireAccounts } from "../lib/accounts-setting.server";
@@ -81,7 +82,7 @@ export default function DeleteAccount({
         <button
           type="submit"
           disabled={waiting}
-          className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
+          className={MAIN_BUTTON}
         >
           {accountTexts.deleteAccount}
         </button>

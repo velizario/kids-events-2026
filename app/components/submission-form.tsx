@@ -11,14 +11,15 @@ import {
   submissionNotices,
   texts,
 } from "../texts/bg";
+import { MAIN_BUTTON } from "./buttons";
 import { FormField, Mistake, StarExplanation } from "./form-field";
 import { KindChoice, type WrittenKind } from "./kind-choice";
+import { Notice, NOTICE_ID } from "./notice";
 import { SubmissionDates } from "./submission-dates";
 import {
   fieldId,
   FORM_HEADING_ID,
   MISTAKES_ID,
-  NOTICE_ID,
 } from "./submission-field-ids";
 import { fieldMistakeText, SubmissionMistakeList } from "./submission-mistakes";
 import { TrapField } from "./trap-field";
@@ -88,17 +89,11 @@ export function SubmissionFormView({
         </p>
       )}
       {notice && (
-        <section
-          id={NOTICE_ID}
-          tabIndex={-1}
-          autoFocus={focusId === NOTICE_ID}
-          aria-labelledby="notice-text"
-          className="mt-6 rounded-2xl border-2 border-action bg-white p-4"
-        >
-          <p id="notice-text" className="font-bold">
+        <div className="mt-6">
+          <Notice autoFocus={focusId === NOTICE_ID}>
             {submissionNotices[notice]}
-          </p>
-        </section>
+          </Notice>
+        </div>
       )}
       {mistakes && (
         <SubmissionMistakeList
@@ -223,7 +218,7 @@ export function SubmissionFormView({
           name="intent"
           value="preview"
           disabled={waiting}
-          className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
+          className={MAIN_BUTTON}
         >
           {texts.toPreview}
         </button>

@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { Ref } from "react";
 import { Form } from "react-router";
 
 import {
@@ -24,13 +24,10 @@ import {
 import { formatDay } from "../texts/bg";
 import { reportTexts } from "../texts/report-bg";
 import { formatSource } from "../texts/emails-bg";
+import { OTHER_BUTTON } from "./buttons";
 import { FormField } from "./form-field";
 import { Notice } from "./notice";
-
-export const MAIN_BUTTON =
-  "rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60";
-export const OTHER_BUTTON =
-  "rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60";
+import { Part } from "./part";
 
 /** What waits for the admin, a search over all events, and the switches. */
 export function AdminView({
@@ -105,30 +102,6 @@ export function NotLoaded({ path }: { path: string }) {
   );
 }
 
-export function Part({
-  id,
-  heading,
-  children,
-}: {
-  id: string;
-  heading: string;
-  children: ReactNode;
-}) {
-  const headingId = `${id}-heading`;
-  return (
-    <section
-      id={id}
-      aria-labelledby={headingId}
-      className="mt-8 min-w-0 border-t-2 border-line pt-4"
-    >
-      <h2 id={headingId} className="text-xl font-bold">
-        {heading}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 const ITEM = "rounded-2xl border border-line bg-white px-4 py-3";
 
 function Day({ startsAt, asOf }: { startsAt: string | null; asOf: string }) {
@@ -147,7 +120,7 @@ function Waiting({
   asOf: string;
 }) {
   return (
-    <Part id="waiting" heading={adminTexts.waitingHeading}>
+    <Part isOnAdminPage id="waiting" heading={adminTexts.waitingHeading}>
       {events.length === 0 && (
         <p className="mt-2">{adminTexts.nothingWaits}</p>
       )}
@@ -186,7 +159,7 @@ function Reports({
   waiting: boolean;
 }) {
   return (
-    <Part id="reports" heading={adminTexts.reportsHeading}>
+    <Part isOnAdminPage id="reports" heading={adminTexts.reportsHeading}>
       <p className="mt-2">
         {reports.length === 0
           ? adminTexts.noReports
@@ -240,7 +213,7 @@ function Numbers({ counts: { week, month } }: { counts: SiteUse["counts"] }) {
     [adminTexts.clicksPerVisits, perVisits(week), perVisits(month)],
   ];
   return (
-    <Part id="numbers" heading={adminTexts.numbersHeading}>
+    <Part isOnAdminPage id="numbers" heading={adminTexts.numbersHeading}>
       <p className="mt-2">{adminTexts.numbersDetails}</p>
       <table className="mt-3 w-full">
         <thead>
@@ -280,7 +253,7 @@ function Finding({
   asOf: string;
 }) {
   return (
-    <Part id="find" heading={adminTexts.findHeading}>
+    <Part isOnAdminPage id="find" heading={adminTexts.findHeading}>
       {/* A plain form, so that the result is a page of its own. */}
       <form method="get" action="/admin#find" className="mt-3 grid gap-3">
         <FormField id="q" label={adminTexts.findLabel} required={false}>
@@ -338,7 +311,7 @@ function Sources({
   waiting: boolean;
 }) {
   return (
-    <Part id="sources" heading={adminTexts.sourcesHeading}>
+    <Part isOnAdminPage id="sources" heading={adminTexts.sourcesHeading}>
       <p className="mt-2">{adminTexts.switchOffDetails}</p>
       <ul role="list" className="mt-3 space-y-3">
         {sources.map(({ name, isEnabled, hasPermission, lastSuccessAt }) => (
@@ -388,13 +361,13 @@ function Blocked({
 }) {
   if (blocked.length === 0) {
     return (
-      <Part id="blocked" heading={adminTexts.blockedHeading}>
+      <Part isOnAdminPage id="blocked" heading={adminTexts.blockedHeading}>
         <p className="mt-2">{adminTexts.nobodyBlocked}</p>
       </Part>
     );
   }
   return (
-    <Part id="blocked" heading={adminTexts.blockedHeading}>
+    <Part isOnAdminPage id="blocked" heading={adminTexts.blockedHeading}>
       <p className="mt-2">{adminTexts.blockedDetails}</p>
       <ul role="list" className="mt-3 space-y-3">
         {blocked.map(({ email, blockedAt }) => (

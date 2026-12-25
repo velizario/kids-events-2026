@@ -11,6 +11,7 @@ import {
   formatUncheckedWarning,
   texts,
 } from "../texts/bg";
+import { MAIN_BUTTON } from "./buttons";
 import { CARD_BACKGROUNDS, CARD_CORNERS } from "./event-card";
 import { EventDates } from "./event-dates";
 import { EventPicture } from "./event-picture";
@@ -282,7 +283,7 @@ function OrganiserLink({
     <a
       href={address}
       onClick={onOpen}
-      className={`rounded-2xl bg-action px-4 py-3 text-center font-bold text-white ${className}`}
+      className={`${MAIN_BUTTON} ${className}`}
     >
       {texts.toOrganiser}
     </a>

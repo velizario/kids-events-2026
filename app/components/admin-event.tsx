@@ -4,10 +4,12 @@ import { Form } from "react-router";
 import type { AdminEvent, AdminNotice } from "../domain/admin";
 import { adminNotices, adminStates, adminTexts } from "../texts/admin-bg";
 import { formatSource } from "../texts/emails-bg";
-import { MAIN_BUTTON, NotLoaded, OTHER_BUTTON, Part } from "./admin";
+import { NotLoaded } from "./admin";
+import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
 import { mailto } from "./event-review";
 import { Notice } from "./notice";
+import { Part } from "./part";
 
 /** Any event for the admin: what it is, and hiding it or blocking its sender. */
 export function AdminEventView({
@@ -172,8 +174,7 @@ function Step({
   children?: ReactNode;
 }) {
   return (
-    <Part id={id} heading={heading}>
-      <p className="mt-1">{details}</p>
+    <Part isOnAdminPage id={id} heading={heading} details={details}>
       {/* The focus goes to the notice, so the page needn't go to its top. */}
       <Form method="post" preventScrollReset className="mt-3 grid gap-4">
         {children}

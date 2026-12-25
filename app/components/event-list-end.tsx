@@ -2,11 +2,9 @@ import { type EventFilters, filterQuery, listHref } from "../domain/event-filter
 import type { EventList } from "../domain/event-list";
 import { useScriptsRun } from "../lib/use-scripts-run";
 import { formatAdded, texts } from "../texts/bg";
+import { OTHER_BUTTON } from "./buttons";
 
 type Status = EventList["status"];
-
-const buttonStyle =
-  "rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold";
 
 /** What stands below the cards, and what screen readers hear about loading. */
 export function EventListEnd({
@@ -32,7 +30,7 @@ export function EventListEnd({
   return (
     <div className="mt-6 max-w-xl">
       {hasNextPage && !scriptsRun && (
-        <a href={listHref(filters, page + 1)} className={`block ${buttonStyle}`}>
+        <a href={listHref(filters, page + 1)} className={`block ${OTHER_BUTTON}`}>
           {texts.moreEvents}
         </a>
       )}
@@ -49,7 +47,7 @@ export function EventListEnd({
           <button
             type="button"
             onClick={onTryAgain}
-            className={`mt-3 w-full ${buttonStyle}`}
+            className={`mt-3 w-full ${OTHER_BUTTON}`}
           >
             {texts.tryAgain}
           </button>

@@ -16,6 +16,7 @@ import {
   texts,
 } from "../texts/bg";
 import { myEventTexts } from "../texts/my-event-bg";
+import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { RefusedChange } from "./refused-change";
 
 /** An organiser's events, each with what became of it. */
@@ -56,7 +57,7 @@ export function MyEventsView({
       )}
       <a
         href="/submit-event"
-        className="mt-4 block rounded-2xl bg-action px-4 py-3 text-center font-bold text-white"
+        className={`mt-4 block ${MAIN_BUTTON}`}
       >
         {texts.submitTitle}
       </a>
@@ -74,7 +75,7 @@ export function MyEventsView({
           <button
             type="submit"
             disabled={waiting}
-            className="rounded-2xl border border-ink bg-white px-4 py-3 font-bold disabled:opacity-60"
+            className={OTHER_BUTTON}
           >
             {accountTexts.signOut}
           </button>

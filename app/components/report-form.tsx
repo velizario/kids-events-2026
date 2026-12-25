@@ -7,6 +7,7 @@ import {
   type ReportNotice,
 } from "../domain/report";
 import { reportMistakes, reportNotices, reportTexts } from "../texts/report-bg";
+import { MAIN_BUTTON } from "./buttons";
 import { ChoiceGroup } from "./choice-group";
 import { FormField, StarExplanation } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
@@ -96,7 +97,7 @@ export function ReportFormView({
         <button
           type="submit"
           disabled={waiting}
-          className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
+          className={MAIN_BUTTON}
         >
           {reportTexts.send}
         </button>

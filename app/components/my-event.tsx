@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { Ref } from "react";
 import { Form } from "react-router";
 
 import { sofiaDay } from "../domain/event-details";
@@ -11,14 +11,11 @@ import {
 import { accountTexts } from "../texts/accounts-bg";
 import { formatDay, formatRefusalReason, formatTime } from "../texts/bg";
 import { myEventNotices, myEventTexts } from "../texts/my-event-bg";
+import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { StateLabel } from "./my-events";
 import { Notice } from "./notice";
+import { Part } from "./part";
 import { RefusedChange } from "./refused-change";
-
-const MAIN_BUTTON =
-  "rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60";
-const OTHER_BUTTON =
-  "rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60";
 
 /** One's own event: where it stands and what its organiser can do. */
 export function MyEventView({
@@ -156,31 +153,5 @@ export function MyEventView({
         )}
       </div>
     </main>
-  );
-}
-
-function Part({
-  id,
-  heading,
-  details,
-  children,
-}: {
-  id: string;
-  heading: string;
-  details: string;
-  children: ReactNode;
-}) {
-  const headingId = `${id}-heading`;
-  return (
-    <section
-      aria-labelledby={headingId}
-      className="min-w-0 border-t-2 border-line pt-4"
-    >
-      <h2 id={headingId} className="text-xl font-bold">
-        {heading}
-      </h2>
-      <p className="mt-1">{details}</p>
-      {children}
-    </section>
   );
 }

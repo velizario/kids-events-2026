@@ -27,6 +27,7 @@ import {
   texts,
   timeNames,
 } from "../texts/bg";
+import { MAIN_BUTTON } from "./buttons";
 import { Tick } from "./tick";
 
 type Option = { value: string | number; name: string };
@@ -134,7 +135,7 @@ export function EventFilterPanel({
             />
             <button
               type="submit"
-              className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white"
+              className={MAIN_BUTTON}
             >
               {texts.applyFilters}
             </button>

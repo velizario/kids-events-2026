@@ -15,6 +15,7 @@ import {
   formatDateRow,
   texts,
 } from "../texts/bg";
+import { OTHER_BUTTON } from "./buttons";
 import { FormField, Mistake } from "./form-field";
 import { dateFieldId } from "./submission-field-ids";
 import { fieldMistakeText } from "./submission-mistakes";
@@ -59,7 +60,7 @@ export function SubmissionDates({
           name="intent"
           value="add-date"
           disabled={waiting}
-          className="mt-4 w-full rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60"
+          className={`mt-4 w-full ${OTHER_BUTTON}`}
         >
           {texts.addDate}
         </button>

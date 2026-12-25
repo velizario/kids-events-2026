@@ -1,6 +1,7 @@
 import type { ShareResult } from "../domain/share";
 import { useScriptsRun } from "../lib/use-scripts-run";
 import { texts } from "../texts/bg";
+import { OTHER_BUTTON } from "./buttons";
 
 const messages: Record<ShareResult, string> = {
   copied: texts.linkCopied,
@@ -27,7 +28,7 @@ export function ShareEvent({
           <button
             type="button"
             onClick={onShare}
-            className="w-full rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold"
+            className={`w-full ${OTHER_BUTTON}`}
           >
             {texts.share}
           </button>

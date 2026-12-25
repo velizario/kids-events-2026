@@ -8,6 +8,7 @@ import {
 } from "../domain/submission";
 import type { EventPreview } from "../domain/submission-preview";
 import { texts } from "../texts/bg";
+import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
 import { PREVIEW_HEADING_ID } from "./submission-field-ids";
 
@@ -70,7 +71,7 @@ export function SubmissionPreview({
           name="intent"
           value="send"
           disabled={waiting}
-          className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
+          className={MAIN_BUTTON}
         >
           {texts.send}
         </button>
@@ -80,7 +81,7 @@ export function SubmissionPreview({
           value="edit"
           disabled={waiting}
           onClick={onChangeDetails}
-          className="rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60"
+          className={OTHER_BUTTON}
         >
           {texts.changeDetails}
         </button>

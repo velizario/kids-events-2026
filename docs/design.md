@@ -79,8 +79,8 @@ What the pages have today. Use the same on the next ones.
 
 | What | Classes | See |
 |---|---|---|
-| Primary button | `rounded-2xl bg-action px-4 py-3 text-center font-bold text-white` | `MAIN_BUTTON` in `admin.tsx` |
-| Secondary button | `rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold` | `OTHER_BUTTON` in `admin.tsx` |
+| Primary button | `rounded-2xl bg-action px-4 py-3 text-center font-bold text-white` | `MAIN_BUTTON` in `buttons.ts` |
+| Secondary button | `rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold` | `OTHER_BUTTON` in `buttons.ts` |
 | Field | `min-h-11 rounded-2xl border border-ink bg-white`; label above in bold, then „задължително“ or „по избор“, a hint in `muted` | `form-field.tsx` |
 | Field with a mistake | `border-2 border-action`, and above it what to do, bold in `action` | `form-field.tsx` |
 | White box | `rounded-2xl border border-line bg-white` | `my-events.tsx` |
