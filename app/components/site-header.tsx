@@ -1,5 +1,5 @@
 import { texts } from "../texts/bg";
-import { EVENT_SIDES, EVENT_WIDTH } from "./page-sides";
+import { pageSides } from "./page-sides";
 
 /**
  * The site's name, which leads home. A plain link that opens the page anew:
@@ -7,19 +7,15 @@ import { EVENT_SIDES, EVENT_WIDTH } from "./page-sides";
  */
 export function SiteHeader({
   inNewTab = false,
-  isAboveEvent = false,
+  isWide = false,
 }: {
   inNewTab?: boolean;
-  /** In line with an event's own page, which uses the width of the screen. */
-  isAboveEvent?: boolean;
+  /** In line with a page that uses the width of the screen. */
+  isWide?: boolean;
 }) {
   return (
     <header className="bg-sky">
-      <div
-        className={
-          isAboveEvent ? `${EVENT_WIDTH} ${EVENT_SIDES}` : "mx-auto max-w-xl px-6"
-        }
-      >
+      <div className={pageSides(isWide)}>
         <a
           href="/"
           target={inNewTab ? "_blank" : undefined}

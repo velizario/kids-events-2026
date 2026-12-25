@@ -65,7 +65,10 @@ function fieldsOf(page: Page): Record<string, string> {
     if (field.tagName === "SELECT") {
       fields[name] =
         field.querySelector("option[selected]")?.getAttribute("value") ?? "";
-    } else if (field.getAttribute("type") !== "checkbox") {
+    } else if (
+      field.getAttribute("type") !== "checkbox" &&
+      (field.getAttribute("type") !== "radio" || field.hasAttribute("checked"))
+    ) {
       fields[name] =
         field.tagName === "TEXTAREA"
           ? field.text
@@ -107,6 +110,17 @@ test("New time: the form is filled in, then the preview, then it waits", async (
   expect(event.title).toBe("Ателие за маски");
   const after = await browser.open(`/my-events/${ID}`);
   expect(after.page.text).toContain(myEventTexts.changeWaits);
+});
+
+test("Finding a part: the same five parts as for a new event", async () => {
+  const { page } = await browser.open(PATH);
+  expect(page.querySelectorAll("form h2").map(({ text }) => text)).toEqual([
+    "Събитието",
+    "Дати и часове",
+    "Къде",
+    "За кого и на каква цена",
+    "Кой организира",
+  ]);
 });
 
 test("a mistake keeps what was typed", async () => {

@@ -27,6 +27,9 @@ import {
   texts,
   timeNames,
 } from "../texts/bg";
+import { MAIN_BUTTON } from "./buttons";
+import { fieldLook, TICK_BOX, tickBoxLook } from "./form-field";
+import { Tick } from "./tick";
 
 type Option = { value: string | number; name: string };
 
@@ -64,7 +67,7 @@ export function EventFilterPanel({
         {/* A parent can open it before the scripts run. It then stays open. */}
         <details
           suppressHydrationWarning
-          className="rounded-3xl border-2 border-ink open:mr-[max(0px,calc(100%-36rem))] open:w-full open:bg-white not-open:bg-ink not-open:text-white"
+          className="rounded-3xl border border-transparent open:mr-[max(0px,calc(100%-36rem))] open:w-full open:border-line open:bg-white not-open:bg-ink not-open:text-white"
         >
           <summary className={`cursor-pointer rounded-3xl ${pillStyle}`}>
             {texts.filters}
@@ -133,7 +136,7 @@ export function EventFilterPanel({
             />
             <button
               type="submit"
-              className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white"
+              className={MAIN_BUTTON}
             >
               {texts.applyFilters}
             </button>
@@ -145,7 +148,7 @@ export function EventFilterPanel({
             to={listHref(SHORTCUTS[shortcut])}
             onClick={(click) => onShortcut(click, shortcut)}
             aria-current={shortcut === chosen ? "true" : undefined}
-            className={`flex items-center gap-2 rounded-full border-2 border-ink aria-[current=true]:bg-tile-sun ${pillStyle}`}
+            className={`flex items-center gap-2 rounded-full border border-transparent bg-choice aria-[current=true]:bg-tile-sun ${pillStyle}`}
           >
             {shortcut === chosen && <Tick />}
             {shortcutNames[shortcut]}
@@ -168,19 +171,6 @@ export function EventFilterPanel({
   );
 }
 
-/** Says without colour which shortcut is chosen; `aria-current` says it too. */
-function Tick() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      className="size-4 shrink-0 fill-none stroke-current stroke-3 [stroke-linecap:round] [stroke-linejoin:round]"
-    >
-      <path d="M2 9l4 4 8-10" />
-    </svg>
-  );
-}
-
 /** The browser's own boxes, because their tick doesn't rely on colour. */
 function CheckboxGroup({
   name,
@@ -200,14 +190,14 @@ function CheckboxGroup({
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border border-ink px-3 py-2 has-checked:bg-tile-sun"
+            className={tickBoxLook(false)}
           >
             <input
               type="checkbox"
               name={name}
               value={option.value}
               defaultChecked={chosen.includes(option.value)}
-              className="size-5 accent-ink"
+              className={TICK_BOX}
             />
             {option.name}
           </label>
@@ -238,7 +228,7 @@ function SelectList({
         id={id}
         name={name}
         defaultValue={chosen ?? ""}
-        className="mt-2 block min-h-11 w-full rounded-2xl border border-ink bg-white px-3 py-2"
+        className={fieldLook(false)}
       >
         <option value="">{texts.anyChoice}</option>
         {options.map((option) => (

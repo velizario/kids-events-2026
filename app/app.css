@@ -74,6 +74,12 @@
   --color-sky: #dceff4;
   --color-footer: #2c3a58;
   --color-calendar-ring: #4a5568;
+  /* Behind a choice that isn't chosen, and behind secondary buttons. */
+  --color-choice: #f3eadf;
+  /* Fields. The line below them is what shows their edge. */
+  --color-field: #fbf7f1;
+  --color-field-line: #c2b4a8;
+  --color-field-edge: #a08a79;
 
   /* What is chosen or needs an answer, and the pictures. */
   --color-tile-sun: #fbe6a2;

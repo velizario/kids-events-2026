@@ -21,7 +21,7 @@ official sources ──► collection job (GitHub, daily) ┤
 3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites. The page for deciding on an event (flow 12) has `strict-origin` instead.
 4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
-6. Every page has a header with the site's name. `App` in `app/root.tsx` adds it to every page but the home page, which has a larger opening of its own. Only the error pages of the home page and of the root bring their own header. On a wide screen it lines up with an event's page, which is wider than the others. The name leads home, in a new tab on the two pages with the form for an event, so that nothing typed is lost.
+6. Every page has a header with the site's name. `App` in `app/root.tsx` adds it to every page but the home page, which has a larger opening of its own. Only the error pages of the home page and of the root bring their own header. On a wide screen it lines up with an event's page and the form for an event, which are wider than the others. The name leads home, in a new tab on the two pages with the form for an event, so that nothing typed is lost.
 7. Fonts and drawings are files of the site under `/assets/`, so showing a page asks no other company for them. The page asks early (`preload`) for the Cyrillic heading font.
 
 ### Flow 2: list upcoming events
@@ -68,18 +68,20 @@ official sources ──► collection job (GitHub, daily) ┤
 7. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
 
 ### Flow 7: send an event for approval
-1. `GET /submit-event` is an empty form, open to anyone. The home page links to it in its opening, also when the list is empty. Beside the field for the email, the form links to the privacy notice (flow 8), which opens in a new tab so that nothing typed is lost.
+1. `GET /submit-event` is an empty form in five numbered parts, open to anyone. A star marks what is required. The home page links to it in its opening, also when the list is empty. Beside the field for the email, the form links to the privacy notice (flow 8), which opens in a new tab so that nothing typed is lost.
 2. Each step is a POST to the same address, with the whole form in it. The pressed button's `intent` says what to do in `app/routes/submit-event.tsx`: `add-date` gives the form with one more row, up to ten, and checks nothing. `edit` gives the form back from the preview. `send` sends the event. Anything else is checked like `preview`.
 3. `readSubmissionRequest()` in `app/lib/submission-request.server.ts` turns the request into the form as typed. `readFormFields()` counts while reading and stops above 64 kB, which is a 413 with a page of its own. Missing, repeated or unknown fields never cause an error.
-4. `parseSubmission()` in `app/domain/submission.ts` checks it. With mistakes the answer is a 422: the form with everything typed, each mistake beside its field, and a list of links to the fields above it.
+4. `parseSubmission()` in `app/domain/submission.ts` checks it. With mistakes the answer is a 422: the form with everything typed, each mistake at its field, and a list of links to the fields above it.
 5. The preview is the event's page (flow 4) without calendar links and sharing, below a box with the sender's email. Its links open in a new tab, and the one to the organiser isn't pinned to the screen. It has the whole form in hidden fields. The database isn't asked.
-6. `send` checks the form again. `sendSubmission()` in `app/lib/send-submission.server.ts` then calls the database function `submit_event()` and waits at most 3 seconds for its whole answer. `stored` and `repeated` both lead to `/submit-event/sent` with a 303. That page knows nothing about the event, so anyone can open or reload it. It promises the result by email only when the site has its email settings (flow 11).
+6. `send` checks the form again. `sendSubmission()` in `app/lib/send-submission.server.ts` then calls the database function `submit_event()` and waits at most 3 seconds for its whole answer. `stored` and `repeated` both lead to `/submit-event/sent` with a 303. That page knows nothing about the event, so anyone can open or reload it. It promises the result by email only when the site has its email settings (flow 11), and leads to another empty form, to the list and, where accounts exist, to `/my-events`.
 7. If the event can't be sent, the form comes back filled in, with a notice: 429 for too many events within an hour, and 503 for any failure. After a 503 the event may be stored all the same, which the notice doesn't hide; sending it again stores nothing new. The failure is logged as `submission_failed` with a request ID and its cause. Of a database error that is only the code, and the message only when `submit_event()` itself refused the details, because other messages can repeat what was typed.
 8. The form has a trap: a field that people don't see (`app/components/trap-field.tsx`). If it is filled in, `preview` and `send` give the form back with a notice and an empty trap (422), and nothing is stored.
 9. Nothing typed is stored between steps, on the server or in the browser, and no answer to a POST is cached. React Router refuses a POST that comes from another site.
 10. All steps work without scripts, as complete pages. With them the page stays, the buttons are off while an answer is awaited, and what is typed stays in its fields. Either way the focus goes to what is new: `autofocus` moves it on a page from the server, and `app/lib/use-submission-steps.ts` in the browser.
 11. With scripts the preview has a place of its own in the browser's history. The open page remembers the last form in memory, so Back, like the preview's button, shows it filled in without asking the server. Forward then shows the form too, never an old preview. Leaving the page forgets it. The confirmation takes the preview's place, so Back from it shows an empty form.
 12. With scripts, a request that gets no answer or a 413 gives the form back with everything typed and a notice above it (`clientAction` in the route). Any other failure is the error page. If the connection is lost after the event was received, the confirmation still appears, without the promise of an email.
+13. The kind of event is chosen with radio buttons. With scripts there is also a field to write or pick it in, kept at the same choice by `app/lib/use-written-kind.ts`. It has no name, so only the buttons are sent.
+14. „Безплатно“ isn't ticked at first. With scripts, ticking it switches both price fields off (`app/lib/use-free-tick.ts`), so a price typed before isn't sent, and a link to a mistake in them leads to the tick. Without scripts they stay on, and the server refuses a price together with „Безплатно“.
 
 ### Flow 8: read the privacy notice
 1. `GET /privacy` (`app/routes/privacy.tsx`) is a page of text only, open to anyone. It asks the database nothing and needs no scripts.
@@ -139,8 +141,8 @@ official sources ──► collection job (GitHub, daily) ┤
 4. An organiser who isn't the admin gets a 404 (`KE003`). Whoever isn't signed in goes to `/sign-in?next=…` and comes back; `next` can only be one of these two pages.
 
 ### Flow 16: a visitor reports a mistake
-1. Without email settings, `/events/<id>/report` is a 404 and nothing links to it. Otherwise it is a form with a choice and a text of at most 500 characters. `parseReport()` in `app/domain/report.ts` checks it.
-2. `report_event()` stores it in `event_reports` if the event is public. It needs the site's key, so nobody can go around the Worker. More than 20 in an hour are refused; from the fourth open report about one event on, the visitor is thanked and nothing is stored.
+1. Without email settings, `/events/<id>/report` is a 404 and nothing links to it. Otherwise it is a form with radio buttons for the five reasons, of which one is required, and an optional text of at most 500 characters. `parseReport()` in `app/domain/report.ts` checks it. With mistakes the answer is a 422: the form with everything typed, and the focus on the first mistake.
+2. `report_event()` stores it in `event_reports` if the event is public. It needs the site's key, so nobody can go around the Worker. More than 20 in an hour are refused; from the fourth open report about one event on, the visitor is thanked and nothing is stored. The confirmation, `/events/<id>/report/sent`, leads back to the event and to the list. It knows nothing about the report.
 3. The email to the admin goes out as in flow 11, with `take_due_reports()` and `record_report_result()`, after the answer and in the scheduled run.
 4. The admin closes a report on `/admin` with `admin_close_report()`, which deletes it. The job `delete-old-reports` deletes the others after 90 days.
 
@@ -191,6 +193,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/use-focus.ts` | Moves the focus after an answer, and to the heading of a page that opens in place |
 | `app/lib/use-review-answer.ts` | Moves the focus after an answer on the page for deciding, and remembers that an event is over |
 | `app/lib/use-submission-steps.ts` | Decides which step of sending an event the open page shows, also after Back, and moves the focus |
+| `app/lib/use-written-kind.ts`, `app/lib/use-free-tick.ts` | In the form for an event: keep the written kind and the buttons at the same choice, and tell whether „Безплатно“ is ticked |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
 | `app/lib/use-filter-changes.ts` | Applies and clears filters and follows the shortcuts without opening the page again |
 | `app/lib/use-list-refresh.ts` | Loads an old list again when a parent returns to it |

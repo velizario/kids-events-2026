@@ -12,9 +12,11 @@ import {
   texts,
 } from "../texts/bg";
 import { eventChanges } from "../texts/event-changes-bg";
+import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
 import { FormField } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
+import { Part } from "./part";
 import { DECISION_ID, REASON_ID } from "./review-field-ids";
 
 /** A sent event for the admin: what it is, the event itself, and the choice. */
@@ -234,7 +236,7 @@ function Choice({
             name="intent"
             value="approved"
             disabled={waiting}
-            className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
+            className={MAIN_BUTTON}
           >
             {isChange ? reviewTexts.accept : reviewTexts.publish}
           </button>
@@ -271,7 +273,7 @@ function Choice({
           name="intent"
           value="refused"
           disabled={waiting}
-          className="rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60"
+          className={OTHER_BUTTON}
         >
           {isChange ? reviewTexts.refuseChange : reviewTexts.refuse}
         </button>
@@ -292,20 +294,12 @@ function Option({
   details: string;
   children: ReactNode;
 }) {
-  const headingId = `${id}-heading`;
   return (
-    <section
-      aria-labelledby={headingId}
-      className="min-w-0 border-t-2 border-line pt-4"
-    >
-      <h2 id={headingId} className="text-xl font-bold">
-        {heading}
-      </h2>
-      <p className="mt-1">{details}</p>
+    <Part id={id} heading={heading} details={details}>
       {/* The focus goes to what is new, so the page needn't go to its top. */}
       <Form method="post" preventScrollReset className="mt-3 grid gap-4">
         {children}
       </Form>
-    </section>
+    </Part>
   );
 }

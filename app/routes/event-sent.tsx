@@ -1,5 +1,8 @@
 import { Link } from "react-router";
 
+import { MAIN_BUTTON, OTHER_BUTTON } from "../components/buttons";
+import { Confirmation } from "../components/confirmation";
+import balloons from "../drawings/festival-balloons.svg";
 import { emailSettings } from "../lib/email-settings.server";
 import { useHeadingFocus } from "../lib/use-focus";
 import { useHasAccounts } from "../lib/use-has-accounts";
@@ -36,32 +39,33 @@ export default function EventSent({ loaderData }: Route.ComponentProps) {
   const hasAccounts = useHasAccounts();
 
   return (
-    <main className="mx-auto max-w-xl p-6">
+    <>
       <title>{`${texts.sentTitle} | ${texts.siteName}`}</title>
-      <h1
-        ref={titleRef}
-        tabIndex={-1}
-        className="text-3xl font-bold outline-hidden"
+      <Confirmation
+        drawing={balloons}
+        heading={texts.sentTitle}
+        headingRef={titleRef}
+        waysOn={
+          <>
+            <Link to="/submit-event" className={MAIN_BUTTON}>
+              {texts.sendAnother}
+            </Link>
+            <Link to="/" className={OTHER_BUTTON}>
+              {texts.backToList}
+            </Link>
+            {hasAccounts && (
+              <a href="/my-events" className="w-fit py-2 underline">
+                {accountTexts.myEventsTitle}
+              </a>
+            )}
+          </>
+        }
       >
-        {texts.sentTitle}
-      </h1>
-      <p className="mt-2">{texts.sentDetails}</p>
-      {loaderData.sendsEmails && (
-        <p className="mt-2">{texts.resultByEmail}</p>
-      )}
-      <div className="mt-4 flex flex-col items-start gap-2">
-        {hasAccounts && (
-          <a href="/my-events" className="py-2 underline">
-            {accountTexts.myEventsTitle}
-          </a>
+        <p className="mt-2">{texts.sentDetails}</p>
+        {loaderData.sendsEmails && (
+          <p className="mt-2">{texts.resultByEmail}</p>
         )}
-        <Link to="/" className="py-2 underline">
-          {texts.backToList}
-        </Link>
-        <Link to="/submit-event" className="py-2 underline">
-          {texts.sendAnother}
-        </Link>
-      </div>
-    </main>
+      </Confirmation>
+    </>
   );
 }

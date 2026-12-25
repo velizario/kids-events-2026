@@ -8,7 +8,9 @@ import {
 } from "../domain/submission";
 import type { EventPreview } from "../domain/submission-preview";
 import { texts } from "../texts/bg";
+import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
+import { WIDE_WIDTH } from "./page-sides";
 import { PREVIEW_HEADING_ID } from "./submission-field-ids";
 
 /** The event as its page will show it, before anything is sent. */
@@ -37,54 +39,57 @@ export function SubmissionPreview({
   onChangeDetails: (click: MouseEvent) => void;
 }) {
   return (
-    <main className="mx-auto max-w-xl">
-      <section
-        id="preview"
-        aria-labelledby={PREVIEW_HEADING_ID}
-        className="m-4 rounded-2xl bg-tile-sun p-4 wrap-anywhere"
-      >
-        <h2
-          id={PREVIEW_HEADING_ID}
-          tabIndex={-1}
-          autoFocus
-          className="text-xl font-bold outline-hidden"
+    <main className={WIDE_WIDTH}>
+      {/* The margin is the wide side padding (2rem) minus the inner one. */}
+      <div className="max-w-xl min-[68rem]:ml-3.5">
+        <section
+          id="preview"
+          aria-labelledby={PREVIEW_HEADING_ID}
+          className="mx-4.5 my-5 rounded-2xl bg-tile-sun p-4 wrap-anywhere"
         >
-          {texts.previewHeading}
-        </h2>
-        <p className="mt-1">{texts.previewOnly}</p>
-        <p className="mt-2">
-          {texts.yourEmail}: <strong>{contactEmail}</strong>.{" "}
-          {texts.emailNotPublic}
-        </p>
-      </section>
-      <EventDetailsView event={event} asOf={asOf} isPreview publicId={eventId} />
-      <Form
-        method="post"
-        preventScrollReset
-        state={historyState}
-        className="grid gap-3 p-4"
-      >
-        <CarriedFields form={form} />
-        <button
-          type="submit"
-          name="intent"
-          value="send"
-          disabled={waiting}
-          className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
+          <h2
+            id={PREVIEW_HEADING_ID}
+            tabIndex={-1}
+            autoFocus
+            className="text-xl font-bold outline-hidden"
+          >
+            {texts.previewHeading}
+          </h2>
+          <p className="mt-1">{texts.previewOnly}</p>
+          <p className="mt-2">
+            {texts.yourEmail}: <strong>{contactEmail}</strong>.{" "}
+            {texts.emailNotPublic}
+          </p>
+        </section>
+        <EventDetailsView event={event} asOf={asOf} isPreview publicId={eventId} />
+        <Form
+          method="post"
+          preventScrollReset
+          state={historyState}
+          className="grid gap-3 px-4.5 pt-4 pb-8"
         >
-          {texts.send}
-        </button>
-        <button
-          type="submit"
-          name="intent"
-          value="edit"
-          disabled={waiting}
-          onClick={onChangeDetails}
-          className="rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60"
-        >
-          {texts.changeDetails}
-        </button>
-      </Form>
+          <CarriedFields form={form} />
+          <button
+            type="submit"
+            name="intent"
+            value="send"
+            disabled={waiting}
+            className={MAIN_BUTTON}
+          >
+            {texts.send}
+          </button>
+          <button
+            type="submit"
+            name="intent"
+            value="edit"
+            disabled={waiting}
+            onClick={onChangeDetails}
+            className={OTHER_BUTTON}
+          >
+            {texts.changeDetails}
+          </button>
+        </Form>
+      </div>
     </main>
   );
 }

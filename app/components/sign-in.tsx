@@ -7,16 +7,12 @@ import {
   formatCodeSent,
 } from "../texts/accounts-bg";
 import { fieldMistakes, texts } from "../texts/bg";
+import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { FormField } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
 
 const HEADING_ID = "sign-in-heading";
 const EMAIL_ID = "email";
-
-const MAIN_BUTTON =
-  "rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60";
-const OTHER_BUTTON =
-  "rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold disabled:opacity-60";
 
 /** The ID of what gets the focus after an answer. */
 export function signInFocus(step: SignInStep | undefined): string | null {

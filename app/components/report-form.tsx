@@ -7,8 +7,12 @@ import {
   type ReportNotice,
 } from "../domain/report";
 import { reportMistakes, reportNotices, reportTexts } from "../texts/report-bg";
+import { MAIN_BUTTON } from "./buttons";
+import { ChoiceGroup } from "./choice-group";
 import { FormField } from "./form-field";
+import { FormOpening } from "./form-opening";
 import { Notice, NOTICE_ID } from "./notice";
+import { pageSides } from "./page-sides";
 import { TrapField } from "./trap-field";
 
 export const KIND_ID = "field-kind";
@@ -36,85 +40,75 @@ export function ReportFormView({
   waiting: boolean;
 }) {
   return (
-    <main className="mx-auto max-w-xl p-6 wrap-anywhere">
-      <h1 className="text-3xl font-bold">{reportTexts.title}</h1>
-      {title !== null && (
-        <p className="mt-2">
-          {reportTexts.about}: <strong>{title}</strong>
-        </p>
-      )}
-      {notice && (
-        <div className="mt-4">
-          <Notice autoFocus={focusId === NOTICE_ID}>
-            {reportNotices[notice]}
-          </Notice>
+    <main className="wrap-anywhere">
+      <FormOpening heading={reportTexts.title}>
+        {title !== null && (
+          <p className="mt-2">
+            {reportTexts.about}: <strong>{title}</strong>
+          </p>
+        )}
+      </FormOpening>
+      <div className={`pt-7 pb-8 ${pageSides(false)}`}>
+        {notice && (
+          <div className="mb-6">
+            <Notice autoFocus={focusId === NOTICE_ID}>
+              {reportNotices[notice]}
+            </Notice>
+          </div>
+        )}
+        <Form method="post" className="grid grid-cols-1 gap-4.5" noValidate>
+          <ChoiceGroup
+            id={KIND_ID}
+            name="kind"
+            label={reportTexts.kind}
+            options={REPORT_KINDS.map((kind) => ({
+              value: kind,
+              name: reportTexts.kinds[kind],
+            }))}
+            chosen={form.kind}
+            mistake={mistakes.kind ? reportMistakes.kind[mistakes.kind] : null}
+            autoFocus={focusId === KIND_ID}
+            isList
+          />
+          <FormField
+            id={MESSAGE_ID}
+            label={reportTexts.message}
+            required={false}
+            withStar
+            hint={`${reportTexts.messageHint} ${reportTexts.noPersonalData}`}
+            mistake={
+              mistakes.message ? reportMistakes.message[mistakes.message] : null
+            }
+          >
+            {(control) => (
+              <textarea
+                {...control}
+                name="message"
+                rows={4}
+                defaultValue={form.message}
+                autoFocus={focusId === MESSAGE_ID}
+              />
+            )}
+          </FormField>
+          <TrapField form={form} />
+          <button
+            type="submit"
+            disabled={waiting}
+            className={MAIN_BUTTON}
+          >
+            {reportTexts.send}
+          </button>
+        </Form>
+        <p className="mt-4 text-muted">{reportTexts.details}</p>
+        <div className="mt-2 grid justify-items-start">
+          <a href="/privacy" className="py-2 underline">
+            {reportTexts.toPrivacy}
+          </a>
+          <a href={`/events/${eventId}`} className="py-2 underline">
+            {reportTexts.backToEvent}
+          </a>
         </div>
-      )}
-      <p className="mt-2">{reportTexts.details}</p>
-      <p className="mt-2">
-        {reportTexts.noPersonalData}{" "}
-        <a href="/privacy" className="underline">
-          {reportTexts.toPrivacy}
-        </a>
-      </p>
-      <Form method="post" className="mt-6 grid gap-6" noValidate>
-        <FormField
-          id={KIND_ID}
-          label={reportTexts.kind}
-          required
-          mistake={mistakes.kind ? reportMistakes.kind[mistakes.kind] : null}
-        >
-          {(control) => (
-            <select
-              {...control}
-              name="kind"
-              required
-              defaultValue={form.kind}
-              autoFocus={focusId === KIND_ID}
-            >
-              <option value="">{reportTexts.choose}</option>
-              {REPORT_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {reportTexts.kinds[kind]}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
-        <FormField
-          id={MESSAGE_ID}
-          label={reportTexts.message}
-          required={false}
-          hint={reportTexts.messageHint}
-          mistake={
-            mistakes.message ? reportMistakes.message[mistakes.message] : null
-          }
-        >
-          {(control) => (
-            <textarea
-              {...control}
-              name="message"
-              rows={4}
-              defaultValue={form.message}
-              autoFocus={focusId === MESSAGE_ID}
-            />
-          )}
-        </FormField>
-        <TrapField form={form} />
-        <button
-          type="submit"
-          disabled={waiting}
-          className="rounded-2xl bg-action px-4 py-3 text-center font-bold text-white disabled:opacity-60"
-        >
-          {reportTexts.send}
-        </button>
-      </Form>
-      <a
-        href={`/events/${eventId}`}
-        className="mt-6 inline-block py-2 underline"
-      >
-        {reportTexts.backToEvent}
-      </a>
+      </div>
     </main>
   );
 }

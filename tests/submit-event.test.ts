@@ -17,6 +17,7 @@ import {
   fieldMistakes,
   formatDay,
   submissionNotices,
+  texts,
 } from "../app/texts/bg";
 import { startApp } from "./app-server";
 
@@ -121,7 +122,7 @@ function carried(page: HTMLElement): Sent {
     if (field.tagName === "BUTTON") continue;
     if (field.getAttribute("name") === TRAP_FIELD) continue;
     if (
-      field.getAttribute("type") === "checkbox" &&
+      ["checkbox", "radio"].includes(field.getAttribute("type") ?? "") &&
       !field.hasAttribute("checked")
     ) {
       continue;
@@ -169,6 +170,43 @@ const invalid = (page: HTMLElement) =>
 
 const heading = (page: HTMLElement) => page.querySelector("h1")?.text;
 
+/** The name of a field, or of the choices in a group. */
+const nameOf = (field: HTMLElement) =>
+  (field.tagName === "FIELDSET"
+    ? field.querySelector("input")!
+    : field
+  ).getAttribute("name");
+
+/** What a screen reader announces as required. */
+const announcedAsRequired = (page: HTMLElement) =>
+  page.querySelectorAll("form [aria-required=true]").map(nameOf);
+
+/** The fields and groups whose label has the star. */
+const starred = (page: HTMLElement) =>
+  page
+    .querySelectorAll("form :is(label, legend)")
+    .filter((label) => label.text.includes("*"))
+    .map((label) =>
+      nameOf(
+        label.tagName === "LEGEND"
+          ? label.parentNode!
+          : page.getElementById(label.getAttribute("for")!)!,
+      ),
+    );
+
+const REQUIRED = [
+  "title",
+  "category",
+  "description",
+  "day",
+  "start",
+  "venue",
+  "address",
+  "ageMin",
+  "organiser",
+  "contactEmail",
+];
+
 describe("the empty form", () => {
   let page: HTMLElement;
   beforeEach(async () => {
@@ -184,6 +222,29 @@ describe("the empty form", () => {
     expect(page.querySelector("main")!.text).toContain(
       "Не пишете лични данни на деца",
     );
+  });
+
+  test("Required and optional: the star is explained first, and marks what is required", () => {
+    const main = page.querySelector("main")!.innerHTML;
+    const explanation = main.indexOf(texts.starExplanation.after);
+    expect(explanation).toBeGreaterThan(-1);
+    expect(explanation).toBeLessThan(main.indexOf("<label"));
+    expect(announcedAsRequired(page)).toEqual(REQUIRED);
+    expect(starred(page)).toEqual(REQUIRED);
+  });
+
+  test("Finding a part: the five parts follow each other", () => {
+    expect(page.querySelectorAll("form h2").map(({ text }) => text)).toEqual([
+      "Събитието",
+      "Дати и часове",
+      "Къде",
+      "За кого и на каква цена",
+      "Кой организира",
+    ]);
+  });
+
+  test("the field for writing a kind is in the page from the server", () => {
+    expect(page.getElementById("written-kind")).not.toBeNull();
   });
 
   test("says at the email field what it is used for, as the notice does", () => {
@@ -236,6 +297,23 @@ describe("mistakes", () => {
     ]);
     expect(page.querySelector("title")!.text).toContain("Грешки");
   });
+
+  test("No kind chosen: explained at the choices, and the link leads there", async () => {
+    const withoutKind = { ...VALID };
+    delete withoutKind.category;
+    const { status, page } = await answer(
+      encode({ ...withoutKind, intent: "preview" }),
+    );
+
+    expect(status).toBe(422);
+    expect(listed(page)).toEqual([[fieldMistakes.category.missing, "category"]]);
+    const group = page.querySelector("form [role=radiogroup]")!;
+    expect(group.getAttribute("aria-invalid")).toBe("true");
+    expect(described(page, group)).toEqual([fieldMistakes.category.missing]);
+    const link = page.querySelector("#mistakes a")!.getAttribute("href")!;
+    expect(group.querySelector("input")!.id).toBe(link.replace(/^#/, ""));
+    expect(carried(page)).toEqual(withoutKind);
+  });
 });
 
 describe("dates", () => {
@@ -254,6 +332,14 @@ describe("dates", () => {
     expect(page.querySelectorAll("[autofocus]")).toEqual([
       control(page, "day", 3),
     ]);
+  });
+
+  test("Second date: only the first one is required", async () => {
+    const { page } = await post("add-date");
+
+    expect(page.querySelectorAll("form [name=day]")).toHaveLength(2);
+    expect(announcedAsRequired(page)).toEqual(REQUIRED);
+    expect(starred(page)).toEqual(REQUIRED);
   });
 });
 
@@ -466,6 +552,22 @@ describe("sending", () => {
     expect(answers[1]).toMatchObject(RECEIVED);
     expect(asked()).toHaveLength(2);
     expect(app.database.submissions).toHaveLength(1);
+  });
+
+  test("Sending another: the first way on leads to the empty form", async () => {
+    const open = async (path: string) =>
+      parse(await (await fetch(new URL(path, address))).text());
+    const ways = (await open(RECEIVED.location))
+      .querySelectorAll("main a")
+      .map((way) => [way.text, way.getAttribute("href")!]);
+
+    expect(ways).toEqual([
+      ["Изпратете друго събитие", "/submit-event"],
+      ["Към всички събития", "/"],
+    ]);
+    const form = await open(ways[0][1]);
+    expect(control(form, "title").getAttribute("value")).toBe("");
+    expect(Object.values(carried(form)).join("")).toBe("");
   });
 });
 

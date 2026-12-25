@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { texts } from "../texts/bg";
+import { OTHER_BUTTON } from "./buttons";
 
 /** Screen readers need a moment to find a live region on a new page. */
 const REGION_KNOWN_AFTER_MS = 100;
@@ -47,7 +48,7 @@ export function ListRefresh({
             type="button"
             onClick={onTryAgain}
             aria-disabled={refreshing}
-            className="grow rounded-2xl border border-ink bg-white px-4 py-3 text-center font-bold aria-disabled:opacity-60"
+            className={`grow ${OTHER_BUTTON} aria-disabled:opacity-60`}
           >
             {texts.tryAgain}
           </button>
