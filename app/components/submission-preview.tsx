@@ -15,6 +15,7 @@ import { PREVIEW_HEADING_ID } from "./submission-field-ids";
 export function SubmissionPreview({
   form,
   event,
+  eventId,
   contactEmail,
   asOf,
   historyState,
@@ -24,6 +25,8 @@ export function SubmissionPreview({
   /** As typed, for going back to the form. */
   form: SubmissionForm;
   event: EventPreview;
+  /** Only an event that is being changed has one. */
+  eventId?: string;
   contactEmail: string;
   asOf: string;
   /** What the browser's history keeps about this place. */
@@ -54,7 +57,7 @@ export function SubmissionPreview({
           {texts.emailNotPublic}
         </p>
       </section>
-      <EventDetailsView event={event} asOf={asOf} isPreview />
+      <EventDetailsView event={event} asOf={asOf} isPreview drawingOf={eventId} />
       <Form
         method="post"
         preventScrollReset

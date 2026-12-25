@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { cardRows, eventRow, expect, test } from "./app-test";
 
@@ -378,3 +378,321 @@ test("applying while the database can't be reached gives the error page", async 
   await expect(page.getByText("Няма събития")).toHaveCount(0);
   await expect(cards(page)).toHaveCount(0);
 });
+
+const SHORTCUTS = ["Събота и неделя", "Безплатни", "Сутрин"];
+const shortcut = (page: Page, name: string) =>
+  page.getByRole("link", { name, exact: true });
+const marked = (page: Page) => page.locator('main a[aria-current="true"]');
+
+test.describe("shortcuts without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("Weekend: the shortcut opens the list as the filters do", async ({
+    app,
+    page,
+  }) => {
+    app.database.answerWithRows(cardRows(1));
+    await page.goto("/?age=5");
+
+    await shortcut(page, "Събота и неделя").click();
+
+    await expect(page).toHaveURL(/\/\?day=6&day=7$/);
+    await expect(
+      page.getByText("Избрани филтри: събота, неделя", { exact: true }),
+    ).toBeVisible();
+    await expect(marked(page)).toHaveText(["Събота и неделя"]);
+    await openPanel(page);
+    await expect(box(page, "Събота")).toBeChecked();
+    await expect(box(page, "Неделя")).toBeChecked();
+    await expect(list(page, "Възраст на детето")).toHaveValue("");
+  });
+});
+
+test("Other filters were chosen: a shortcut gives a new list from its top", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/?age=5");
+  await waitForScripts(page);
+  await page.evaluate("window.samePage = true");
+  await openPanel(page);
+  await shortcut(page, "Сутрин").scrollIntoViewIfNeeded();
+  app.database.answerWithRows(cardRows(28));
+
+  await shortcut(page, "Сутрин").click();
+
+  await expect(page).toHaveURL(/\/\?time=morning$/);
+  await expect(
+    page.getByText("Избрани филтри: сутрин", { exact: true }),
+  ).toBeVisible();
+  await expect(marked(page)).toHaveText(["Сутрин"]);
+  await expect(news(page)).toHaveText(NEW_LIST);
+  await expect(cards(page)).toHaveCount(25);
+  await expect(box(page, "Събота")).toBeHidden();
+  expect(await scrollPlace(page)).toBe(0);
+  await expect(
+    page.getByRole("heading", { name: "Предстоящи събития" }),
+  ).toBeFocused();
+  expect(await page.evaluate("window.samePage")).toBe(true);
+});
+
+test("the shortcut that is already chosen gives a new list too", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/?price=free");
+  await waitForScripts(page);
+  await scrollToEnd(page);
+  await expect(cards(page)).toHaveCount(30);
+  await openPanel(page);
+
+  await shortcut(page, "Безплатни").click();
+
+  await expect(news(page)).toHaveText(NEW_LIST);
+  await expect(cards(page)).toHaveCount(25);
+  await expect(page).toHaveURL(/\/\?price=free$/);
+  await expect(box(page, "Събота")).toBeHidden();
+  await expect(marked(page)).toHaveText(["Безплатни"]);
+  expect(await scrollPlace(page)).toBe(0);
+  await expect(
+    page.getByRole("heading", { name: "Предстоящи събития" }),
+  ).toBeFocused();
+});
+
+test("a shortcut followed before gives a new list, not the kept one", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/?price=free");
+  await waitForScripts(page);
+  await scrollToEnd(page);
+  await expect(cards(page)).toHaveCount(30);
+  await shortcut(page, "Сутрин").click();
+  await expect(marked(page)).toHaveText(["Сутрин"]);
+
+  await shortcut(page, "Безплатни").click();
+
+  await expect(marked(page)).toHaveText(["Безплатни"]);
+  await expect(cards(page)).toHaveCount(25);
+  expect(app.database.calls.at(-1)!.body).toMatchObject({
+    price_limit: 0,
+    page_offset: 0,
+  });
+});
+
+const NEW_TAB: [string, Parameters<Locator["click"]>[0]][] = [
+  ["Ctrl", { modifiers: ["ControlOrMeta"] }],
+  ["the middle button", { button: "middle" }],
+];
+for (const [how, click] of NEW_TAB) {
+  test(`a shortcut opens a new tab with ${how}, and nothing changes here`, async ({
+    app,
+    context,
+    page,
+  }) => {
+    app.database.answerWithRows(cardRows(30));
+    await page.goto("/?price=free");
+    await waitForScripts(page);
+    await scrollToEnd(page);
+    await expect(cards(page)).toHaveCount(30);
+    await page.getByRole("link", { name: "Изчистете филтрите" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(cards(page)).toHaveCount(25);
+    await openPanel(page);
+    await box(page, "Събота").check();
+
+    const opened = context.waitForEvent("page");
+    await shortcut(page, "Безплатни").click(click);
+
+    const tab = await opened;
+    await expect(tab).toHaveURL(/\/\?price=free$/);
+    await tab.close();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(box(page, "Събота")).toBeChecked();
+    await expect(box(page, "Събота")).toBeVisible();
+    // The list kept for going back is still there.
+    await page.goBack();
+    await expect(marked(page)).toHaveText(["Безплатни"]);
+    await expect(cards(page)).toHaveCount(30);
+  });
+}
+
+test("Back, reload: after a shortcut they do the same as after the filters", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(26));
+  await page.goto("/?age=5");
+  await waitForScripts(page);
+  app.database.answerWithRows(cardRows(2));
+  await shortcut(page, "Събота и неделя").click();
+  await expect(marked(page)).toHaveText(["Събота и неделя"]);
+  await expect(cards(page)).toHaveCount(2);
+
+  await page.reload();
+
+  await expect(marked(page)).toHaveText(["Събота и неделя"]);
+  await expect(cards(page)).toHaveCount(2);
+
+  await page.goBack();
+
+  await expect(page).toHaveURL(/\/\?age=5$/);
+  await expect(page.getByText("Избрани филтри: дете на 5 г.")).toBeVisible();
+  await expect(marked(page)).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(25);
+});
+
+test("a lost connection: a shortcut gives the error page", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(26));
+  await page.goto("/");
+  await waitForScripts(page);
+
+  await app.database.whileUnreachable(async () => {
+    await shortcut(page, "Сутрин").click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Нещо се обърка",
+    );
+  });
+
+  await expect(cards(page)).toHaveCount(0);
+});
+
+test("a lost connection: the shortcut already chosen keeps the old list", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(30));
+  await page.goto("/?price=free");
+  await waitForScripts(page);
+  await scrollToEnd(page);
+  await expect(cards(page)).toHaveCount(30);
+  await openPanel(page);
+  await page.route(/\.data(\?|$)/, (route) => route.abort());
+
+  await shortcut(page, "Безплатни").click();
+
+  await expect(
+    page.getByRole("paragraph").filter({ hasText: "Списъкът може да е остарял." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Опитайте отново" }),
+  ).toBeVisible();
+  await expect(cards(page)).toHaveCount(30);
+  await expect(marked(page)).toHaveText(["Безплатни"]);
+  await expect(box(page, "Събота")).toBeHidden();
+  // The keyboard goes on from the shortcut.
+  await page.keyboard.press("Tab");
+  await expect(shortcut(page, "Сутрин")).toBeFocused();
+});
+
+test("another shortcut keeps the focus until its list is there", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(2));
+  await page.goto("/?price=free");
+  await waitForScripts(page);
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\.data(\?|$)/, async (route) => {
+    await released;
+    await route.continue();
+  });
+  const asked = page.waitForRequest(/\.data(\?|$)/);
+  await shortcut(page, "Сутрин").focus();
+
+  await page.keyboard.press("Enter");
+
+  await asked;
+  await expect(shortcut(page, "Сутрин")).toBeFocused();
+  release();
+  await expect(marked(page)).toHaveText(["Сутрин"]);
+  await expect(
+    page.getByRole("heading", { name: "Предстоящи събития" }),
+  ).toBeFocused();
+});
+
+test("Chosen in the panel: the shortcut is marked until one more is chosen", async ({
+  app,
+  page,
+}) => {
+  app.database.answerWithRows(cardRows(26));
+  await page.goto("/");
+  await waitForScripts(page);
+  const weekend = shortcut(page, "Събота и неделя");
+  await expect(weekend).toBeVisible();
+  await expect(marked(page)).toHaveCount(0);
+  await expect(weekend.locator("svg")).toHaveCount(0);
+
+  await openPanel(page);
+  await box(page, "Събота").check();
+  await box(page, "Неделя").check();
+  await apply(page).click();
+
+  await expect(marked(page)).toHaveText(["Събота и неделя"]);
+  // A tick, not only a colour.
+  await expect(weekend.locator("svg")).toBeVisible();
+  await expect(weekend).toHaveCSS("background-color", "rgb(251, 230, 162)");
+
+  await openPanel(page);
+  await list(page, "Възраст на детето").selectOption("5 г.");
+  await apply(page).click();
+
+  await expect(page).toHaveURL(/age=5$/);
+  await expect(marked(page)).toHaveCount(0);
+  await expect(weekend.locator("svg")).toHaveCount(0);
+});
+
+type Place = { x: number; y: number; width: number; height: number };
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`Narrow phone: filters and shortcuts fit ${width} pixels`, async ({
+    app,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    app.database.answerWithRows(cardRows(1));
+
+    for (const address of [
+      "/",
+      "/?day=6&day=7",
+      "/?price=free",
+      "/?time=morning",
+    ]) {
+      for (const opened of [false, true]) {
+        await page.goto(address);
+        if (opened) await openPanel(page);
+        expect(
+          await page.evaluate("document.documentElement.scrollWidth"),
+        ).toBeLessThanOrEqual(width);
+
+        const parts = [
+          page.locator("details"),
+          ...SHORTCUTS.map((name) => shortcut(page, name)),
+        ];
+        let before: Place | null = null;
+        for (const part of parts) {
+          const place: Place = (await part.boundingBox())!;
+          expect(place.height).toBeGreaterThanOrEqual(44);
+          expect(place.x).toBeGreaterThanOrEqual(0);
+          expect(place.x + place.width).toBeLessThanOrEqual(width);
+          const { scrollWidth, clientWidth } = await part.evaluate(sizes);
+          expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+          // Beside the part before or below it, also when the panel is open.
+          expect(
+            before === null ||
+              place.x >= before.x + before.width ||
+              place.y >= before.y + before.height,
+          ).toBe(true);
+          before = place;
+        }
+      }
+    }
+  });
+}

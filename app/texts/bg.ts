@@ -1,5 +1,5 @@
 // The deployment runs this file in plain Node.js, so it can import only types.
-import type { EventFilters } from "../domain/event-filters";
+import type { EventFilters, Shortcut } from "../domain/event-filters";
 import type {
   DateMistake,
   DateRow,
@@ -10,6 +10,7 @@ import type { SubmissionNotice } from "../domain/submission-step";
 
 export const texts = {
   siteName: "Детски събития в София",
+  headline: "Къде с децата?",
   siteDescription: "Събития за деца в София на едно място.",
   upcomingEvents: "Предстоящи събития",
   moreEvents: "Още събития",
@@ -155,6 +156,13 @@ export const priceNames = {
   free: "Безплатно",
   "10": "До 10 €",
   "20": "До 20 €",
+};
+
+/** Links to common choices of filters. */
+export const shortcutNames: Record<Shortcut, string> = {
+  weekend: "Събота и неделя",
+  free: "Безплатни",
+  morning: "Сутрин",
 };
 
 /** Why what a visitor sent didn't lead on, and what to do. */
@@ -420,23 +428,41 @@ const sofiaYear = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+/** What a calendar page shows of a day; read in this order, it is the heading. */
+export type DayParts = {
+  weekday: string;
+  date: string;
+  month: string;
+  /** Null when it is the current one. */
+  year: string | null;
+};
+
 /**
- * A YYYY-MM-DD date. It has the year unless that is the current one in Sofia at
- * `now`, an ISO 8601 moment. Without `now` it always has it.
+ * The parts of a YYYY-MM-DD date. The year is left out when it is the current
+ * one in Sofia at `now`, an ISO 8601 moment. Without `now` it is always there.
  */
-function formatDate(day: string, now: string | null): string {
+export function dayParts(day: string, now: string | null): DayParts {
   // A date without a time is midnight in UTC, so only UTC gives it back.
   const date = new Date(day);
   const year = String(date.getUTCFullYear());
-  const text = `${date.getUTCDate()} ${months[date.getUTCMonth()]}`;
-  return now !== null && year === sofiaYear.format(new Date(now))
-    ? text
-    : `${text} ${year} г.`;
+  const isThisYear = now !== null && year === sofiaYear.format(new Date(now));
+  return {
+    weekday: weekdays[date.getUTCDay()],
+    date: String(date.getUTCDate()),
+    month: months[date.getUTCMonth()],
+    year: isThisYear ? null : `${year} г.`,
+  };
+}
+
+/** `day` and `now` as for `dayParts`. */
+function formatDate(day: string, now: string | null): string {
+  const { date, month, year } = dayParts(day, now);
+  return year === null ? `${date} ${month}` : `${date} ${month} ${year}`;
 }
 
 /** The same date as a heading, with its weekday. */
 export function formatDay(day: string, now: string | null): string {
-  return `${weekdays[new Date(day).getUTCDay()]}, ${formatDate(day, now)}`;
+  return `${dayParts(day, now).weekday}, ${formatDate(day, now)}`;
 }
 
 /** `day` and `now` as for `formatDay`. */

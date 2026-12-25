@@ -285,3 +285,19 @@ test.describe("without scripts", () => {
     await expect(page.getByRole("button")).toHaveCount(0);
   });
 });
+
+for (const [screen, width] of [
+  ["a phone", 390],
+  ["a large phone", 479],
+  ["a wide screen", 1280],
+] as const) {
+  test(`${screen} shows nearly the whole drawing`, async ({ app, page }) => {
+    app.database.answerWithEvents([event]);
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(ADDRESS);
+
+    const box = (await page.locator("img").boundingBox())!;
+    // The drawings are 160 x 100, and fill the width.
+    expect(box.height / (box.width * (100 / 160))).toBeGreaterThan(0.9);
+  });
+}

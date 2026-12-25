@@ -21,11 +21,13 @@ official sources ──► collection job (GitHub, daily) ┤
 3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites. The page for deciding on an event (flow 12) has `strict-origin` instead.
 4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
+6. Every page has a header with the site's name. `App` in `app/root.tsx` adds it to every page but the home page, which has a larger opening of its own. Only the error pages of the home page and of the root bring their own header. The name leads home, in a new tab on the two pages with the form for an event, so that nothing typed is lost.
+7. Fonts and drawings are files of the site under `/assets/`, so showing a page asks no other company for them. The page asks early (`preload`) for the Cyrillic heading font.
 
 ### Flow 2: list upcoming events
 1. `GET /` and `GET /?page=2` are complete pages of 25 cards, each with a link to the next. The filters are in the address too, for example `/?day=6&day=7&age=5&page=2`. `app/domain/event-filters.ts` reads and writes them. A page number that isn't 1 to 400, or a filter with an unknown value, is a 404, before any database call.
 2. The loader in `app/routes/home.tsx` takes the current moment once and calls `loadEventPage()` in `app/lib/event-page.server.ts`, which reads the cards within 3 seconds.
-3. The page groups the cards by day. Events that may not match the filters, because they don't state a detail, are marked `unsure` and form a second part below. It uses the loader's moment, not the browser's clock, so the server and the browser render the same text.
+3. The page groups the cards by day. Events that may not match the filters, because they don't state a detail, are marked `unsure` and form a second part below. It uses the loader's moment, not the browser's clock, so the server and the browser render the same text. Each day starts with a calendar page. The colours of days and cards go by their place in the list (`app/domain/list-colours.ts`), and an event's drawing follows from its ID (`app/domain/event-drawing.ts`), as on its own page.
 4. If the cards can't be loaded, `event_list_failed` is logged with its cause and a request ID, and the answer is the error page with status 503.
 5. `GET /upcoming-events?page=2&from=<moment>` (`app/routes/upcoming-events.ts`) gives the same cards as JSON, `{ cards, hasMore }`, for loading more while a parent scrolls (flow 3). It takes the same filters. `from` is the moment the home page was made for, which the home page hands to the browser, so that events ending in the meantime don't shift the pages.
 6. The page and the moment are required. The moment must be written as `toISOString()` writes it and must not be in the future. A wrong or missing value is a 404, before any database call; a failed load is a 503, logged like the home page's. All answers are JSON and are never cached.
@@ -49,7 +51,7 @@ official sources ──► collection job (GitHub, daily) ┤
 8. With scripts, a button shares the event's title and address. `useShare()` in `app/lib/use-share.ts` uses the device's own sharing and, where there is none or it fails, copies the address and says whether that worked. The address is the page's own, without query or hash.
 
 ### Flow 5: return to the list
-1. Filters are part of the list's address, so each choice has a list of its own. Going back shows the earlier choice with its list. Applying or clearing filters first forgets the list kept for the new address, in `app/lib/use-filter-changes.ts`, so that the result starts from its top.
+1. Filters are part of the list's address, so each choice has a list of its own. Going back shows the earlier choice with its list. Applying or clearing filters first forgets the list kept for the new address, in `app/lib/use-filter-changes.ts`, so that the result starts from its top. The shortcuts, links to common filters, do the same when they open in the same tab.
 2. After each change the home page saves its list in the browser's `sessionStorage`, under the list's address: the cards, the page that was opened and the last one loaded, the moment the list was made for, and the card that was opened. `app/lib/saved-list.ts` reads and writes it. The key has a version number, to be raised when the shape of the list or of a card changes.
 3. Going back from an event runs the `clientLoader` of `app/routes/home.tsx`; the first load of a page doesn't. A saved list that is at most one hour old (`isOutdated()` in `app/domain/event-list.ts`) is shown at once, without asking the server, so this also works without a connection. Online it works even after the event page was reloaded, because browsers keep the list's code (flow 1); with the development server it doesn't. Otherwise the server gives a new list, shown from its top (flow 6).
 4. The saved cards are there at the first render, so React Router finds the full height and restores the place. The opened card gets the focus. A load that was running or had failed starts again when the end of the list is near.
@@ -66,7 +68,7 @@ official sources ──► collection job (GitHub, daily) ┤
 7. The list's moment is the server's, and "now" is the phone's. A phone more than one hour ahead refreshes each time the page is opened or returned to, but only once.
 
 ### Flow 7: send an event for approval
-1. `GET /submit-event` is an empty form, open to anyone. The home page links to it above the filters, also when the list is empty. Beside the field for the email, the form links to the privacy notice (flow 8), which opens in a new tab so that nothing typed is lost.
+1. `GET /submit-event` is an empty form, open to anyone. The home page links to it in its opening, also when the list is empty. Beside the field for the email, the form links to the privacy notice (flow 8), which opens in a new tab so that nothing typed is lost.
 2. Each step is a POST to the same address, with the whole form in it. The pressed button's `intent` says what to do in `app/routes/submit-event.tsx`: `add-date` gives the form with one more row, up to ten, and checks nothing. `edit` gives the form back from the preview. `send` sends the event. Anything else is checked like `preview`.
 3. `readSubmissionRequest()` in `app/lib/submission-request.server.ts` turns the request into the form as typed. `readFormFields()` counts while reading and stops above 64 kB, which is a 413 with a page of its own. Missing, repeated or unknown fields never cause an error.
 4. `parseSubmission()` in `app/domain/submission.ts` checks it. With mistakes the answer is a 422: the form with everything typed, each mistake beside its field, and a list of links to the fields above it.
@@ -165,7 +167,7 @@ official sources ──► collection job (GitHub, daily) ┤
 |---|---|
 | `workers/app.ts` | Entry point on Cloudflare Workers; adds the headers that all its answers have, and starts the scheduled run |
 | `public/_headers` | The headers of the built files, which Cloudflare serves without the Worker |
-| `app/root.tsx` | Page shell, with the bar that says the next page is loading |
+| `app/root.tsx` | Page shell, with the header and the bar that says the next page is loading |
 | `app/routes/error-page.tsx` | Error page, for the shell and for each page |
 | `app/routes.ts`, `app/routes/` | Addresses, pages and endpoints |
 | `app/components/` | Parts of a page that only display what they are given |
@@ -190,7 +192,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/use-review-answer.ts` | Moves the focus after an answer on the page for deciding, and remembers that an event is over |
 | `app/lib/use-submission-steps.ts` | Decides which step of sending an event the open page shows, also after Back, and moves the focus |
 | `app/lib/use-event-list.ts` | Loads more events in the browser while a parent scrolls |
-| `app/lib/use-filter-changes.ts` | Applies and clears filters without opening the page again |
+| `app/lib/use-filter-changes.ts` | Applies and clears filters and follows the shortcuts without opening the page again |
 | `app/lib/use-list-refresh.ts` | Loads an old list again when a parent returns to it |
 | `app/lib/saved-list.ts` | Keeps the list in the browser while an event is open, and remembers the one on the screen |
 | `app/lib/opened-from-list.ts` | Marks an event opened from the list, and tells a plain click from one for a new tab |
@@ -198,7 +200,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, checking email addresses and the email settings, turning texts into an email; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, the colours of days and cards, which drawing an event has, checking email addresses and the email settings, turning texts into an email; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |

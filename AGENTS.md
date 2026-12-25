@@ -47,6 +47,9 @@ app/lib/               shared code; files ending in .server.ts never reach the b
 app/domain/            types and rules that need no database, used by server and browser
 app/domain/listing.ts  the pages that search engines may list; a new public page is added here
 app/texts/             interface text in Bulgarian, kept apart from code
+app/drawings/          the drawings on cards and event pages
+app/scene/             the drawing of Sofia that opens the home page
+app/fonts/             the site's fonts and their licence
 workers/app.ts         entry point on Cloudflare Workers; sets the headers of pages and endpoints
 public/_headers        headers of the built files, which don't pass through the Worker
 supabase/migrations/   database changes
@@ -55,6 +58,7 @@ scripts/               deployment, the check of a built site, the daily checks f
 tests/                 automated tests, *.test.ts; browser tests are tests/browser/*.spec.ts
 docs/product/          brief and roadmap
 docs/architecture.md   how the parts fit together today
+docs/design.md         how the site looks: colours, fonts, corners, drawings
 docs/deployment.md     the owner's guide to putting the site online and collecting events
 docs/sources/          what each source allows; no source is collected without a record and its permission
 docs/adr/              architecture decisions; do not reverse these without a new ADR
@@ -80,6 +84,7 @@ Business rules: those that decide what is on a page live in database functions (
 - Check all input on the server with a function in `app/domain/` that accepts only what it knows, such as `parseSubmission()` or `parseFilters()`. There is no schema library; adding one needs an ADR.
 - Keep secrets and database code on the server, in `.server.ts` files. Never give a secret the `VITE_` prefix: Vite puts those in the browser code.
 - Interface text goes in `app/texts/`, not in components.
+- Before you change how a page looks, read `docs/design.md`.
 - Database changes go through a migration file. Never edit a migration that has been applied elsewhere.
 - A migration must keep the previous version of the site working: a deployment changes the database first, and the old site runs on it until the new one is published.
 - Never log personal data.

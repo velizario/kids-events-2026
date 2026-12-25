@@ -113,6 +113,19 @@ async function openEvent(page: Page, number: number) {
   return place;
 }
 
+test("the site's name opens the list from its start", async ({ app, page }) => {
+  await openList(app, page, { count: 60, shown: 50 });
+  await openEvent(page, 40);
+
+  await page.getByRole("link", { name: "Детски събития в София" }).tap();
+
+  await expect(pageTitle(page)).toHaveText("Детски събития в София");
+  await expect(cards(page)).toHaveCount(25);
+  await expect.poll(() => scriptsRun(page)).toBe(true);
+  await settle(page);
+  expect(await scrollPlace(page)).toBe(0);
+});
+
 for (const [way, goBack] of [
   ["the browser", (page: Page) => page.goBack()],
   ["the event page's link", (page: Page) => toList(page).tap()],
@@ -686,9 +699,8 @@ for (const width of [320, 390]) {
       );
 
       const text = (await notice(page).boundingBox())!;
-      // Past the link to the form and the filter panel.
-      await page.keyboard.press("Tab");
-      await page.keyboard.press("Tab");
+      // Past the link to the form, the filter panel and three shortcuts.
+      for (let stop = 1; stop <= 5; stop++) await page.keyboard.press("Tab");
       for (let number = 1; number <= 8; number++) {
         await page.keyboard.press("Tab");
         await expect(cardLink(page, number)).toBeFocused();

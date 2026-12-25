@@ -4,13 +4,28 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useMatches,
   useNavigation,
 } from "react-router";
 
 import { LoadingBar } from "./components/loading-bar";
+import { SiteHeader } from "./components/site-header";
 import { hasAccounts } from "./lib/accounts-setting.server";
 import type { Route } from "./+types/root";
 import "./app.css";
+import headingFont from "./fonts/sofia-sans-extra-condensed-cyrillic.woff2?url";
+
+/** The largest text of a page, so its font is asked for before the styles. */
+export const links: Route.LinksFunction = () => [
+  {
+    rel: "preload",
+    href: headingFont,
+    as: "font",
+    type: "font/woff2",
+    // Fonts are always asked for like this; without it they'd be loaded twice.
+    crossOrigin: "anonymous",
+  },
+];
 
 export function loader({ request }: Route.LoaderArgs) {
   return { hasAccounts: hasAccounts(), origin: new URL(request.url).origin };
@@ -39,15 +54,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Following the site's name in the same tab would lose a typed event. */
+const PAGES_WITH_EVENT_FORM = ["routes/submit-event", "routes/change-event"];
+
 export default function App() {
   const navigation = useNavigation();
+  // The home page has an opening of its own, and its error page a header.
+  const pageId = useMatches().at(-1)?.id ?? "";
+  const isHome = pageId === "routes/home";
 
   return (
     <>
       <LoadingBar loading={navigation.state !== "idle"} />
+      {!isHome && (
+        <SiteHeader inNewTab={PAGES_WITH_EVENT_FORM.includes(pageId)} />
+      )}
       <Outlet />
     </>
   );
 }
 
-export { ErrorPage as ErrorBoundary } from "./routes/error-page";
+export { ErrorPageWithHeader as ErrorBoundary } from "./routes/error-page";

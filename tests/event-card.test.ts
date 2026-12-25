@@ -42,7 +42,10 @@ function render(changes: Partial<EventCard> = {}): string {
     createElement(
       MemoryRouter,
       null,
-      createElement(EventCardView, { card: { ...complete, ...changes } }),
+      createElement(EventCardView, {
+        card: { ...complete, ...changes },
+        colour: "rose",
+      }),
     ),
   );
 }
@@ -108,6 +111,18 @@ describe("event card", () => {
     expect(price(8, null)).toBe("от 8 €");
   });
 
+  test("writes only a price that is stated in large letters", () => {
+    const lastFact = (changes: Partial<EventCard>) =>
+      render(changes).match(/<span class="([^"]*)">[^<]*<\/span><\/p>/)![1];
+
+    expect(lastFact({})).toContain("font-heading");
+    // Only a highest price isn't shown as a price.
+    expect(price(null, 10)).toBe("цена: не е посочена");
+    expect(lastFact({ priceMin: null, priceMax: 10 })).not.toContain(
+      "font-heading",
+    );
+  });
+
   test("says free only when both prices are zero", () => {
     expect(price(0, 0)).toBe("Безплатно");
     expect(price(0, null)).toBe("от 0 €");
@@ -140,21 +155,21 @@ describe("event card", () => {
     expect(times({ performances: [{ startsAt, endsAt: null }] })).toBe(shown);
   });
 
-  test.each<[EventCategory, string]>([
-    ["theatre", "🎭"],
-    ["workshop", "🎨"],
-    ["concert", "🎻"],
-    ["museum", "🔭"],
-    ["festival", "🎪"],
-    ["sport", "⚽"],
-    ["other", "⭐"],
-  ])("has a picture for %s, hidden from screen readers", (category, emoji) => {
+  test.each<EventCategory>([
+    "theatre",
+    "workshop",
+    "concert",
+    "museum",
+    "festival",
+    "sport",
+    "other",
+  ])("has a picture for %s, hidden from screen readers", (category) => {
     const html = render({ category });
 
-    expect(html).toMatch(
-      new RegExp(`<div aria-hidden="true"[^>]*>${emoji}</div>`),
-    );
-    expect(html.split(emoji)).toHaveLength(2);
+    const [picture, ...others] = html.match(/<img\b[^>]*>/g)!;
+    expect(picture).toContain(`/${category}-`);
+    expect(picture).toContain('alt=""');
+    expect(others).toEqual([]);
   });
 
   test("has one link, named by the title, to the event's page", () => {

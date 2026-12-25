@@ -95,6 +95,20 @@ describe("the page", () => {
     expect(buttons(page)).toEqual([adminTexts.hide, adminTexts.block]);
   });
 
+  test("the drawing is the one of the public page", async () => {
+    // Events with IDs in a row have different drawings.
+    for (const event_id of [ID, ID.replace(/1$/, "2")]) {
+      app.database.answerWithEvents([add({ event_id })]);
+      const own = await browser.open(`/admin/events/${event_id}`);
+      const open = await browser.open(`/events/${event_id}`);
+      const drawing = own.page.querySelector("main img")?.getAttribute("src");
+      expect(drawing).toContain("workshop");
+      expect(open.page.querySelector("main img")!.getAttribute("src")).toBe(
+        drawing,
+      );
+    }
+  });
+
   test("Sender no longer known: a collected event offers no blocking", async () => {
     collected();
     const { page } = await browser.open(PAGE);

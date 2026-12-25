@@ -68,6 +68,21 @@ export const NO_FILTERS: EventFilters = {
   price: null,
 };
 
+/** Common choices, in the order in which the page offers them. */
+export const SHORTCUTS = {
+  weekend: { ...NO_FILTERS, days: [6, 7] },
+  free: { ...NO_FILTERS, price: "free" },
+  morning: { ...NO_FILTERS, times: ["morning"] },
+} satisfies Record<string, EventFilters>;
+export type Shortcut = keyof typeof SHORTCUTS;
+
+/** The shortcut that stands for exactly these filters, or null. */
+export function chosenShortcut(filters: EventFilters): Shortcut | null {
+  const names = Object.keys(SHORTCUTS) as Shortcut[];
+  const query = filterQuery(filters);
+  return names.find((name) => filterQuery(SHORTCUTS[name]) === query) ?? null;
+}
+
 /**
  * The filters in an address, or null if one has a value that isn't offered. An
  * empty value is no choice: a form without scripts sends those too.

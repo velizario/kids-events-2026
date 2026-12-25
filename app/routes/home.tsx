@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { data, useLocation } from "react-router";
 
-import { EventCardView } from "../components/event-card";
+import { CalendarPage } from "../components/calendar-page";
+import { CARD_CORNERS, EventCardView } from "../components/event-card";
 import { EventFilterPanel } from "../components/event-filters";
 import { EventListEnd } from "../components/event-list-end";
+import { HomeFoot } from "../components/home-foot";
+import { HomeOpening } from "../components/home-opening";
 import { ListRefresh } from "../components/list-refresh";
-import type { EventCard } from "../domain/event-card";
+import { SIDES } from "../components/page-sides";
 import {
   type EventFilters,
   filterQuery,
@@ -13,7 +16,17 @@ import {
   NO_FILTERS,
   parseFilters,
 } from "../domain/event-filters";
-import { groupByDay, isOutdated, loadedSoFar } from "../domain/event-list";
+import {
+  type EventDay,
+  groupByDay,
+  isOutdated,
+  loadedSoFar,
+} from "../domain/event-list";
+import {
+  cardColour,
+  type DayColour,
+  dayColour,
+} from "../domain/list-colours";
 import { isWholeList } from "../domain/listing";
 import { parsePageNumber } from "../domain/page-number";
 import { loadEventPage } from "../lib/event-page.server";
@@ -31,11 +44,10 @@ import { useEventList } from "../lib/use-event-list";
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { useFilterChanges } from "../lib/use-filter-changes";
 import { useListRefresh } from "../lib/use-list-refresh";
-import { accountTexts } from "../texts/accounts-bg";
-import { formatDay, texts } from "../texts/bg";
+import { texts } from "../texts/bg";
 import type { Route } from "./+types/home";
 
-export { ErrorPage as ErrorBoundary } from "./error-page";
+export { ErrorPageWithHeader as ErrorBoundary } from "./error-page";
 
 export function meta({ loaderData }: Route.MetaArgs) {
   // Without a list the error page has its own title.
@@ -67,6 +79,19 @@ export async function loader({
     openedCard: null,
   };
 }
+
+const dayBackgrounds: Record<DayColour, string> = {
+  sky: "bg-day-sky",
+  cream: "bg-day-cream",
+  pink: "bg-day-pink",
+};
+
+/**
+ * Below the large corner of the day before, this day's colour shows. It lies
+ * under all days, also under that one.
+ */
+const UNDER_LAST_CORNER =
+  "before:absolute before:inset-x-0 before:bottom-full before:-z-10 before:h-20 before:bg-inherit";
 
 const ANSWER_TIMEOUT_MS = 10_000;
 
@@ -116,10 +141,6 @@ async function answerInTime<T>(answer: Promise<T>): Promise<T> {
   }
 }
 
-function isWeekend(day: string): boolean {
-  return new Date(day).getUTCDay() % 6 === 0;
-}
-
 function isSameCard(card: OpenedCard, other: OpenedCard | null): boolean {
   return card.eventId === other?.eventId && card.day === other.day;
 }
@@ -135,9 +156,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const filters = useFilters();
   const hasAccounts = useHasAccounts();
   const { search } = useLocation();
-  const { applyFilters, clearFilters } = useFilterChanges();
+  const { applyFilters, clearFilters, followShortcut } = useFilterChanges();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const failed = refreshFailedAt !== undefined;
+  const [firstCard] = loaderData.cards;
+  const startsWithDay = firstCard !== undefined && !firstCard.unsure;
   const { refreshing, refresh } = useListRefresh(asOf, startAtTop === true || failed);
 
   useEffect(() => {
@@ -151,48 +174,43 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   }, [startAtTop, asOf]);
 
   return (
-    <main className="mx-auto max-w-xl p-6">
+    <div className="flex min-h-svh flex-col">
       {isWholeList(new URLSearchParams(search)) && <PageAddress path="/" />}
-      <h1 className="text-3xl font-bold">{texts.siteName}</h1>
-      <a href="/submit-event" className="mt-1 inline-block py-2 underline">
-        {texts.submitTitle}
-      </a>
-      {hasAccounts && (
-        <a href="/my-events" className="block w-fit py-2 underline">
-          {accountTexts.forOrganisers}
-        </a>
-      )}
-      <h2
-        ref={headingRef}
-        tabIndex={-1}
-        className="mt-2 text-xl font-bold outline-hidden"
-      >
-        {texts.upcomingEvents}
-      </h2>
-      {/* Made anew when the filters change: closed, with the current choice. */}
-      <EventFilterPanel
-        key={filterQuery(filters)}
-        filters={filters}
-        onApply={applyFilters}
-        onClear={clearFilters}
-      />
-      {/* A new list starts afresh, without what the old one was doing. */}
-      <UpcomingEvents key={asOf} loaded={loaderData} filters={filters} />
-      <ListRefresh
-        result={failed ? "failed" : startAtTop ? "refreshed" : null}
-        attempt={refreshFailedAt ?? asOf}
-        refreshing={refreshing}
-        onTryAgain={refresh}
-      />
-      <p className="mt-8 flex flex-wrap gap-x-4 text-muted">
-        <a href="/terms" className="py-2 underline">
-          {texts.toTerms}
-        </a>
-        <a href="/privacy" className="py-2 underline">
-          {texts.toPrivacy}
-        </a>
-      </p>
-    </main>
+      <HomeOpening hasAccounts={hasAccounts} />
+      <main className="grow pb-6">
+        {/* The filters stand on the first day's colour, if a day follows them. */}
+        <div
+          className={`pt-4.5 min-[47.5rem]:pt-6 ${startsWithDay ? dayBackgrounds[dayColour(0)] : "pb-8"} ${SIDES}`}
+        >
+          {/* Only heard: it gets the focus with each new list. */}
+          <h2 ref={headingRef} tabIndex={-1} className="sr-only outline-hidden">
+            {texts.upcomingEvents}
+          </h2>
+          {/* Made anew when the filters change: closed, with the current choice. */}
+          <EventFilterPanel
+            key={filterQuery(filters)}
+            filters={filters}
+            onApply={applyFilters}
+            onClear={clearFilters}
+            onShortcut={followShortcut}
+          />
+        </div>
+        {/* A new list starts afresh, without what the old one was doing. */}
+        <UpcomingEvents
+          key={asOf}
+          loaded={loaderData}
+          filters={filters}
+          hasNotice={failed}
+        />
+        <ListRefresh
+          result={failed ? "failed" : startAtTop ? "refreshed" : null}
+          attempt={refreshFailedAt ?? asOf}
+          refreshing={refreshing}
+          onTryAgain={refresh}
+        />
+      </main>
+      <HomeFoot hasAccounts={hasAccounts} />
+    </div>
   );
 }
 
@@ -200,9 +218,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 function UpcomingEvents({
   loaded,
   filters,
+  hasNotice,
 }: {
   loaded: SavedList;
   filters: EventFilters;
+  /** Whether the notice of `ListRefresh` lies over the page. */
+  hasNotice: boolean;
 }) {
   const { firstPage, asOf, openedCard: returnedFrom } = loaded;
   const { list, addedCount, endRef, tryAgain } = useEventList(loaded, filters);
@@ -211,8 +232,8 @@ function UpcomingEvents({
   const returnedFromRef = useRef<HTMLAnchorElement>(null);
   const [openedCard, setOpenedCard] = useState<OpenedCard | null>(returnedFrom);
   const address = listAddress(useLocation());
-  const matches = cards.filter((card) => !card.unsure);
-  const unsureCards = cards.filter((card) => card.unsure);
+  const matchDays = groupByDay(cards.filter((card) => !card.unsure));
+  const unsureDays = groupByDay(cards.filter((card) => card.unsure));
 
   useEffect(() => {
     const shown = { ...loadedSoFar(list), firstPage, asOf, openedCard };
@@ -232,28 +253,42 @@ function UpcomingEvents({
     tryAgain();
   }
 
-  /** Each part of the list needs a name of its own: both can have a day. */
-  const renderDays = (part: string, partCards: EventCard[]) =>
-    groupByDay(partCards).map(({ day, cards: dayCards }) => {
+  /**
+   * Each part of the list needs a name of its own: both can have a day. The
+   * colours go on from `daysBefore`, the number of days in the part before.
+   */
+  const renderDays = (part: string, partDays: EventDay[], daysBefore = 0) =>
+    partDays.map(({ day, cards: dayCards }, index) => {
       const headingId = `${part}-${day}`;
+      const place = daysBefore + index;
       return (
-        <section key={day} aria-labelledby={headingId} className="mt-6">
-          <h2
+        <section
+          key={day}
+          aria-labelledby={headingId}
+          className={`relative rounded-br-[5rem] pt-7.5 pb-22.5 min-[56.25rem]:grid min-[56.25rem]:grid-cols-[auto_minmax(0,1fr)] min-[56.25rem]:items-start min-[56.25rem]:gap-x-7 ${SIDES} ${dayBackgrounds[dayColour(place)]} ${index > 0 ? UNDER_LAST_CORNER : ""}`}
+        >
+          {/* It stops below the loading bar, which lies over the page. */}
+          <CalendarPage
             id={headingId}
-            className={`text-lg font-bold ${isWeekend(day) ? "rounded-xl bg-tile-sun px-4 py-1" : "py-1"}`}
-          >
-            {formatDay(day, asOf)}
-          </h2>
+            className="relative min-[56.25rem]:sticky min-[56.25rem]:top-14"
+            day={day}
+            asOf={asOf}
+          />
           {/* Safari doesn't announce a list without bullets unless it has the role. */}
-          <ul role="list" className="mt-3 space-y-4">
-            {dayCards.map((card) => (
+          <ul
+            role="list"
+            className="mt-6 grid grid-cols-1 gap-4.5 min-[47.5rem]:grid-cols-2 min-[47.5rem]:gap-6.5 min-[56.25rem]:mt-0 min-[56.25rem]:gap-5 min-[68rem]:grid-cols-3"
+          >
+            {dayCards.map((card, cardPlace) => (
               <li
                 key={card.eventId}
                 ref={card === cards.at(-1) ? lastCardRef : undefined}
                 tabIndex={-1}
+                className={CARD_CORNERS}
               >
                 <EventCardView
                   card={card}
+                  colour={cardColour(place, cardPlace)}
                   linkRef={
                     isSameCard(card, returnedFrom) ? returnedFromRef : undefined
                   }
@@ -270,20 +305,24 @@ function UpcomingEvents({
 
   return (
     // What gets the focus must not end up behind the notice.
-    <div className="[&_a]:scroll-mb-40 [&_button]:scroll-mb-40">
-      {renderDays("day", matches)}
-      {unsureCards.length > 0 && (
+    <div
+      className={`isolate ${hasNotice ? "[&_a]:scroll-mb-40 [&_button]:scroll-mb-40" : ""}`}
+    >
+      {renderDays("day", matchDays)}
+      {unsureDays.length > 0 && (
         <>
-          {firstPage === 1 && matches.length === 0 && (
-            <p className="mt-6">{texts.noCertainMatch}</p>
-          )}
-          <h2 className="mt-8 text-xl font-bold">{texts.unsureEvents}</h2>
-          <p className="mt-1 text-muted">{texts.unsureReason}</p>
-          {renderDays("unsure", unsureCards)}
+          <div className={`pb-8 ${matchDays.length > 0 ? "pt-10" : ""} ${SIDES}`}>
+            {firstPage === 1 && matchDays.length === 0 && (
+              <p className="mb-6">{texts.noCertainMatch}</p>
+            )}
+            <h2 className="text-xl font-bold">{texts.unsureEvents}</h2>
+            <p className="mt-1 max-w-xl text-muted">{texts.unsureReason}</p>
+          </div>
+          {renderDays("unsure", unsureDays, matchDays.length)}
         </>
       )}
 
-      <div ref={endRef}>
+      <div ref={endRef} className={SIDES}>
         <EventListEnd
           status={status}
           cardCount={cards.length}
@@ -294,12 +333,14 @@ function UpcomingEvents({
         />
       </div>
       {firstPage > 1 && (
-        <a
-          href={listHref(filters)}
-          className="mt-4 inline-block py-2 underline"
-        >
-          {texts.backToListStart}
-        </a>
+        <div className={SIDES}>
+          <a
+            href={listHref(filters)}
+            className="mt-4 inline-block py-2 underline"
+          >
+            {texts.backToListStart}
+          </a>
+        </div>
       )}
     </div>
   );

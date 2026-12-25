@@ -2,6 +2,8 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 // Separate from vite.config.ts, because the tests start the app themselves.
 export default defineConfig({
+  // Drawings keep the names of their files, as in vite.config.ts.
+  build: { assetsInlineLimit: 0 },
   test: {
     include: ["tests/**/*.test.ts"],
     // These need the local database (`npm run verify:db`) or a build

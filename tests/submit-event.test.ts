@@ -522,13 +522,14 @@ describe("the preview", () => {
     const { page } = await post("preview", EVERYTHING);
 
     expect(page.querySelectorAll("a").map(({ text }) => text)).toEqual([
+      "Детски събития в София (отваря се в нов раздел)",
       "Упътване (отваря се в нов раздел)",
       "Към сайта на организатора (отваря се в нов раздел)",
     ]);
-    // Coming back from another site could give an empty form.
+    // Coming back from another page could give an empty form.
     expect(
       page.querySelectorAll("a").map((link) => link.getAttribute("target")),
-    ).toEqual(["_blank", "_blank"]);
+    ).toEqual(["_blank", "_blank", "_blank"]);
     expect(buttons(page)).toEqual(["send", "edit"]);
   });
 

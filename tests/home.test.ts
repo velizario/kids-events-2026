@@ -2,6 +2,8 @@ import { parse } from "node-html-parser";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { AREA_NAMES } from "../app/domain/event-filters";
+import { sofiaDay } from "../app/domain/event-details";
+import { formatDay } from "../app/texts/bg";
 
 import { startApp } from "./app-server";
 import type { CardRow } from "./stand-in-database";
@@ -76,8 +78,11 @@ function linksOf(html: string): Record<string, string> {
 const titles = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => `Събитие ${from + i}`);
 
-/** The links at the foot of the page. */
+/** The shortcuts, and the links at the foot of the page. */
 const ALWAYS = {
+  "Събота и неделя": "/?day=6&amp;day=7",
+  Безплатни: "/?price=free",
+  Сутрин: "/?time=morning",
   "Условия за ползване": "/terms",
   "Лични данни": "/privacy",
 };
@@ -203,6 +208,41 @@ test.each([
   expect(textsOf(form.html, "h1")).toEqual(["Изпратете събитие"]);
 }, 30_000);
 
+test.each([
+  ["with events", "/", 30],
+  ["No events", "/", 0],
+  ["on a later page", "/?page=2", 30],
+  ["with filters", "/?age=5", 3],
+  ["No events, with filters", "/?age=5", 0],
+])("the page opens with what it is for, %s", async (_, address, count) => {
+  database.answerWithRows(rows(count));
+
+  const { html } = await open(address);
+
+  const page = parse(html);
+  const opening = page.querySelector("header")!;
+  expect(opening.querySelector("h1")!.text).toBe("Детски събития в София");
+  expect(opening.querySelectorAll("p").map(({ text }) => text)).toEqual([
+    "Къде с децата?",
+  ]);
+  // Decoration, and there at once.
+  const [scene, ...others] = opening.querySelectorAll("img");
+  expect(others).toEqual([]);
+  expect(scene.getAttribute("alt")).toBe("");
+  expect(scene.hasAttribute("loading")).toBe(false);
+  expect(html.indexOf("</header>")).toBeLessThan(html.indexOf("<main"));
+  expect(
+    page.querySelectorAll("footer a").map((link) => link.getAttribute("href")),
+  ).toEqual(["/terms", "/privacy"]);
+}, 30_000);
+
+test("the error page has the small header, not the opening", async () => {
+  const { html } = await open("/?page=0");
+
+  expect(textsOf(html, "header")).toEqual(["Детски събития в София"]);
+  expect(html).not.toContain("Къде с децата?");
+}, 30_000);
+
 test("a page after the last one says so and links to the start", async () => {
   database.answerWithRows(rows(5));
 
@@ -258,23 +298,61 @@ test("a day heading has the year only when it isn't this year", async () => {
   );
 }, 30_000);
 
+test("Day this year, Day next year: the heading is a calendar page", async () => {
+  const asOf = new Date().toISOString();
+  const thisYear = Number(sofiaDay(asOf).slice(0, 4));
+  const days = [`${thisYear}-12-25`, `${thisYear + 1}-01-06`];
+  database.answerWithRows(days.map((day, i) => row(i + 1, day)));
+
+  const { html } = await open("/");
+
+  const headings = parse(html).querySelectorAll("section > h2");
+  const [current, next] = headings.map((heading) =>
+    heading.childNodes.map((part) => part.textContent.replace(/[, ]+$/, "")),
+  );
+  const weekdays = days.map((day) => formatDay(day, asOf).split(",")[0]);
+  expect(current).toEqual([weekdays[0], "25", "декември"]);
+  expect(next).toEqual([weekdays[1], "6", "януари", `${thisYear + 1} г.`]);
+  expect(headings.map((heading) => heading.textContent)).toEqual(
+    days.map((day) => formatDay(day, asOf)),
+  );
+}, 30_000);
+
+test("Two days: an event has the same drawing on each of its cards", async () => {
+  const numbers = [1, 2, 3, 4, 5, 6];
+  database.answerWithRows([
+    ...numbers.map((number) => row(number, "2027-01-08")),
+    ...numbers.map((number) => row(number, "2027-01-09")),
+  ]);
+
+  const { html } = await open("/");
+
+  const drawings = parse(html)
+    .querySelectorAll("article img")
+    .map((drawing) => drawing.getAttribute("src"));
+  expect(drawings).toHaveLength(12);
+  expect(drawings.slice(6)).toEqual(drawings.slice(0, 6));
+  expect(new Set(drawings).size).toBe(3);
+});
+
 test("a weekend day differs from other days only in style", async () => {
   database.answerWithRows([row(1, "2027-01-08"), row(1, "2027-01-09")]);
 
   const { html } = await open("/");
 
   const [friday, saturday] = html.match(/<section\b.*?<\/section>/gs)!;
-  const headingClass = (section: string) =>
-    section.match(/<h2[^>]* class="([^"]*)"/)?.[1];
-  const withoutStyle = (section: string) =>
+  /** A weekday with another date than its own stays, and so do the others'. */
+  const withoutStyle = (section: string, weekday: string, date: number) =>
     section
       .replace(/ class="[^"]*"/g, "")
-      .replace(/2027-01-0[89]/g, "DAY")
-      .replace(/Петък, 8|Събота, 9/, "WEEKDAY");
+      .replaceAll(`2027-01-0${date}`, "DAY")
+      // Each is in an element of its own.
+      .replace(`>${weekday}<`, ">WEEKDAY<")
+      .replace(new RegExp(`>${date}(?=[ <])`), ">DATE");
 
-  expect(headingClass(friday)).toBeDefined();
-  expect(headingClass(saturday)).not.toBe(headingClass(friday));
-  expect(withoutStyle(saturday)).toBe(withoutStyle(friday));
+  expect(withoutStyle(saturday, "Събота", 9)).toBe(
+    withoutStyle(friday, "Петък", 8),
+  );
 }, 30_000);
 
 test.each([
@@ -634,6 +712,86 @@ describe("with filters", () => {
     );
     expect(chosenIn(html).sort()).toEqual(ALL_FILTERS.split("&").sort());
     expect(linksOf(html)["Изчистете филтрите"]).toBe("/");
+  }, 30_000);
+
+  const SHORTCUTS = ["Събота и неделя", "Безплатни", "Сутрин"];
+
+  /** The shortcuts as they are in the page, by their text. */
+  function shortcutsIn(html: string) {
+    const links = parse(html).querySelectorAll("main a");
+    return SHORTCUTS.map((name) => links.find(({ text }) => text === name)!);
+  }
+
+  test.each([
+    ["with events", "/", 30],
+    ["on a later page", "/?page=2", 30],
+    ["No events", "/", 0],
+    ["when nothing fits", "/?area=lozenets&age=5", 0],
+  ])("three shortcuts follow the filters, %s", async (_, address, count) => {
+    database.answerWithRows(rows(count));
+
+    const { html } = await open(address);
+
+    const links = shortcutsIn(html);
+    expect(links.map((link) => link?.getAttribute("href"))).toEqual([
+      "/?day=6&day=7",
+      "/?price=free",
+      "/?time=morning",
+    ]);
+    const places = SHORTCUTS.map((name) => html.indexOf(`${name}</a>`));
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(places[0]).toBeGreaterThan(html.indexOf("</details>"));
+    expect(
+      links.filter((link) => link.hasAttribute("aria-current")),
+    ).toEqual([]);
+  }, 30_000);
+
+  test.each([
+    ["Weekend", "Събота и неделя", { on_weekdays: [6, 7] }, "събота, неделя"],
+    ["Free events", "Безплатни", { price_limit: 0 }, "безплатно"],
+    ["Other filters were chosen", "Сутрин", { at_times: ["morning"] }, "сутрин"],
+  ])("%s: „%s“ chooses exactly that", async (_, name, asked, named) => {
+    const before = await open("/?age=5&category=theatre&page=2");
+    const place = SHORTCUTS.indexOf(name);
+    const address = shortcutsIn(before.html)[place].getAttribute("href")!;
+    database.answerWithRows([
+      row(1, "2027-01-09"),
+      unsure(row(2, "2027-01-09")),
+    ]);
+
+    const { html } = await open(address);
+
+    expect(database.calls.at(-1)!.body).toEqual({
+      as_of: expect.any(String),
+      page_size: 26,
+      page_offset: 0,
+      ...asked,
+    });
+    expect(textsOf(html, "p")).toContain(`Избрани филтри: ${named}`);
+    expect(html.indexOf(MAYBE)).toBeGreaterThan(html.indexOf("Събитие 1<"));
+    expect(html.indexOf(MAYBE)).toBeLessThan(html.indexOf("Събитие 2<"));
+
+    // Marked for screen readers, and with a tick that they don't hear.
+    const links = shortcutsIn(html);
+    expect(links.map((link) => link.getAttribute("aria-current"))).toEqual(
+      SHORTCUTS.map((shortcut) => (shortcut === name ? "true" : undefined)),
+    );
+    expect(links.map((link) => link.querySelectorAll("svg").length)).toEqual(
+      SHORTCUTS.map((shortcut) => (shortcut === name ? 1 : 0)),
+    );
+    const tick = links[place].querySelector("svg")!;
+    expect(tick.getAttribute("aria-hidden")).toBe("true");
+  }, 30_000);
+
+  test("One more filter: no shortcut is marked", async () => {
+    const { html } = await open("/?day=6&day=7&age=5");
+
+    const links = shortcutsIn(html);
+    expect(links).toHaveLength(3);
+    for (const link of links) {
+      expect(link.hasAttribute("aria-current")).toBe(false);
+      expect(link.querySelector("svg")).toBeNull();
+    }
   }, 30_000);
 
   test("the youngest age and a free event are named too", async () => {

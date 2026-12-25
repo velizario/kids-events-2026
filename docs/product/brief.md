@@ -1,6 +1,6 @@
 # Product brief: children's events in Sofia
 
-Status: approved 2026-12-21, amended 2026-12-22
+Status: approved 2026-12-21, amended 2026-12-22 and 2026-12-25
 
 Calls marked **Proposed** were made by Claude and are open to correction. Everything else was said or accepted by the owner.
 
@@ -41,7 +41,7 @@ All of this is ready before the public launch.
 
 **Content:** dated events for children up to 12: theatre, workshops, concerts, museums, festivals, sport.
 **Language:** Bulgarian, built so that English can be added.
-**Style:** playful but professional. The list uses large picture cards, which look inviting even while there are few events. Sketch: `docs/product/mockups/weekend-list.html` (list B and the event page; its weekend-only heading and day filter are outdated).
+**Style:** playful but professional. Large cards in soft colours with one large rounded corner, our own drawings, and the Sofia Sans font. The rules are in [`docs/design.md`](../design.md). An older [sketch](mockups/weekend-list.html) still shows the first idea of the event page; its list is replaced.
 
 ## Later
 
