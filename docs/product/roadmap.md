@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: approved 2026-12-22, amended 2026-12-23
+Status: approved 2026-12-22, amended 2026-12-23 and 2026-12-25
 
 Each slice is small and ends with something you can see working. The names are used as OpenSpec change names. Risk tiers are first estimates and are confirmed in each proposal.
 
@@ -34,6 +34,17 @@ If venue permissions are slow, slices 6 and 7 can go before slice 4.
 | 13 | `manage-own-events` | An organiser cancels an event at once, or sends a change for approval while the approved version stays visible. | 10 | 3 |
 
 Slice 13 finishes the first version.
+
+## A new look
+
+The rules for the look are in [`docs/design.md`](../design.md).
+
+| # | Slice | What someone can do or sees afterwards | Depends on | Tier |
+|---|---|---|---|---|
+| 14 | `redesign-home-page` | A parent sees a home page with a scene of Sofia, days as calendar pages, big cards with drawings and shortcuts to common filters. All pages have the new colours, font and header. | 1, 5 | 2 |
+| 15 | `redesign-event-page` | A parent reads an event on a page that matches the home page, on a phone and on a wide screen. | 2, 14 | 2 |
+| 16 | `redesign-forms` | Someone who sends an event or reports a mistake fills in a form in the new style. | 6, 12, 14 | 2 |
+| 17 | `redesign-account-pages` | Organisers and the admin see their pages, sign-in included, in the new style. | 10, 11, 13, 14 | 2 |
 
 ## Technical work inside the slices
 
