@@ -32,17 +32,17 @@ Added by the owner on 2026-12-25. It is a refactor, comes after 1.3 and before 1
 
 ### Task 1.6: The same look on the whole site
 
-- [ ] 1.6 Give the filters, the event's page, sign-in, and the pages of organisers and the admin the same fields, choices and secondary buttons. Only classes change: no text, name, order or behaviour. It is pure look, so it gets no new test; the existing ones are a regression check and none may change. Verify: `npm test -- tests/sign-in.test.ts tests/review-event.test.ts`, `npx playwright test event-filters organiser-account review-event admin my-event`, look at each of these pages, also with a mistake and with filters chosen. Commit: `NOKEY: Use the new fields and choices on the whole site`
+- [x] 1.6 Give the filters, the event's page, sign-in, and the pages of organisers and the admin the same fields, choices and secondary buttons. Only classes change: no text, name, order or behaviour. It is pure look, so it gets no new test; the existing ones are a regression check and none may change. Verify: `npm test -- tests/sign-in.test.ts tests/review-event.test.ts`, `npx playwright test event-filters organiser-account review-event admin my-event`, look at each of these pages, also with a mistake and with filters chosen. Commit: `NOKEY: Use the new fields and choices on the whole site`
 
 ## 2. Documents and final check
 
 ### Task 2.1: Documents
 
-- [ ] 2.1 Update `docs/design.md` (forms, parts and star, fields, choices, secondary buttons, colours and contrast, combobox, corners, confirmation, header) and the flows of both forms in `docs/architecture.md`. Verify: every file and value they name exists; `openspec validate --all --strict`. Commit: `NOKEY: Describe the design of the forms`
+- [x] 2.1 Update `docs/design.md` (forms, parts and star, fields, choices, secondary buttons, colours and contrast, combobox, corners, confirmation, header) and the flows of both forms in `docs/architecture.md`. Verify: every file and value they name exists; `openspec validate --all --strict`. Commit: `NOKEY: Describe the design of the forms`
 
 ### Task 2.2: Final check
 
-- [ ] 2.2 Run the test files this change concerns together, `npm run lint`, `npm run typecheck` and `openspec validate --all --strict`. The test budget leaves the full verify command, browser, database and built-site suites to the pull request's pipeline. Copy the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the forms`
+- [x] 2.2 Run the test files this change concerns together, `npm run lint`, `npm run typecheck` and `openspec validate --all --strict`. The test budget leaves the full verify command, browser, database and built-site suites to the pull request's pipeline. Copy the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the forms`
 
 ## Workflow follow-up
 

@@ -67,7 +67,7 @@ export function EventFilterPanel({
         {/* A parent can open it before the scripts run. It then stays open. */}
         <details
           suppressHydrationWarning
-          className="rounded-3xl border border-transparent open:mr-[max(0px,calc(100%-36rem))] open:w-full open:border-line open:bg-white not-open:bg-choice"
+          className="rounded-3xl border border-transparent open:mr-[max(0px,calc(100%-36rem))] open:w-full open:border-line open:bg-white not-open:bg-ink not-open:text-white"
         >
           <summary className={`cursor-pointer rounded-3xl ${pillStyle}`}>
             {texts.filters}

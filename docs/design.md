@@ -15,12 +15,12 @@ Use them by name (`bg-cream`, `text-muted`), never as a value in a component. Th
 | Name | Role |
 |---|---|
 | `cream` | the page |
-| `ink` | text, the dark button for sending an event, the border of the notice over the list, ticks |
+| `ink` | text, the dark buttons for sending an event and for opening the filters, the loading bar, the border of the notice over the list, faint dividers, ticks |
 | `muted` | less important text |
 | `action` | main buttons, the site's name, the strip of calendar pages, the focus outline, the numbers of a form's parts, the star, mistakes, borders of warnings |
 | `line` | quiet borders and dividers |
 | `sky` | the header, and the opening of the home page and of a form |
-| `choice` | behind a choice that isn't chosen, secondary buttons, shortcuts and the button for the filters |
+| `choice` | behind a choice that isn't chosen, secondary buttons and shortcuts |
 | `field` | behind fields |
 | `field-line`, `field-edge` | the light border of a field, and the stronger line below it |
 | `footer` | the footer |
@@ -60,7 +60,7 @@ The pairs of fields, choices and secondary buttons:
 | `field-edge` beside `field` | 3.07 |
 | `field-edge` beside `cream`, and beside white in the filters | 3.22 and 3.28 |
 
-`field-line` alone has only 1.89 beside `field`, so a field needs its line below. `choice` differs from `cream`, white and the `day-*` colours by only 1.09 to 1.19: a button is recognised by its shape and its bold text. It can't be told from `sky` (1.00) and hardly from `tile-sun` (1.04) and the `card-*` colours: put no beige button or choice there.
+`field-line` alone has only 1.89 beside `field`, so a field needs its line below. `choice` differs from `cream`, white and the `day-*` colours by only 1.09 to 1.19: a button is recognised by its shape and its bold text, and a choice by its shape and its place under a heading. It can't be told from `sky` (1.00) and hardly from `tile-sun` (1.04) and the `card-*` colours: put no beige button or choice there.
 
 ## Fonts
 

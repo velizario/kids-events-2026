@@ -66,3 +66,15 @@ With the existing Vitest and Playwright, as `## Test budget` in `AGENTS.md` says
 - A chosen radio button can't be taken back → both choices are required, so nobody needs to.
 - `FormField` is shared → the words stay by default, and the tests of sign-in and of deciding on an event still look for them.
 - Rollback: revert the merge; no data or addresses change.
+
+## Decisions made while building
+
+- **The combobox has its room from the first render,** invisible until scripts run and gone without them, because pages must not jump. If wrong: a small gap for a moment.
+- **Its example is „Театър“, not „Теа“ as in the mockup:** a part of a name chooses nothing. If wrong: one text to change. At 320 px its end is cut off.
+- **„Филтри“ on the home page stays dark:** it is the way to all filters, and in beige it looked like the shortcuts beside it. If wrong: one line of classes.
+- **Mistakes of ages and prices stand above the pair,** as those of dates, because half a phone's width is too narrow. In the list at the top „Безплатно“ comes after the prices now, as on the page.
+- **A link from the list of mistakes to a price that „Безплатно“ has switched off leads to „Безплатно“,** because a field that is off can't take the focus.
+- **A price typed before ticking „Безплатно“ is gone after the preview and back,** because it isn't sent (decision 14). If wrong: it needs a second way to carry it.
+- **Texts changed with the mockup:** a hint for the place, a shorter hint for the price, and the texts of the report form, which no longer begins with „Кажете ни какво не е вярно“.
+- **`Part` got a flag for the admin's page,** which sets the space above and the ID that links lead to; the other places have neither.
+- **The notice that the list may be out of date keeps its dark border:** it is a white box that floats over cards.
