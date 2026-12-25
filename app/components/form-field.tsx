@@ -11,6 +11,10 @@ type ControlProps = {
   className: string;
 };
 
+/** The classes of every field in which one writes or picks from a list. */
+export const fieldLook = (invalid: boolean) =>
+  `mt-2 block min-h-11 w-full min-w-0 rounded-2xl bg-white px-3 py-2 ${invalid ? "border-2 border-action" : "border border-ink"}`;
+
 /** A label, a hint, what is wrong, and the control that `children` makes. */
 export function FormField({
   id,
@@ -67,7 +71,7 @@ export function FormField({
         "aria-describedby": describing.join(" ") || undefined,
         "aria-invalid": invalid || undefined,
         "aria-required": (withStar && required) || undefined,
-        className: `mt-2 block min-h-11 w-full min-w-0 rounded-2xl bg-white px-3 py-2 ${invalid ? "border-2 border-action" : "border border-ink"}`,
+        className: fieldLook(invalid),
       })}
     </div>
   );

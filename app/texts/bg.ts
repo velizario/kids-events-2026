@@ -86,6 +86,9 @@ export const texts = {
   /** What stands before and after the star. */
   starExplanation: { before: "Полетата със", after: "са задължителни." },
   choose: "Изберете",
+  writeKind: "Напишете вида",
+  writeKindExample: "Или напишете, например „Теа“",
+  unknownKind: "Няма такъв вид. Изберете от списъка или „Друго“.",
   datesHint:
     "До 10 дати, с часовете в София. За всяка дата са нужни ден и начален час. Редовете, които оставите празни, не се броят.",
   addDate: "Добавете още една дата",

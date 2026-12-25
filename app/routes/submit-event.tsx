@@ -19,6 +19,7 @@ import { readSubmissionRequest } from "../lib/submission-request.server";
 import { keepWhatWasTyped, submissionPageTitle } from "../lib/submission-steps";
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { moveFocus, useSubmissionSteps } from "../lib/use-submission-steps";
+import { useWrittenKind } from "../lib/use-written-kind";
 import { texts } from "../texts/bg";
 import type { Route } from "./+types/submit-event";
 
@@ -78,6 +79,7 @@ export default function SubmitEvent({
   actionData,
 }: Route.ComponentProps) {
   const { step, returnToForm, historyState } = useSubmissionSteps(actionData);
+  const writtenKind = useWrittenKind();
   const waiting = useNavigation().state !== "idle";
   const hasAccounts = useHasAccounts();
 
@@ -104,6 +106,7 @@ export default function SubmitEvent({
           focusId={step?.focusId ?? null}
           historyState={historyState}
           waiting={waiting}
+          writtenKind={writtenKind}
           onGoToField={moveFocus}
         />
       )}

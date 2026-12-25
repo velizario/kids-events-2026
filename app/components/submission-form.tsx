@@ -1,24 +1,18 @@
 import type { HTMLInputTypeAttribute, InputHTMLAttributes } from "react";
 import { Form } from "react-router";
 
-import {
-  AGES,
-  AREA_NAMES,
-  AREAS,
-  CATEGORIES,
-} from "../domain/event-filters";
+import { AGES, AREA_NAMES, AREAS } from "../domain/event-filters";
 import type { SubmissionForm, SubmissionMistakes } from "../domain/submission";
 import type { SubmissionNotice } from "../domain/submission-step";
 import { accountTexts } from "../texts/accounts-bg";
 import {
-  categoryNames,
   fieldLabels,
   formatAgeChoice,
   submissionNotices,
   texts,
 } from "../texts/bg";
-import { ChoiceGroup } from "./choice-group";
 import { FormField, Mistake, StarExplanation } from "./form-field";
+import { KindChoice, type WrittenKind } from "./kind-choice";
 import { SubmissionDates } from "./submission-dates";
 import {
   fieldId,
@@ -49,6 +43,7 @@ export function SubmissionFormView({
   focusId,
   historyState,
   waiting,
+  writtenKind,
   onGoToField,
 }: Fields & {
   heading: string;
@@ -65,6 +60,7 @@ export function SubmissionFormView({
   historyState: string | null;
   /** An answer is on its way, so nothing can be sent again. */
   waiting: boolean;
+  writtenKind: WrittenKind;
   /** Moves the focus to the field with this ID. */
   onGoToField: (id: string) => void;
 }) {
@@ -134,16 +130,10 @@ export function SubmissionFormView({
         </button>
         <TrapField form={form} />
         <TextField {...fields} name="title" required autoComplete="off" />
-        <ChoiceGroup
-          id={fieldId("category")}
-          name="category"
-          label={fieldLabels.category}
+        <KindChoice
           chosen={form.category}
           mistake={fieldMistakeText("category", mistakes)}
-          options={CATEGORIES.map((category) => ({
-            value: category,
-            name: categoryNames[category],
-          }))}
+          written={writtenKind}
         />
         <FormField
           id={fieldId("description")}

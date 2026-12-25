@@ -14,6 +14,9 @@ const list = (page: Page, name: string) =>
   page.getByRole("combobox", { name, exact: true });
 const kind = (page: Page, name: string) =>
   page.getByRole("radio", { name, exact: true });
+/** The field beside the buttons, which only scripts show. */
+const writtenKind = (page: Page) => list(page, "Напишете вида");
+const unknownKind = (page: Page) => page.getByText(/^Няма такъв вид/);
 const title = (page: Page) => field(page, "Заглавие");
 const email = (page: Page) => field(page, "Вашият имейл");
 const days = (page: Page) => field(page, "Ден");
@@ -38,6 +41,22 @@ const notice = (page: Page, text: RegExp) =>
   page.getByRole("region", { name: text });
 const formHeading = (page: Page) =>
   page.getByRole("heading", { name: "Изпратете събитие" });
+
+/** What is written and the buttons always show the same choice. */
+async function writeKinds(page: Page) {
+  await writtenKind(page).fill("театър");
+  await expect(kind(page, "Театър")).toBeChecked();
+
+  await writtenKind(page).fill("Цирк");
+  await writtenKind(page).press("Tab");
+  await expect(unknownKind(page)).toBeVisible();
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(writtenKind(page)).toHaveValue("Цирк");
+
+  await kind(page, "Театър").check();
+  await expect(writtenKind(page)).toHaveValue("Театър");
+  await expect(unknownKind(page)).toBeHidden();
+}
 
 async function fillIn(page: Page) {
   await title(page).fill("Ателие за маски");
@@ -77,7 +96,12 @@ for (const scripts of [true, false]) {
     }) => {
       if (scripts) await openWithScripts(page);
       else await page.goto(ADDRESS);
-      await kind(page, "Театър").check();
+      if (scripts) {
+        await writeKinds(page);
+      } else {
+        await expect(writtenKind(page)).toHaveCount(0);
+        await kind(page, "Театър").check();
+      }
       await fillIn(page);
       await expect(kind(page, "Театър")).not.toBeChecked();
 
@@ -117,6 +141,7 @@ for (const scripts of [true, false]) {
         "Правим маски.\nЗаедно.",
       );
       await expect(kind(page, "Работилница")).toBeChecked();
+      if (scripts) await expect(writtenKind(page)).toHaveValue("Работилница");
       await expect(days(page)).toHaveCount(2);
       await expect(days(page).nth(1)).toHaveValue(inDays(31));
       await expect(starts(page).nth(1)).toHaveValue("10:30");

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Mistake, Star } from "./form-field";
 import { Tick } from "./tick";
 
@@ -10,6 +12,8 @@ export function ChoiceGroup({
   chosen,
   mistake,
   autoFocus = false,
+  onChoose,
+  children,
 }: {
   /** Of the first radio button, so that a link and the focus lead there. */
   id: string;
@@ -21,6 +25,10 @@ export function ChoiceGroup({
   /** What to do about it; null if nothing is wrong. */
   mistake: string | null;
   autoFocus?: boolean;
+  /** After a visitor has chosen another one. */
+  onChoose?: () => void;
+  /** Another way to choose, below the buttons. */
+  children?: ReactNode;
 }) {
   const mistakeId = `${id}-mistake`;
 
@@ -52,6 +60,7 @@ export function ChoiceGroup({
               value={option.value}
               defaultChecked={option.value === chosen}
               autoFocus={autoFocus && index === 0}
+              onChange={onChoose}
               className="peer absolute inset-0 size-full cursor-pointer opacity-0"
             />
             <span className="hidden peer-checked:block">
@@ -61,6 +70,7 @@ export function ChoiceGroup({
           </label>
         ))}
       </div>
+      {children}
     </fieldset>
   );
 }
