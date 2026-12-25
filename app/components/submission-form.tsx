@@ -21,7 +21,7 @@ import {
   texts,
 } from "../texts/bg";
 import { MAIN_BUTTON } from "./buttons";
-import { FormField, Mistake } from "./form-field";
+import { FormField, Mistake, TICK_BOX, tickBoxLook } from "./form-field";
 import { FormOpening } from "./form-opening";
 import { FormPart, PART_COLUMNS } from "./form-part";
 import { KindChoice, type WrittenKind } from "./kind-choice";
@@ -458,7 +458,7 @@ function Price({ freeTick, ...fields }: Fields & { freeTick: FreeTick }) {
       {mistake && <Mistake id={mistakeId}>{mistake}</Mistake>}
       <label
         htmlFor={id}
-        className={`mt-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-choice px-4 py-2 has-checked:bg-tile-sun has-checked:font-bold ${mistake ? "border-2 border-action" : "border border-transparent"}`}
+        className={`mt-3 ${tickBoxLook(mistake !== null)}`}
       >
         <input
           id={id}
@@ -469,7 +469,7 @@ function Price({ freeTick, ...fields }: Fields & { freeTick: FreeTick }) {
           onChange={read}
           aria-describedby={mistake ? mistakeId : undefined}
           aria-invalid={mistake ? true : undefined}
-          className="size-5 shrink-0 accent-ink"
+          className={TICK_BOX}
         />
         {fieldLabels.free}
       </label>

@@ -15,6 +15,16 @@ type ControlProps = {
 export const fieldLook = (invalid: boolean) =>
   `mt-2 block min-h-11 w-full min-w-0 rounded-2xl bg-field px-3 py-2 ${invalid ? "border-2 border-action" : "border border-b-2 border-field-line border-b-field-edge"}`;
 
+/**
+ * The classes of a tick box with its name, which stays in view because more
+ * than one can be ticked. Without a mistake, the border can only be seen in the
+ * high contrast mode of Windows.
+ */
+export const tickBoxLook = (invalid: boolean) =>
+  `flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-choice px-4 py-2 has-checked:bg-tile-sun has-checked:font-bold ${invalid ? "border-2 border-action" : "border border-transparent"}`;
+/** The classes of the box itself. */
+export const TICK_BOX = "size-5 shrink-0 accent-ink";
+
 /** A label, a hint, what is wrong, and the control that `children` makes. */
 export function FormField({
   id,

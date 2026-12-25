@@ -8,6 +8,7 @@ import { NotLoaded } from "./admin";
 import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
 import { mailto } from "./event-review";
+import { TICK_BOX, tickBoxLook } from "./form-field";
 import { Notice } from "./notice";
 import { Part } from "./part";
 
@@ -140,12 +141,12 @@ function Steps({ found, waiting }: { found: AdminEvent; waiting: boolean }) {
           button={adminTexts.block}
           waiting={waiting}
         >
-          <label className="flex min-h-11 items-center gap-3">
+          <label className={tickBoxLook(false)}>
             <input
               type="checkbox"
               name="hide-events"
               value="yes"
-              className="size-6 shrink-0"
+              className={TICK_BOX}
             />
             {adminTexts.blockAlsoHide}
           </label>
