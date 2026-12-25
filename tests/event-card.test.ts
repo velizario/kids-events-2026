@@ -155,21 +155,21 @@ describe("event card", () => {
     expect(times({ performances: [{ startsAt, endsAt: null }] })).toBe(shown);
   });
 
-  test.each<[EventCategory, string]>([
-    ["theatre", "🎭"],
-    ["workshop", "🎨"],
-    ["concert", "🎻"],
-    ["museum", "🔭"],
-    ["festival", "🎪"],
-    ["sport", "⚽"],
-    ["other", "⭐"],
-  ])("has a picture for %s, hidden from screen readers", (category, emoji) => {
+  test.each<EventCategory>([
+    "theatre",
+    "workshop",
+    "concert",
+    "museum",
+    "festival",
+    "sport",
+    "other",
+  ])("has a picture for %s, hidden from screen readers", (category) => {
     const html = render({ category });
 
-    expect(html).toMatch(
-      new RegExp(`<div aria-hidden="true"[^>]*>${emoji}</div>`),
-    );
-    expect(html.split(emoji)).toHaveLength(2);
+    const [picture, ...others] = html.match(/<img\b[^>]*>/g)!;
+    expect(picture).toContain(`/${category}-`);
+    expect(picture).toContain('alt=""');
+    expect(others).toEqual([]);
   });
 
   test("has one link, named by the title, to the event's page", () => {

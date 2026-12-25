@@ -55,6 +55,7 @@ They pin what this design changes on purpose. Approving this plan approves exact
 | `tests/event-page.test.ts` and other tests that list all links of a page | no header | the link home in the header too |
 | `tests/browser/event-list.spec.ts`, tapping a card's picture | finds the picture by its emoji | finds the drawing |
 | `tests/browser/event-list.spec.ts` and `event-list-return.spec.ts`, steps with Tab | two stops before the first card | three more, for the shortcuts |
+| `tests/event-card.test.ts`, "has a picture for …", and `tests/event-page.test.ts`, "a complete event shows everything a parent needs" (approved by the owner while building) | find the emoji | find the category's drawing, still hidden from screen readers |
 
 Any other existing assertion that would have to change is a question for the owner.
 

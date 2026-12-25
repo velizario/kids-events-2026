@@ -212,7 +212,7 @@ test("a complete event shows everything a parent needs", async () => {
   }
   expect(text).not.toMatch(/не е посочен/);
   expect(text).not.toContain(NO_DATES);
-  expect(html).toMatch(/<div aria-hidden="true"[^>]*>🎭<\/div>/);
+  expect(html).toMatch(/<img [^>]*src="[^"]*\/theatre-[^"]*" alt=""/);
   expect(datesOf(html)).toEqual([
     ["Петък, 9 януари 2099 г.", "10:30–11:15"],
   ]);
