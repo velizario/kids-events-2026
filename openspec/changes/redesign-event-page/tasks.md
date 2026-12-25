@@ -18,7 +18,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.4: Phones and wide screens
 
-- [ ] 1.4 Add failing tests for "Wide screen" in `tests/browser/event-page.spec.ts`: the dates beside the card, one organiser's link displayed, the header in line with the content, and the order of Tab. Extend the tests for 320 and 390 pixels with "Narrow phone" and "Phone"; where they already pass, name them as regression checks. Then add the grid, the second link and the wide header. The pages for checking stay in one column. Verify: `npx playwright test event-page`, `npm test`, look, also at the preview, the page for deciding and the admin's page of an event. Commit: `NOKEY: Use the width of a wide screen for an event`
+- [x] 1.4 Add failing tests for "Wide screen" in `tests/browser/event-page.spec.ts`: the dates beside the card, one organiser's link displayed, the header in line with the content, and the order of Tab. Extend the tests for 320 and 390 pixels with "Narrow phone" and "Phone"; where they already pass, name them as regression checks. Then add the grid, the second link and the wide header. The pages for checking stay in one column. Verify: `npx playwright test event-page`, `npm test`, look, also at the preview, the page for deciding and the admin's page of an event. Commit: `NOKEY: Use the width of a wide screen for an event`
 
 ## 2. Documents and final check
 

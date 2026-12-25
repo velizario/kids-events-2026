@@ -461,3 +461,20 @@ for (const width of [320, 390]) {
     });
   });
 }
+
+test.describe("on a wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("an event that is checked stays in one column", async ({ app, page }) => {
+    await page.goto(await addEvent(app));
+
+    const article = page.getByRole("article");
+    const title = (await article.getByRole("heading", { level: 1 }).boundingBox())!;
+    const day = (await article.getByRole("heading", { level: 3 }).boundingBox())!;
+    expect(day.y).toBeGreaterThan(title.y + title.height);
+    expect(day.x).toBeLessThan(title.x + title.width);
+    await expect(
+      article.getByRole("link", { name: "Към сайта на организатора" }),
+    ).toHaveCount(1);
+  });
+});
