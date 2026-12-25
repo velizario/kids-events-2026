@@ -65,14 +65,17 @@ export function EventDetailsView({
         <p className="mt-1 text-muted first-letter:uppercase">
           {formatAges(event.ageMin, event.ageMax)}
         </p>
+        <p className="mt-1 font-bold first-letter:uppercase">
+          {formatPrice(event.priceMin, event.priceMax)}
+        </p>
 
         {event.uncheckedSince && event.performances.length > 0 && (
           <p className="mt-4 rounded-2xl border-2 border-action bg-white p-4 font-bold">
             {formatUncheckedWarning(event.uncheckedSince, asOf)}
           </p>
         )}
-        <div className="mt-4 divide-y divide-line rounded-2xl border border-line bg-white px-4">
-          <section className="py-3">
+        <div className="-mx-4 mt-5 divide-y divide-ink/12 rounded-br-[5rem] bg-day-sky px-5 pt-6 pb-8.5">
+          <section>
             <h2 className="sr-only">{texts.datesHeading}</h2>
             <EventDates
               eventId={event.isCancelled ? undefined : event.eventId}
@@ -81,13 +84,10 @@ export function EventDetailsView({
               asOf={asOf}
             />
           </section>
-          <section className="divide-y divide-line">
+          <section className="grid gap-4 pt-5 text-[1.0625rem]">
             <h2 className="sr-only">{texts.practicalHeading}</h2>
             <Place event={event} isPreview={isPreview} />
-            <p className="py-3 font-bold first-letter:uppercase">
-              {formatPrice(event.priceMin, event.priceMax)}
-            </p>
-            <p className="py-3 first-letter:uppercase">
+            <p className="first-letter:uppercase">
               {formatOrganiser(event.organiser)}
             </p>
           </section>
@@ -165,19 +165,22 @@ function Place({
   isPreview: boolean;
 }) {
   return (
-    <div className="py-3">
-      <p
-        className={
-          event.venue === null
-            ? "font-bold first-letter:uppercase"
-            : "font-bold"
-        }
-      >
-        {event.venue ?? texts.venueNotStated}
-      </p>
+    <div>
+      <div className="text-[1.1875rem]">
+        <p
+          className={
+            event.venue === null
+              ? "font-bold first-letter:uppercase"
+              : "font-bold"
+          }
+        >
+          {event.venue ?? texts.venueNotStated}
+        </p>
+      </div>
       <p className={event.address === null ? "first-letter:uppercase" : ""}>
         {event.address ?? texts.addressNotStated}
-        {" · "}
+      </p>
+      <p className={event.area === null ? "first-letter:uppercase" : ""}>
         {event.area ?? texts.areaNotStated}
       </p>
       {event.address !== null && (

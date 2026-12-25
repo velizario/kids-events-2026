@@ -6,7 +6,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.1: Days as calendar pages with their hours
 
-- [ ] 1.1 Add failing tests in `tests/event-page.test.ts` for "Several days" (each hour on its line with „ч.“) and "Two performances on one day" (names of the calendar links), and for the address and the area on lines of their own. Then give `CalendarPage` a small size and a heading level, build the days in `EventDates`, and put the place and the organiser below them in the `day-sky` block. Update the assertions in the proposal's table. An event that is over shows its last date the same way. Verify: `npm test -- tests/event-page.test.ts`, `npm test`, look. Commit: `NOKEY: Show an event's days as calendar pages`
+- [x] 1.1 Add failing tests in `tests/event-page.test.ts` for "Several days" (each hour on its line with „ч.“) and "Two performances on one day" (names of the calendar links), and for the address and the area on lines of their own. Then give `CalendarPage` a small size and a heading level, build the days in `EventDates`, and put the place and the organiser below them in the `day-sky` block. Update the assertions in the proposal's table. An event that is over shows its last date the same way. Verify: `npm test -- tests/event-page.test.ts`, `npm test`, look. Commit: `NOKEY: Show an event's days as calendar pages`
 
 ### Task 1.2: The first three days
 

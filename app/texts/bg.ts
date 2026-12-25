@@ -42,7 +42,7 @@ export const texts = {
   free: "Безплатно",
   backToList: "Към всички събития",
   datesHeading: "Дати и часове",
-  practicalHeading: "Място, цена и организатор",
+  practicalHeading: "Място и организатор",
   descriptionHeading: "Описание",
   noUpcomingDates: "Няма предстоящи дати.",
   cancelled: "Събитието е отменено.",
@@ -50,7 +50,9 @@ export const texts = {
     "Организаторът съобщи, че няма да се състои. Датите по-долу вече не важат.",
   lastDate: "Последна дата",
   directions: "Упътване",
-  addToCalendar: "Добавете в календара",
+  toCalendar: "В календара",
+  // „часа“, after an hour.
+  hourMark: "ч.",
   city: "София",
   toOrganiser: "Към сайта на организатора",
   opensNewTab: "отваря се в нов раздел",
@@ -506,11 +508,6 @@ export function formatPrice(min: number | null, max: number | null): string {
       ? formatNumber(min)
       : `${formatNumber(min)}–${formatNumber(max)}`;
   return `${range} €`;
-}
-
-/** Tells the calendar links of one day apart. */
-export function formatAddToCalendarAt(time: string): string {
-  return `${texts.addToCalendar} за ${time}`;
 }
 
 export function formatOrganiser(name: string | null): string {
