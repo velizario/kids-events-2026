@@ -501,6 +501,8 @@ test("a bar says that an event is loading, and moves nothing", async ({
   await expect(region).toBeEmpty();
   // Screen readers follow the element they found first, so it must stay.
   const sameRegion = (await region.elementHandle())!;
+  // Otherwise the tap itself could scroll the page.
+  await cardLink(page, title).scrollIntoViewIfNeeded();
   const place = await cards(page).first().boundingBox();
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
