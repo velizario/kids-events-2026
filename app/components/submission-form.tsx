@@ -17,6 +17,7 @@ import {
   submissionNotices,
   texts,
 } from "../texts/bg";
+import { ChoiceGroup } from "./choice-group";
 import { FormField, Mistake, StarExplanation } from "./form-field";
 import { SubmissionDates } from "./submission-dates";
 import {
@@ -133,10 +134,12 @@ export function SubmissionFormView({
         </button>
         <TrapField form={form} />
         <TextField {...fields} name="title" required autoComplete="off" />
-        <Choice
-          {...fields}
+        <ChoiceGroup
+          id={fieldId("category")}
           name="category"
-          required
+          label={fieldLabels.category}
+          chosen={form.category}
+          mistake={fieldMistakeText("category", mistakes)}
           options={CATEGORIES.map((category) => ({
             value: category,
             name: categoryNames[category],
@@ -300,7 +303,7 @@ function Choice({
   required = false,
   options,
 }: Fields & {
-  name: "category" | "area" | "ageMin" | "ageMax";
+  name: "area" | "ageMin" | "ageMax";
   required?: boolean;
   options: { value: string; name: string }[];
 }) {

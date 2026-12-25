@@ -73,8 +73,8 @@ export function FormField({
   );
 }
 
-/** After a label. Screen readers hear "required" from the control instead. */
-function Star() {
+/** After a label. Screen readers hear "required" from the field instead. */
+export function Star() {
   return (
     <span aria-hidden="true" className="text-action">
       {" "}

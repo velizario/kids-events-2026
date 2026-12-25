@@ -7,6 +7,7 @@ import {
   type ReportNotice,
 } from "../domain/report";
 import { reportMistakes, reportNotices, reportTexts } from "../texts/report-bg";
+import { ChoiceGroup } from "./choice-group";
 import { FormField, StarExplanation } from "./form-field";
 import { Notice, NOTICE_ID } from "./notice";
 import { TrapField } from "./trap-field";
@@ -59,29 +60,18 @@ export function ReportFormView({
       </p>
       <StarExplanation />
       <Form method="post" className="mt-6 grid gap-6" noValidate>
-        <FormField
+        <ChoiceGroup
           id={KIND_ID}
+          name="kind"
           label={reportTexts.kind}
-          required
-          withStar
+          options={REPORT_KINDS.map((kind) => ({
+            value: kind,
+            name: reportTexts.kinds[kind],
+          }))}
+          chosen={form.kind}
           mistake={mistakes.kind ? reportMistakes.kind[mistakes.kind] : null}
-        >
-          {(control) => (
-            <select
-              {...control}
-              name="kind"
-              defaultValue={form.kind}
-              autoFocus={focusId === KIND_ID}
-            >
-              <option value="">{reportTexts.choose}</option>
-              {REPORT_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {reportTexts.kinds[kind]}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
+          autoFocus={focusId === KIND_ID}
+        />
         <FormField
           id={MESSAGE_ID}
           label={reportTexts.message}

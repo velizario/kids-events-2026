@@ -122,7 +122,7 @@ function carried(page: HTMLElement): Sent {
     if (field.tagName === "BUTTON") continue;
     if (field.getAttribute("name") === TRAP_FIELD) continue;
     if (
-      field.getAttribute("type") === "checkbox" &&
+      ["checkbox", "radio"].includes(field.getAttribute("type") ?? "") &&
       !field.hasAttribute("checked")
     ) {
       continue;
@@ -170,19 +170,28 @@ const invalid = (page: HTMLElement) =>
 
 const heading = (page: HTMLElement) => page.querySelector("h1")?.text;
 
+/** The name of a field, or of the choices in a group. */
+const nameOf = (field: HTMLElement) =>
+  (field.tagName === "FIELDSET"
+    ? field.querySelector("input")!
+    : field
+  ).getAttribute("name");
+
 /** What a screen reader announces as required. */
 const announcedAsRequired = (page: HTMLElement) =>
-  page
-    .querySelectorAll("form [aria-required=true]")
-    .map((field) => field.getAttribute("name"));
+  page.querySelectorAll("form [aria-required=true]").map(nameOf);
 
-/** The fields whose label has the star. */
+/** The fields and groups whose label has the star. */
 const starred = (page: HTMLElement) =>
   page
-    .querySelectorAll("form label")
+    .querySelectorAll("form :is(label, legend)")
     .filter((label) => label.text.includes("*"))
     .map((label) =>
-      page.getElementById(label.getAttribute("for")!)!.getAttribute("name"),
+      nameOf(
+        label.tagName === "LEGEND"
+          ? label.parentNode!
+          : page.getElementById(label.getAttribute("for")!)!,
+      ),
     );
 
 const REQUIRED = [
@@ -273,6 +282,23 @@ describe("mistakes", () => {
       "mistakes",
     ]);
     expect(page.querySelector("title")!.text).toContain("Грешки");
+  });
+
+  test("No kind chosen: explained at the choices, and the link leads there", async () => {
+    const withoutKind = { ...VALID };
+    delete withoutKind.category;
+    const { status, page } = await answer(
+      encode({ ...withoutKind, intent: "preview" }),
+    );
+
+    expect(status).toBe(422);
+    expect(listed(page)).toEqual([[fieldMistakes.category.missing, "category"]]);
+    const group = page.querySelector("form [role=radiogroup]")!;
+    expect(group.getAttribute("aria-invalid")).toBe("true");
+    expect(described(page, group)).toEqual([fieldMistakes.category.missing]);
+    const link = page.querySelector("#mistakes a")!.getAttribute("href")!;
+    expect(group.querySelector("input")!.id).toBe(link.replace(/^#/, ""));
+    expect(carried(page)).toEqual(withoutKind);
   });
 });
 

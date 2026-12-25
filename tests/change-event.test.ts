@@ -65,7 +65,10 @@ function fieldsOf(page: Page): Record<string, string> {
     if (field.tagName === "SELECT") {
       fields[name] =
         field.querySelector("option[selected]")?.getAttribute("value") ?? "";
-    } else if (field.getAttribute("type") !== "checkbox") {
+    } else if (
+      field.getAttribute("type") !== "checkbox" &&
+      (field.getAttribute("type") !== "radio" || field.hasAttribute("checked"))
+    ) {
       fields[name] =
         field.tagName === "TEXTAREA"
           ? field.text

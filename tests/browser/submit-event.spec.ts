@@ -12,6 +12,8 @@ const field = (page: Page, name: string) =>
   page.getByRole("textbox", { name, exact: true });
 const list = (page: Page, name: string) =>
   page.getByRole("combobox", { name, exact: true });
+const kind = (page: Page, name: string) =>
+  page.getByRole("radio", { name, exact: true });
 const title = (page: Page) => field(page, "Заглавие");
 const email = (page: Page) => field(page, "Вашият имейл");
 const days = (page: Page) => field(page, "Ден");
@@ -39,7 +41,7 @@ const formHeading = (page: Page) =>
 
 async function fillIn(page: Page) {
   await title(page).fill("Ателие за маски");
-  await list(page, "Вид").selectOption("Работилница");
+  await kind(page, "Работилница").check();
   await field(page, "Описание").fill("Правим маски.\nЗаедно.");
   await days(page).first().fill(inDays(30));
   await starts(page).first().fill("11:00");
@@ -75,7 +77,9 @@ for (const scripts of [true, false]) {
     }) => {
       if (scripts) await openWithScripts(page);
       else await page.goto(ADDRESS);
+      await kind(page, "Театър").check();
       await fillIn(page);
+      await expect(kind(page, "Театър")).not.toBeChecked();
 
       await addDate(page).press("Enter");
       await expect(days(page)).toHaveCount(2);
@@ -112,7 +116,7 @@ for (const scripts of [true, false]) {
       await expect(field(page, "Описание")).toHaveValue(
         "Правим маски.\nЗаедно.",
       );
-      await expect(list(page, "Вид")).toHaveValue("workshop");
+      await expect(kind(page, "Работилница")).toBeChecked();
       await expect(days(page)).toHaveCount(2);
       await expect(days(page).nth(1)).toHaveValue(inDays(31));
       await expect(starts(page).nth(1)).toHaveValue("10:30");
@@ -162,7 +166,7 @@ test("when the answer gets lost, sending again stores nothing new", async ({
 /** Everything that `fillIn` enters. */
 async function expectFilledIn(page: Page) {
   await expect(title(page)).toHaveValue("Ателие за маски");
-  await expect(list(page, "Вид")).toHaveValue("workshop");
+  await expect(kind(page, "Работилница")).toBeChecked();
   await expect(field(page, "Описание")).toHaveValue("Правим маски.\nЗаедно.");
   await expect(days(page).first()).toHaveValue(inDays(30));
   await expect(starts(page).first()).toHaveValue("11:00");

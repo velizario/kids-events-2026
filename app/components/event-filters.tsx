@@ -27,6 +27,7 @@ import {
   texts,
   timeNames,
 } from "../texts/bg";
+import { Tick } from "./tick";
 
 type Option = { value: string | number; name: string };
 
@@ -165,19 +166,6 @@ export function EventFilterPanel({
         </div>
       )}
     </>
-  );
-}
-
-/** Says without colour which shortcut is chosen; `aria-current` says it too. */
-function Tick() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      className="size-4 shrink-0 fill-none stroke-current stroke-3 [stroke-linecap:round] [stroke-linejoin:round]"
-    >
-      <path d="M2 9l4 4 8-10" />
-    </svg>
   );
 }
 

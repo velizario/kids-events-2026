@@ -8,6 +8,7 @@ import {
   test,
 } from "vitest";
 
+import { REPORT_KINDS } from "../app/domain/report";
 import { reportMistakes, reportNotices, reportTexts } from "../app/texts/report-bg";
 import { startApp } from "./app-server";
 import type { EventRow } from "./stand-in-database";
@@ -83,7 +84,7 @@ describe("the form", () => {
       page
         .querySelectorAll("main :is(input:not([aria-hidden]), select, textarea)")
         .map((control) => control.getAttribute("name")),
-    ).toEqual(["kind", "message"]);
+    ).toEqual([...REPORT_KINDS.map(() => "kind"), "message"]);
   });
 
   test("Wrong time: it is stored, and the page thanks and leads back", async () => {
@@ -113,8 +114,10 @@ describe("the form", () => {
     }
     const { page } = await open(PAGE, { kind: "price", message: long });
     expect(
-      page.querySelector("option[selected]")!.getAttribute("value"),
-    ).toBe("price");
+      page
+        .querySelectorAll("input[name=kind][checked]")
+        .map((kind) => kind.getAttribute("value")),
+    ).toEqual(["price"]);
     expect(stored()).toEqual([]);
   });
 

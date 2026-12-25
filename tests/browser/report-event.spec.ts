@@ -8,7 +8,10 @@ const ID = "5eed0000-0000-4000-8000-000000000001";
 const EVENT = `/events/${ID}`;
 const performance = { starts_at: "2099-01-09T08:30:00Z", ends_at: null };
 
-const kind = (page: Page) => page.getByLabel(/^Какво не е вярно/);
+const kinds = (page: Page) =>
+  page.getByRole("radiogroup", { name: "Какво не е вярно", exact: true });
+const kind = (page: Page, name: string) =>
+  kinds(page).getByRole("radio", { name, exact: true });
 const message = (page: Page) => page.getByLabel(/^Какво е вярното/);
 const send = (page: Page) =>
   page.getByRole("button", { name: "Изпратете", exact: true });
@@ -49,18 +52,25 @@ for (const javaScriptEnabled of [true, false]) {
       await page.waitForLoadState("networkidle");
       await message(page).fill("Започва в 11");
       await send(page).click();
-      await expect(kind(page)).toBeFocused();
-      await expect(kind(page)).toHaveAccessibleDescription(
+      await expect(kind(page, "Датата или часът")).toBeFocused();
+      await expect(kinds(page).getByRole("radio", { checked: true })).toHaveCount(
+        0,
+      );
+      await expect(kinds(page)).toHaveAccessibleDescription(
         "Изберете какво не е вярно.",
       );
       await expect(message(page)).toHaveValue("Започва в 11");
 
-      await kind(page).selectOption("Датата или часът");
+      await kind(page, "Мястото").check();
+      await kind(page, "Датата или часът").check();
+      await expect(kind(page, "Мястото")).not.toBeChecked();
       await send(page).click();
       await expect(
         page.getByRole("heading", { name: "Благодарим ви!" }),
       ).toBeVisible();
-      expect(app.database.reports).toHaveLength(1);
+      expect(app.database.reports.map(({ due }) => due)).toMatchObject([
+        { problem: "time" },
+      ]);
       await page.getByRole("link", { name: "Обратно към събитието" }).click();
       await expect(page).toHaveURL(new RegExp(`${EVENT}$`));
     });
