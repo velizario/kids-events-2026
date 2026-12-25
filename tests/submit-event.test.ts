@@ -243,7 +243,7 @@ describe("the empty form", () => {
     ]);
   });
 
-  test("the field for writing a kind has its room from the start, so nothing moves", () => {
+  test("the field for writing a kind is in the page from the server", () => {
     expect(page.getElementById("written-kind")).not.toBeNull();
   });
 
@@ -566,6 +566,7 @@ describe("sending", () => {
       ["Към всички събития", "/"],
     ]);
     const form = await open(ways[0][1]);
+    expect(control(form, "title").getAttribute("value")).toBe("");
     expect(Object.values(carried(form)).join("")).toBe("");
   });
 });

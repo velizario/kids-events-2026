@@ -40,6 +40,7 @@ export function SubmissionPreview({
 }) {
   return (
     <main className={WIDE_WIDTH}>
+      {/* The margin is the wide side padding (2rem) minus the inner one. */}
       <div className="max-w-xl min-[68rem]:ml-3.5">
         <section
           id="preview"

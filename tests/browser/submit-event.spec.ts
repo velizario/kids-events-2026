@@ -225,8 +225,14 @@ test("Ticking free after a price, and taking the tick back", async ({
   await free(page).uncheck();
   await expect(price(page, "От")).toHaveValue("8");
   await price(page, "От").fill("9");
+  await price(page, "До").fill("5");
+  await toPreview(page).click();
+  await expect(mistakes(page)).toBeFocused();
 
+  // The price fields are off now, so a mistake in them leads to the tick.
   await free(page).check();
+  await mistakes(page).getByRole("link").click();
+  await expect(free(page)).toBeFocused();
   await toPreview(page).click();
   await expect(previewHeading(page)).toBeFocused();
   await expect(

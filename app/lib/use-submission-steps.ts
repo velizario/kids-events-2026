@@ -1,7 +1,7 @@
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { FORM_HEADING_ID } from "../components/submission-field-ids";
+import { fieldId, FORM_HEADING_ID } from "../components/submission-field-ids";
 import type { SubmissionStep } from "../domain/submission-step";
 
 /**
@@ -11,7 +11,10 @@ import type { SubmissionStep } from "../domain/submission-step";
 const PREVIEW_ENTRY = "submission-preview";
 
 export function moveFocus(id: string) {
-  document.getElementById(id)?.focus();
+  const target = document.getElementById(id);
+  // Only the price fields are ever off, while „Безплатно“ is ticked.
+  const isOff = target?.matches(":disabled");
+  (isOff ? document.getElementById(fieldId("free")) : target)?.focus();
 }
 
 /**
