@@ -1,3 +1,5 @@
+import { drawingNumber } from "./event-drawing";
+
 export type DayColour = "sky" | "cream" | "pink";
 export type CardColour =
   | "rose"
@@ -8,7 +10,7 @@ export type CardColour =
   | "green";
 
 /*
- * The colours mean nothing. They go by the place in the list, which grows only
+ * The colours mean nothing. In the list they go by the place, which only grows
  * at its end, so what is shown keeps its colour.
  */
 const DAY_COLOURS: DayColour[] = ["sky", "cream", "pink"];
@@ -31,4 +33,14 @@ export function dayColour(place: number): DayColour {
 /** A card's colour, by its day's place on the page and its own in the day. */
 export function cardColour(dayPlace: number, place: number): CardColour {
   return inTurn(CARD_COLOURS[dayColour(dayPlace)], place);
+}
+
+/**
+ * The card's colour on an event's own page, which is `cream`. It follows from
+ * the ID like the drawing, so it can differ from the card in the list. Without
+ * an ID, as in a preview, it is the first.
+ */
+export function eventColour(eventId: string | undefined): CardColour {
+  const colours = CARD_COLOURS.cream;
+  return colours[drawingNumber(eventId, colours.length)];
 }

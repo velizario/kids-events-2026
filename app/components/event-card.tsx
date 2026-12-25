@@ -9,7 +9,7 @@ import { EventPicture } from "./event-picture";
 import { EventTimes } from "./event-times";
 import { FactIcon } from "./fact-icon";
 
-const backgrounds: Record<CardColour, string> = {
+export const CARD_BACKGROUNDS: Record<CardColour, string> = {
   rose: "bg-card-rose",
   yellow: "bg-card-yellow",
   lilac: "bg-card-lilac",
@@ -43,7 +43,7 @@ export function EventCardView({
   const hasPrice = card.priceMin !== null;
   return (
     <article
-      className={`relative h-full p-3.25 pb-6 outline-action has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 ${backgrounds[colour]} ${CARD_CORNERS}`}
+      className={`relative h-full p-3.25 pb-6 outline-action has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 ${CARD_BACKGROUNDS[colour]} ${CARD_CORNERS}`}
     >
       <EventPicture
         category={card.category}

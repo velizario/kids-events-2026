@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
+import { eventColour } from "../app/domain/list-colours";
 import { startApp } from "./app-server";
 import type { EventRow } from "./stand-in-database";
 
@@ -235,6 +236,27 @@ test("From the card to the page: the event keeps its drawing", async () => {
     const { html } = await open(`/events/${event_id}`);
     expect(drawingsOf(html), event_id).toEqual([onCards[index]]);
   }
+}, 30_000);
+
+test("the title is on a card in the event's colour", async () => {
+  const ids = [1, 2, 3, 4].map((number) => ID.replace(/1$/, `${number}`));
+  expect(new Set(ids.map(eventColour)).size).toBe(4);
+
+  for (const event_id of ids) {
+    database.answerWithEvents([{ ...complete, event_id }]);
+    const { html } = await open(`/events/${event_id}`);
+    const colours = [...html.matchAll(/\bbg-card-(\w+)/g)].map(([, name]) => name);
+    expect(colours, event_id).toEqual([eventColour(event_id)]);
+    expect(html.indexOf("bg-card-")).toBeLessThan(html.indexOf("<h1"));
+  }
+}, 30_000);
+
+test("the description has a heading that is seen", async () => {
+  const { html } = await openEvent();
+
+  const [, style] = html.match(/<h2 class="([^"]*)">За събитието<\/h2>/) ?? [];
+  expect(style).toBeDefined();
+  expect(style).not.toContain("sr-only");
 }, 30_000);
 
 test("line breaks in the description are kept", async () => {

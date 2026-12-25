@@ -90,7 +90,7 @@ export default function Event({ loaderData }: Route.ComponentProps) {
       <a
         href="/"
         onClick={handleToList}
-        className="mx-4 my-2 inline-block py-2 underline"
+        className="mx-4.5 my-1.5 inline-block py-2 underline"
       >
         {texts.backToList}
       </a>
@@ -103,7 +103,7 @@ export default function Event({ loaderData }: Route.ComponentProps) {
         }
         report={
           loaderData.canReport && (
-            <p className="mt-2 text-center">
+            <p className="text-center">
               <a
                 href={`/events/${loaderData.event.eventId}/report`}
                 className="inline-block py-2 underline"

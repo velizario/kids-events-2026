@@ -43,7 +43,7 @@ export const texts = {
   backToList: "Към всички събития",
   datesHeading: "Дати и часове",
   practicalHeading: "Място и организатор",
-  descriptionHeading: "Описание",
+  descriptionHeading: "За събитието",
   noUpcomingDates: "Няма предстоящи дати.",
   cancelled: "Събитието е отменено.",
   cancelledDetails:

@@ -56,7 +56,7 @@ export function EventReviewView({
             event={{ ...review.event, eventId: undefined }}
             asOf={asOf}
             isPreview
-            drawingOf={(review.changes ?? review).event.eventId}
+            publicId={(review.changes ?? review).event.eventId}
           />
         </>
       ) : (

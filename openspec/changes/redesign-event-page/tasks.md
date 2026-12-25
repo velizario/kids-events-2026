@@ -14,7 +14,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.3: The card, opened
 
-- [ ] 1.3 Add a failing unit test in `tests/` for the rule that gives an event its colour (the same each time, all four used, the first without an ID), and failing tests in `tests/event-page.test.ts` that the page's card has that colour and that „За събитието“ is a visible heading. Then build the card with drawing, title, ages and price, and the description, share button, last check and report link below the dates. "Cancelled" stays above everything and the warning just above the dates. Verify: those tests, `npm test`, look, also at a long title, missing details, a cancelled, an unchecked and a past event. Commit: `NOKEY: Open an event as the big card from the list`
+- [x] 1.3 Add a failing unit test in `tests/` for the rule that gives an event its colour (the same each time, all four used, the first without an ID), and failing tests in `tests/event-page.test.ts` that the page's card has that colour and that „За събитието“ is a visible heading. Then build the card with drawing, title, ages and price, and the description, share button, last check and report link below the dates. "Cancelled" stays above everything and the warning just above the dates. Verify: those tests, `npm test`, look, also at a long title, missing details, a cancelled, an unchecked and a past event. Commit: `NOKEY: Open an event as the big card from the list`
 
 ### Task 1.4: Phones and wide screens
 
