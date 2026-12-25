@@ -16,7 +16,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 2.1: Drawings instead of emoji
 
-- [ ] 2.1 Add failing tests for "From the card to the page", "Two days" and "Drawing can't be loaded": a unit test of the rule that picks a drawing, `tests/home.test.ts`, `tests/event-page.test.ts` and `tests/browser/event-list.spec.ts`. Then draw three SVG files for each of the seven categories in the mockup's style, and use them in `EventPicture`. Extend `tests/built/built-site.test.ts`: drawings are files under `/assets/`, not inside the page. Change the test that finds the picture by its emoji. Verify: those tests, `npm test`, `npm run verify:built`, look. Commit: `NOKEY: Replace the emoji with drawings`
+- [x] 2.1 Add failing tests for "From the card to the page", "Two days" and "Drawing can't be loaded": a unit test of the rule that picks a drawing, `tests/home.test.ts`, `tests/event-page.test.ts` and `tests/browser/event-list.spec.ts`. Then draw three SVG files for each of the seven categories in the mockup's style, and use them in `EventPicture`. Extend `tests/built/built-site.test.ts`: drawings are files under `/assets/`, not inside the page. Change the test that finds the picture by its emoji. Verify: those tests, `npm test`, `npm run verify:built`, look. Commit: `NOKEY: Replace the emoji with drawings`
 
 ### Task 2.2: Calendar page for each day
 
@@ -44,7 +44,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 4.2: Final check
 
-- [ ] 4.2 Run `npm run verify`, `npm run verify:browser` and `npm run verify:built`, and look at every kind of page at 320, 390 and 1280 pixels. Copy the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the home page`
+- [x] 4.2 Run `npm run verify`, `npm run verify:browser` and `npm run verify:built`, and look at every kind of page at 320, 390 and 1280 pixels. Copy the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the home page`
 
 ## Workflow follow-up
 
