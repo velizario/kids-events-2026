@@ -57,7 +57,13 @@ const files = execFileSync(
 
 const started = Date.now();
 const passed = await Promise.all(
-  Array.from({ length: copies }, (_, index) => runPart(index + 1)),
+  Array.from({ length: copies }, (_, index) =>
+    // One that breaks, such as on a locked file, doesn't leave the others alone.
+    runPart(index + 1).catch((error: unknown) => {
+      console.error(`Part ${index + 1}: FAILED. ${String(error)}`);
+      return false;
+    }),
+  ),
 );
 const seconds = Math.round((Date.now() - started) / 1000);
 console.log(

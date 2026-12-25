@@ -140,6 +140,14 @@ describe("reports", () => {
     expect(data).toEqual([{ id }]);
   });
 
+  test("Fourth report: the usual answer, and nothing is stored", async () => {
+    const id = await add();
+    for (const text of ["1", "2", "3", "4"]) {
+      expect(await report(id, text)).toBe("stored");
+    }
+    expect(await stored(id)).toHaveLength(3);
+  });
+
   test("Event isn't public: nothing is stored", async () => {
     for (const id of [
       randomUUID(),

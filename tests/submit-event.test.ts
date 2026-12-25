@@ -635,4 +635,23 @@ describe("when the event can't be stored", () => {
       asked();
     },
   );
+
+  test.each([
+    [502, "<p>sender@example.test</p>"],
+    [200, "<p>sender@example.test</p>"],
+    [200, '"sender@example.test"'],
+    [200, "null"],
+    [200, '["stored"]'],
+  ])(
+    "an answer that isn't expected is a failure: %i %s",
+    async (status, body) => {
+      answerWith(status, body);
+
+      expect((await send()).status).toBe(503);
+
+      await failures();
+      expectNothingTypedInLog(VALID);
+      asked();
+    },
+  );
 });

@@ -660,7 +660,7 @@ describe("the administrator", () => {
   ])("can't store %s as the hash", async (_, hash) => {
     const id = await addEvent();
 
-    // Caught here, because the CLI's own error repeats the whole statement.
+    // Caught here, so that only the message comes back and not where it arose.
     const outcome = await runAndUndo(
       "message text;",
       [

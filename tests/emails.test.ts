@@ -115,6 +115,13 @@ describe("the emails about a quiet source", () => {
     expect(text).toContain("Неделя, 20 декември 2026 г., 00:30");
     expect(text).toContain("Actions > Collect events");
   });
+
+  test("a source that was switched on and never collected says that", () => {
+    const { text } = aboutSource("quiet", "sample-source", null);
+
+    expect(text).toContain("Още няма успешно събиране от sample-source.");
+    expect(text).toContain("Actions > Collect events");
+  });
 });
 
 describe("the email about a published event", () => {

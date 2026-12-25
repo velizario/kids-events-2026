@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { RequestListener } from "node:http";
 
 import { parse } from "node-html-parser";
@@ -41,6 +42,9 @@ afterAll(async () => {
   await service?.stop();
   await database?.stop();
 });
+
+/** On Windows each of the calls takes 2 seconds to find nobody there. */
+const UNREACHABLE_LIMIT = 20_000;
 
 /** Sends an event as a visitor does. */
 async function sendEvent(title = "Ателие за маски") {
@@ -415,6 +419,50 @@ describe("with email settings", () => {
 
       expect(database.alerts[0].isSent).toBe(true);
     });
+
+    test("a run after a visitor's request doesn't ask for it", async () => {
+      database.addAlert(quiet);
+
+      await sendEvent();
+
+      await expect.poll(() => database.emails[0]?.isSent).toBe(true);
+      expect(database.alerts[0].attempts).toBe(0);
+    });
+
+    test("emails about events that fail don't stop it", async () => {
+      addRefusals(1);
+      database.addAlert(quiet);
+      service.answerWith((_request, response) => {
+        response.statusCode = service.requests.length === 1 ? 500 : 200;
+        response.end('{"id":"accepted"}');
+      });
+
+      await runOnSchedule();
+
+      expect(database.emails[0].isSent).toBe(false);
+      expect(database.alerts[0].isSent).toBe(true);
+    });
+
+    test("at the limit of the service nothing more is taken", async () => {
+      addRefusals(1);
+      database.addAlert(quiet);
+      service.refuseWith(429);
+
+      await runOnSchedule();
+
+      expect(service.requests).toHaveLength(1);
+      expect(database.alerts[0].attempts).toBe(0);
+    });
+
+    test("a database that doesn't give them is logged", async () => {
+      addRefusals(1);
+      await runOnSchedule();
+      await database.whileUnreachable(runOnSchedule);
+
+      expect(app.logged.join("\n")).toMatch(
+        /\{"event":"alerts_not_taken","runId":"[0-9a-f-]{36}","problem":"database_failed"\}/,
+      );
+    }, UNREACHABLE_LIMIT);
   });
 });
 
@@ -508,3 +556,9 @@ test("an event sent without settings is emailed once they are added", async () =
     await app.stop();
   }
 }, 120_000);
+
+test("Cloudflare starts the scheduled run every 10 minutes", () => {
+  expect(readFileSync("wrangler.jsonc", "utf8")).toMatch(
+    /^ {2}"triggers": \{ "crons": \["\*\/10 \* \* \* \*"\] \},$/m,
+  );
+});

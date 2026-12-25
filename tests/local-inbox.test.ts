@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, request } from "node:http";
 import type { AddressInfo } from "node:net";
 import { parseEnv } from "node:util";
 
@@ -103,6 +103,19 @@ describe("the inbox", () => {
 
     expect(status).toBe(401);
     expect((await subjects()).join()).not.toContain("Чуждо");
+  });
+
+  test("a site that uses this machine's address under its own name is refused", async () => {
+    const status = await new Promise((resolve, reject) =>
+      request(inbox, { headers: { Host: "other.example.test" } }, (answer) => {
+        answer.resume();
+        resolve(answer.statusCode);
+      })
+        .on("error", reject)
+        .end(),
+    );
+
+    expect(status).toBe(403);
   });
 
   test.each([

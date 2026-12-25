@@ -117,6 +117,18 @@ test("all missing settings are named at once", () => {
   });
 });
 
+test.each([
+  ["a privileged key", "sb_secret_made-up"],
+  ["an old kind of key", "eyJhbGciOiJIUzI1NiJ9.made.up"],
+  ["only the beginning of a key", "sb_publishable_"],
+])("%s can't be the site's key", (_, key) => {
+  const problems = problemsWith({ SUPABASE_PUBLISHABLE_KEY: key });
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toMatch(/^SUPABASE_PUBLISHABLE_KEY must/);
+  expect(problems[0]).not.toContain("made");
+});
+
 test("with all email settings, the site also gets its own address", () => {
   // A slash at the end would double the one in the links.
   const PREVIEW_URL = `https://${HOST}/`;
@@ -159,6 +171,15 @@ test("only the name and the address's switch differ from the build", () => {
     name: NAME,
     workers_dev: true,
   });
+});
+
+test("running Wrangler by hand gives no public address", () => {
+  const configuration = readFileSync("wrangler.jsonc", "utf8");
+
+  expect(configuration).toMatch(/^ {2}"workers_dev": false,$/m);
+  expect(configuration).toMatch(/^ {2}"preview_urls": false,$/m);
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+  expect(Object.values(scripts).join()).not.toContain("wrangler deploy");
 });
 
 test("Cloudflare's logs don't keep what comes after the ? in an address", () => {
@@ -510,6 +531,15 @@ test("the database knows the admin only if there are accounts and emails", async
   ).toBe(REMOVE_KEY);
 });
 
+test.each(["yes", "ON", "on\n", "true"])(
+  "accounts can't be switched on with %j",
+  (value) => {
+    expect(problemsWith({ ORGANISER_ACCOUNTS: value })).toEqual([
+      "ORGANISER_ACCOUNTS must be on or off, in small letters and without spaces or line breaks",
+    ]);
+  },
+);
+
 describe("a site that search engines may list", () => {
   const LISTED = {
     ...EMAIL_SETTINGS,
@@ -608,6 +638,51 @@ test("a failed database change stops it before the site", async () => {
   expect(log).toContain("Failed: applying the database changes");
   expect(log).toContain("The site online hasn't changed");
 });
+
+test.each([
+  ["fails", failing],
+  [
+    "throws",
+    () => {
+      throw new Error("It broke");
+    },
+  ],
+])("when publishing %s, nothing is checked or left behind", async (_, answer) => {
+  const result = await play({ answers: { [PUBLISHING]: answer } });
+
+  expect(result.exitCode).toBe(1);
+  expect(result.checked).toEqual([]);
+  expect(result.log).toContain("It broke");
+  expect(result.log).toContain("Failed: publishing the site");
+  // Wrangler can fail after the new version is already in use.
+  expect(result.log).toContain("may already have changed");
+  expectNothingLeft(result);
+});
+
+test.each([
+  ["secrets", /deployment-/, "wrangler.published.json"],
+  ["configuration", /published/, "secrets.json"],
+])(
+  "when the %s can't be removed, it fails and the other is still removed",
+  async (_, path, other) => {
+    unremovable = path;
+
+    const { exitCode, log, published } = await play({
+      answers: {
+        [PUBLISHING]: () => ({ exitCode: 0, output: "Uploaded" }),
+      },
+    });
+    const left = [
+      ...readdirSync(join(root, "build/server")),
+      ...(existsSync(published.file) ? ["secrets.json"] : []),
+    ];
+
+    expect(exitCode).toBe(1);
+    expect(log).toContain("Uploaded");
+    expect(log).toContain("It's in use");
+    expect(left).not.toContain(other);
+  },
+);
 
 test("what the check finds is listed, and that the site has changed", async () => {
   const { exitCode, log } = await play({
@@ -926,6 +1001,16 @@ test("a collection starts every day or by hand, with two inputs", () => {
   expect(acceptFewer.slice(1)).toEqual([
     "        type: boolean",
     "        default: false",
+  ]);
+});
+
+test("a collection may only read the repository, and none is cancelled", () => {
+  const lines = workflow("collect.yml");
+
+  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+  expect(under(lines, "concurrency")).toEqual([
+    "  group: collect-${{ github.ref }}",
+    "  cancel-in-progress: false",
   ]);
 });
 

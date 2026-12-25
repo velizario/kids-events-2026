@@ -690,6 +690,36 @@ describe("refusing", () => {
     });
   });
 
+  test("an end more than 24 hours later, on the day that has 25", async () => {
+    const lastSundayOfOctober = (year: number) => {
+      const day = new Date(Date.UTC(year, 9, 31));
+      return new Date(day.getTime() - day.getUTCDay() * DAY);
+    };
+    const year = new Date().getUTCFullYear();
+    const sunday = [year, year + 1]
+      .map(lastSundayOfOctober)
+      .find((day) => day.getTime() > Date.now() + DAY)!;
+    // 00:00 and 23:30 in Sofia.
+    const start = new Date(sunday.getTime() - 3 * 60 * 60 * 1000);
+    const end = new Date(sunday.getTime() + 21.5 * 60 * 60 * 1000);
+
+    const { error } = await submit({
+      ...required,
+      ...at(start.toISOString(), end.toISOString()),
+    });
+
+    // Not the table's own refusal, which writes the record into the log.
+    expect(error?.code).toBe("22023");
+    // For a few days a year this Sunday is more than a year ahead.
+    const inAYear = new Date();
+    inAYear.setUTCFullYear(inAYear.getUTCFullYear() + 1);
+    expect(error?.message).toBe(
+      start < inAYear
+        ? "Performance 1: ends_at must be within 24 hours of starts_at"
+        : "Performance 1: starts_at must be at most a year ahead",
+    );
+  });
+
   test("nothing of all this was stored", async () => {
     expect(await storedEvents()).toEqual([]);
   });
