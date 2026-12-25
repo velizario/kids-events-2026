@@ -86,6 +86,13 @@ npx playwright install chromium   # once, and again after a Playwright update
 npm run verify:browser
 ```
 
+To run all of `npm test` or all browser tests faster, use several copies of the project side by side. The first run installs their packages in the system's folder for temporary files, which takes a minute or two:
+
+```sh
+npm run parallel -- test
+npm run parallel -- browser
+```
+
 Some things are only in the built site, such as how long browsers may keep its files. This builds the site and checks it, also without the database and `.env`:
 
 ```sh

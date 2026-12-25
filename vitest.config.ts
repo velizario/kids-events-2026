@@ -10,6 +10,7 @@ export default defineConfig({
     // (`npm run verify:built`).
     exclude: [...configDefaults.exclude, "tests/db/**", "tests/built/**"],
     // Two copies of the app clash on Cloudflare's local port and state files.
+    // `npm run parallel -- test` runs them side by side in folders of their own.
     fileParallelism: false,
   },
 });

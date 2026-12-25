@@ -7,7 +7,7 @@ export default defineConfig({
     globalSetup: "tests/db/global-setup.ts",
     // The files share one database.
     fileParallelism: false,
-    // Each administrator query starts the Supabase CLI, which takes seconds.
+    // Reading the job's key starts the Supabase CLI, which takes seconds.
     testTimeout: 30_000,
     hookTimeout: 60_000,
   },
