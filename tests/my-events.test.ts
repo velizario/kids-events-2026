@@ -123,6 +123,22 @@ describe("my events", () => {
     expect(shown[0].text).not.toContain("ричина");
   });
 
+  test("Kinds of event: each has a drawing of its kind", async () => {
+    sent();
+    sent({ category: "concert" });
+    await signInAs();
+
+    const { page } = await browser.open("/my-events");
+
+    const drawings = page
+      .querySelectorAll("article img")
+      .map((img) => img.getAttribute("src"));
+    expect(drawings).toEqual([
+      expect.stringContaining("/workshop-"),
+      expect.stringContaining("/concert-"),
+    ]);
+  });
+
   test("page code in a title or reason stays text", async () => {
     sent({
       title: "<b>Т</b>",

@@ -10,7 +10,7 @@ import { reportMistakes, reportNotices, reportTexts } from "../texts/report-bg";
 import { MAIN_BUTTON } from "./buttons";
 import { ChoiceGroup } from "./choice-group";
 import { FormField } from "./form-field";
-import { FormOpening } from "./form-opening";
+import { PageOpening } from "./page-opening";
 import { Notice, NOTICE_ID } from "./notice";
 import { pageSides } from "./page-sides";
 import { TrapField } from "./trap-field";
@@ -41,13 +41,13 @@ export function ReportFormView({
 }) {
   return (
     <main className="wrap-anywhere">
-      <FormOpening heading={reportTexts.title}>
+      <PageOpening hasStar heading={reportTexts.title}>
         {title !== null && (
           <p className="mt-2">
             {reportTexts.about}: <strong>{title}</strong>
           </p>
         )}
-      </FormOpening>
+      </PageOpening>
       <div className={`pt-7 pb-8 ${pageSides(false)}`}>
         {notice && (
           <div className="mb-6">

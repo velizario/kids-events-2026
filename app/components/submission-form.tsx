@@ -23,7 +23,7 @@ import {
 } from "../texts/bg";
 import { MAIN_BUTTON } from "./buttons";
 import { FormField, Mistake, TICK_BOX, tickBoxLook } from "./form-field";
-import { FormOpening } from "./form-opening";
+import { PageOpening } from "./page-opening";
 import { FormPart, PART_COLUMNS } from "./form-part";
 import { KindChoice, type WrittenKind } from "./kind-choice";
 import { Notice, NOTICE_ID } from "./notice";
@@ -92,14 +92,15 @@ export function SubmissionFormView({
 
   return (
     <main>
-      <FormOpening
+      <PageOpening
+        hasStar
         heading={heading}
         headingId={FORM_HEADING_ID}
         autoFocus={focusId === FORM_HEADING_ID}
         isWide
       >
         <p className="mt-2">{intro}</p>
-      </FormOpening>
+      </PageOpening>
       <div className={`pt-5 pb-8 ${pageSides(true)}`}>
         <div className="max-w-160">
           <p className="w-fit rounded-2xl bg-tile-sun px-4 py-3">

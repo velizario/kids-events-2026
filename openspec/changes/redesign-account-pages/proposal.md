@@ -48,6 +48,7 @@ None.
 | Test | Today | Afterwards |
 |---|---|---|
 | `tests/browser/organiser-account.spec.ts`, `my-event.spec.ts`, `admin.spec.ts`, how the field at sign-in is found | „Имейл (задължително)“ | the text field „Имейл“ |
+| `tests/db/organiser-accounts.test.ts`, exactly which columns `my_events()` gives | without `category` | with it |
 
 Any other existing assertion that would have to change is a question for the owner, unless the approved spec clearly contradicts it.
 

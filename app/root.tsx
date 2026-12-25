@@ -57,7 +57,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 /** Following the site's name in the same tab would lose a typed event. */
 const PAGES_WITH_EVENT_FORM = ["routes/submit-event", "routes/change-event"];
 /** From 68rem they are as wide as the home page. */
-const WIDE_PAGES = ["routes/event", ...PAGES_WITH_EVENT_FORM];
+const WIDE_PAGES = [
+  "routes/event",
+  ...PAGES_WITH_EVENT_FORM,
+  "routes/my-events",
+];
 
 export default function App() {
   const navigation = useNavigation();

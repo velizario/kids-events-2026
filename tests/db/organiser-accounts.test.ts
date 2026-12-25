@@ -168,6 +168,7 @@ describe("my events", () => {
     expect(daysAhead("Публикувано")).toBe(5);
     expect(daysAhead("Минало")).toBe(-4);
     expect(Object.keys(rows[0]).sort()).toEqual([
+      "category",
       "change_refusal_reason",
       "change_state",
       "event_id",

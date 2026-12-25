@@ -1,3 +1,4 @@
+import type { EventCategory } from "./event-card";
 import type { EventDetails } from "./event-details";
 
 /** What became of an event that an organiser sent. */
@@ -22,6 +23,7 @@ export type LastChange = {
 export type MyEvent = {
   eventId: string;
   title: string;
+  category: EventCategory;
   state: EventState;
   refusalReason: string | null;
   /** The next date, or the last one if all have passed, as ISO 8601. */

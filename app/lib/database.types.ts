@@ -329,7 +329,7 @@ isOneToOne: false
                            },
 "my_events":
 { Args: Record<PropertyKey, never>; Returns: {
-              "change_refusal_reason": string,"change_state": string,"event_id": string,"refusal_reason": string,"starts_at": string,"state": string,"title": string
+              "category": string,"change_refusal_reason": string,"change_state": string,"event_id": string,"refusal_reason": string,"starts_at": string,"state": string,"title": string
             }[]
                            },
 "organiser_email":

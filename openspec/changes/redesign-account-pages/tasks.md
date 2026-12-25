@@ -6,7 +6,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.1: Own events as cards
 
-- [ ] 1.1 Add a failing test for "Kinds of event" in `tests/my-events.test.ts` (a workshop and a concert have drawings of their kinds) and one in `tests/db/organiser-accounts.test.ts` (`my_events()` tells the kind). "Somebody else" and "Reload or Back" are regression checks in the existing tests. Then add the migration with `category`, the types, the stand-in, and the page: opening, cards, marks of the states, two columns when wide. Verify: `npm test -- tests/my-events.test.ts`, `npx vitest run` of that database test with the configuration of `verify:db`, `npx playwright test organiser-account`, look. Commit: `NOKEY: Show own events as cards with their drawings`
+- [x] 1.1 Add a failing test for "Kinds of event" in `tests/my-events.test.ts` (a workshop and a concert have drawings of their kinds) and one in `tests/db/organiser-accounts.test.ts` (`my_events()` tells the kind). "Somebody else" and "Reload or Back" are regression checks in the existing tests. Then add the migration with `category`, the types, the stand-in, and the page: opening, cards, marks of the states, two columns when wide. Verify: `npm test -- tests/my-events.test.ts`, `npx vitest run` of that database test with the configuration of `verify:db`, `npx playwright test organiser-account`, look. Commit: `NOKEY: Show own events as cards with their drawings`
 
 ### Task 1.2: One's own event
 
