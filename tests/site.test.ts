@@ -102,18 +102,22 @@ async function openWithHeader(address: string) {
     parts: page.querySelectorAll("header, main").map((part) => part.rawTagName),
     links: page
       .querySelectorAll("header a")
-      .map((link) => [link.text, link.getAttribute("href")]),
+      .map((link) => [
+        link.text,
+        link.getAttribute("href"),
+        link.getAttribute("target"),
+      ]),
   };
 }
 
 const WITH_HEADER = {
   parts: ["header", "main"],
-  links: [["Детски събития в София", "/"]],
+  links: [["Детски събития в София", "/", undefined]],
 };
 
 test.each([
   ["a shared event", eventPage, 200],
-  ["the form for sending an event", "/submit-event", 200],
+  ["the page after sending an event", "/submit-event/sent", 200],
   ["the terms", "/terms", 200],
   ["an unknown address", "/nyama-takava", 404],
   ["a list that doesn't exist", "/?page=0", 404],
@@ -126,6 +130,16 @@ test.each([
   },
   30_000,
 );
+
+test("on the form for an event the site's name opens a new tab", async () => {
+  expect(await openWithHeader("/submit-event")).toEqual({
+    status: 200,
+    parts: ["header", "main"],
+    links: [
+      ["Детски събития в София (отваря се в нов раздел)", "/", "_blank"],
+    ],
+  });
+}, 30_000);
 
 test.each([
   ["the home page", "/"],

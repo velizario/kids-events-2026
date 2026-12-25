@@ -54,15 +54,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Following the site's name in the same tab would lose a typed event. */
+const PAGES_WITH_EVENT_FORM = ["routes/submit-event", "routes/change-event"];
+
 export default function App() {
   const navigation = useNavigation();
   // The home page has an opening of its own, and its error page a header.
-  const isHome = useMatches().at(-1)?.id === "routes/home";
+  const pageId = useMatches().at(-1)?.id ?? "";
+  const isHome = pageId === "routes/home";
 
   return (
     <>
       <LoadingBar loading={navigation.state !== "idle"} />
-      {!isHome && <SiteHeader />}
+      {!isHome && (
+        <SiteHeader inNewTab={PAGES_WITH_EVENT_FORM.includes(pageId)} />
+      )}
       <Outlet />
     </>
   );

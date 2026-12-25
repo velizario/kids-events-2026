@@ -71,7 +71,8 @@ Nothing to migrate. To go back, revert the merge; the database isn't involved.
 | Links keep a scroll margin only while the refresh notice shows | Otherwise a focused link scrolled the page while an event loaded | One class |
 | 16 px less space above the filters and the first day | The shortcuts pushed the first card down so far that a tap scrolled the page. About 3 px are left at 390 x 844, so more height above the first card needs a check | Spacing |
 | Following the chosen shortcut again closes the panel and loads the list anew | The same as applying the same filters in the panel | One function |
+| On the pages with the form for an event, and its preview, the site's name opens a new tab. Only screen readers are told so | In the same tab a typed event was lost. The form's other links do the same | One property |
 
-Existing tests changed beyond the proposal's table: the list of the preview's links in `tests/submit-event.test.ts`, counted as one of the "lists of all links of a page".
+Existing tests changed beyond the proposal's table: the list of the preview's links in `tests/submit-event.test.ts`, counted as one of the "lists of all links of a page". It has one link more, and still asks that every link opens a new tab.
 
 Known and left for later: with text doubled at 320 px, the open filter panel is about 370 px wide. It was so before this change.

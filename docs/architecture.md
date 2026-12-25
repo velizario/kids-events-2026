@@ -21,7 +21,7 @@ official sources ──► collection job (GitHub, daily) ┤
 3. `workers/app.ts` adds two headers to every answer it gives: `X-Robots-Tag: noindex, nofollow` tells search engines not to list it, and `Referrer-Policy: same-origin` tells the browser not to pass the site's address on to other sites. The page for deciding on an event (flow 12) has `strict-origin` instead.
 4. Cloudflare serves the built files, such as scripts, styles and the icon, without running the Worker. `public/_headers` gives them the same two headers, and lets browsers keep the files under `/assets/`, whose names change with their content, for a year. The development server ignores this file.
 5. The page tells the browser about all routes at once (`routeDiscovery` in `react-router.config.ts`), so it doesn't ask the server about each link that appears.
-6. Every page has a header with the site's name. `App` in `app/root.tsx` adds it to every page but the home page, which has a larger opening of its own. Only the error pages of the home page and of the root bring their own header.
+6. Every page has a header with the site's name. `App` in `app/root.tsx` adds it to every page but the home page, which has a larger opening of its own. Only the error pages of the home page and of the root bring their own header. The name leads home, in a new tab on the two pages with the form for an event, so that nothing typed is lost.
 7. Fonts and drawings are files of the site under `/assets/`, so showing a page asks no other company for them. The page asks early (`preload`) for the Cyrillic heading font.
 
 ### Flow 2: list upcoming events

@@ -129,6 +129,15 @@ test("the preview has the drawing that the event keeps", async () => {
   expect(drawings[0]).not.toBe(drawings[1]);
 });
 
+test("the site's name opens a new tab, so that nothing typed is lost", async () => {
+  const { page } = await browser.open(PATH);
+  const link = page.querySelector("header a")!;
+
+  expect(link.getAttribute("href")).toBe("/");
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.text).toContain(texts.opensNewTab);
+});
+
 test("a mistake keeps what was typed", async () => {
   const fields = fieldsOf((await browser.open(PATH)).page);
   const { status, page } = await browser.send(PATH, {

@@ -160,6 +160,31 @@ for (const scripts of [true, false]) {
       await expect(previewHeading(page)).toBeFocused();
     });
 
+    test("the site's name leads home without losing the form or its preview", async ({
+      page,
+    }) => {
+      const siteName = page.getByRole("banner").getByRole("link");
+      const followIt = async () => {
+        const opened = page.waitForEvent("popup");
+        await siteName.click();
+        const home = await opened;
+        await expect(
+          home.getByRole("heading", { name: "Детски събития в София" }),
+        ).toBeVisible();
+        await home.close();
+      };
+      await page.goto(ADDRESS);
+      await fillIn(page);
+
+      await followIt();
+      await expectFilledIn(page);
+      await toPreview(page).click();
+      await expect(previewHeading(page)).toBeFocused();
+      await followIt();
+      await toForm(page).click();
+      await expectFilledIn(page);
+    });
+
     test("reloading the confirmation sends nothing", async ({ app, page }) => {
       await openPreview(page, scripts);
       await toSend(page).click();
