@@ -10,7 +10,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.2: One's own event
 
-- [ ] 1.2 Give the page of one's own event its card, and the steps below or beside it. Pure look: the existing tests are a regression check. Verify: `npm test -- tests/my-event.test.ts`, `npx playwright test my-event`, look in each state. Commit: `NOKEY: Redesign the page of one's own event`
+- [x] 1.2 Give the page of one's own event its card, and the steps below or beside it. Pure look: the existing tests are a regression check. Verify: `npm test -- tests/my-event.test.ts`, `npx playwright test my-event`, look in each state. Commit: `NOKEY: Redesign the page of one's own event`
 
 ### Task 1.3: Sign-in and deleting the account
 

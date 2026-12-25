@@ -61,6 +61,7 @@ const WIDE_PAGES = [
   "routes/event",
   ...PAGES_WITH_EVENT_FORM,
   "routes/my-events",
+  "routes/my-event",
 ];
 
 export default function App() {
