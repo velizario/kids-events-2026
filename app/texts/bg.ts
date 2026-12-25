@@ -51,6 +51,7 @@ export const texts = {
   lastDate: "Последна дата",
   directions: "Упътване",
   toCalendar: "В календара",
+  fewerDays: "Покажете по-малко дни",
   // „часа“, after an hour.
   hourMark: "ч.",
   city: "София",
@@ -508,6 +509,11 @@ export function formatPrice(min: number | null, max: number | null): string {
       ? formatNumber(min)
       : `${formatNumber(min)}–${formatNumber(max)}`;
   return `${range} €`;
+}
+
+/** Opens the days that a page doesn't show at first. */
+export function formatMoreDays(count: number): string {
+  return count === 1 ? "Покажете още 1 ден" : `Покажете още ${count} дни`;
 }
 
 export function formatOrganiser(name: string | null): string {

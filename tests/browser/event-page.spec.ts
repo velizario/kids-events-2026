@@ -225,6 +225,74 @@ test("the organiser's button doesn't cover a focused share button", async ({
   expect(uncovered).toBe(true);
 });
 
+/** Six days, of which the page folds the last three. */
+const sixDays = Array.from({ length: 6 }, (_, index) => ({
+  starts_at: `2099-01-${String(9 + index).padStart(2, "0")}T09:00:00Z`,
+  ends_at: null,
+}));
+const calendarLinks = (page: Page) =>
+  page.getByRole("link", { name: "В календара" });
+
+/** Whether nothing lies over the top and the bottom of what has the focus. */
+const focusIsUncovered = (page: Page) =>
+  page.evaluate(`(() => {
+    const focused = document.activeElement;
+    const { left, width, top, bottom } = focused.getBoundingClientRect();
+    return [top + 1, bottom - 1].every((y) =>
+      focused.contains(document.elementFromPoint(left + width / 2, y)),
+    );
+  })()`);
+
+test("Six days: the rest opens with a keyboard, and the focus stays in view", async ({
+  app,
+  page,
+}) => {
+  await openEvent(app, page, { performances: sixDays });
+  await expect(calendarLinks(page)).toHaveCount(3);
+  await calendarLinks(page).last().focus();
+
+  await page.keyboard.press("Tab");
+  const summary = page.locator("summary");
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveText("Покажете още 3 дни", { useInnerText: true });
+  expect(await focusIsUncovered(page)).toBe(true);
+  await page.keyboard.press("Enter");
+
+  await expect(calendarLinks(page)).toHaveCount(6);
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveText("Покажете по-малко дни", {
+    useInnerText: true,
+  });
+  for (const place of [3, 4, 5]) {
+    await page.keyboard.press("Tab");
+    await expect(calendarLinks(page).nth(place)).toBeFocused();
+    expect(await focusIsUncovered(page)).toBe(true);
+  }
+});
+
+test("Page is opened again: the rest is folded, and nothing was sent or stored", async ({
+  app,
+  page,
+}) => {
+  await openEvent(app, page, { performances: sixDays });
+  await expect(shareButton(page)).toBeVisible();
+  const stored = () =>
+    page.evaluate(
+      "JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }])",
+    );
+  const before = await stored();
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(request.url()));
+
+  await page.locator("summary").tap();
+  await expect(calendarLinks(page)).toHaveCount(6);
+  expect(sent).toEqual([]);
+  expect(await stored()).toBe(before);
+
+  await page.goto(ADDRESS);
+  await expect(calendarLinks(page)).toHaveCount(3);
+});
+
 test("nothing moves when the share button appears", async ({
   app,
   page,
@@ -277,6 +345,15 @@ for (const width of [320, 390]) {
 
 test.describe("without scripts", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("Six days: the rest opens all the same", async ({ app, page }) => {
+    await openEvent(app, page, { performances: sixDays });
+    await expect(calendarLinks(page)).toHaveCount(3);
+
+    await page.locator("summary").tap();
+
+    await expect(calendarLinks(page)).toHaveCount(6);
+  });
 
   test("there is no share button", async ({ app, page }) => {
     await openEvent(app, page);

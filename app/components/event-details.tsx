@@ -36,7 +36,7 @@ export function EventDetailsView({
   report?: ReactNode;
   /** Somebody follows the link to the organiser. */
   onOpenOrganiser?: () => void;
-  /** Shown before it is sent: its links don't replace the page. */
+  /** Shown to be checked: all days are open, and links don't replace the page. */
   isPreview?: boolean;
   /** The ID of the public event, for its drawing, if `event` leaves it out. */
   drawingOf?: string;
@@ -82,6 +82,7 @@ export function EventDetailsView({
               performances={event.performances}
               lastPerformance={event.lastPerformance}
               asOf={asOf}
+              showsAllDays={isPreview}
             />
           </section>
           <section className="grid gap-4 pt-5 text-[1.0625rem]">

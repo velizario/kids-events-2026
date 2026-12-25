@@ -10,7 +10,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 1.2: The first three days
 
-- [ ] 1.2 Add failing tests for "Six days", "Four days", "Three days" and "Page is opened again" in `tests/event-page.test.ts`, and in `tests/browser/event-page.spec.ts` for opening the rest with a keyboard and without scripts, with the focus not covered by the organiser's button. Add failing tests for "Sender looks at the preview" in `tests/submit-event.test.ts` and "Admin decides" in `tests/review-event.test.ts`; "Somebody else" is covered by the existing tests that refuse others, which are named in the commit. Then fold the days after the third, except where an event is checked. Verify: those tests, `npm test`. Commit: `NOKEY: Fold the days of an event after the third`
+- [x] 1.2 Add failing tests for "Six days", "Four days", "Three days" and "Page is opened again" in `tests/event-page.test.ts`, and in `tests/browser/event-page.spec.ts` for opening the rest with a keyboard and without scripts, with the focus not covered by the organiser's button. Add failing tests for "Sender looks at the preview" in `tests/submit-event.test.ts` and "Admin decides" in `tests/review-event.test.ts`; "Somebody else" is covered by the existing tests that refuse others, which are named in the commit. Then fold the days after the third, except where an event is checked. Verify: those tests, `npm test`. Commit: `NOKEY: Fold the days of an event after the third`
 
 ### Task 1.3: The card, opened
 

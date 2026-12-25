@@ -3,9 +3,12 @@ import {
   groupPerformancesByDay,
   type PerformanceDay,
 } from "../domain/event-details";
-import { formatDay, formatTime, texts } from "../texts/bg";
+import { formatDay, formatMoreDays, formatTime, texts } from "../texts/bg";
 import { CalendarPage } from "./calendar-page";
 import { EventTimes } from "./event-times";
+
+/** The days in view before a parent asks for the rest. */
+const DAYS_AT_FIRST = 3;
 
 /** When an event can still be visited, or when it last could. */
 export function EventDates({
@@ -13,6 +16,7 @@ export function EventDates({
   performances,
   lastPerformance,
   asOf,
+  showsAllDays,
 }: {
   /** Without it, as in a preview, there are no links to calendar files. */
   eventId?: string;
@@ -21,14 +25,34 @@ export function EventDates({
   lastPerformance: EventPerformance | null;
   /** The moment the page was made for, as ISO 8601. */
   asOf: string;
+  /** Somebody checks the event and must not miss a date. */
+  showsAllDays: boolean;
 }) {
   if (performances.length > 0) {
+    const days = groupPerformancesByDay(performances);
+    const atFirst = showsAllDays ? days : days.slice(0, DAYS_AT_FIRST);
+    const rest = days.slice(atFirst.length);
     return (
-      <Days
-        days={groupPerformancesByDay(performances)}
-        asOf={asOf}
-        calendarOf={eventId}
-      />
+      <>
+        <Days days={atFirst} asOf={asOf} calendarOf={eventId} />
+        {rest.length > 0 && (
+          // A parent can open it before the scripts run. It then stays open.
+          <details
+            suppressHydrationWarning
+            className="group border-t border-ink/12"
+          >
+            <summary className="cursor-pointer list-none py-3.5 font-bold underline [&::-webkit-details-marker]:hidden">
+              <span className="group-open:hidden">
+                {formatMoreDays(rest.length)}
+              </span>
+              <span className="not-group-open:hidden">{texts.fewerDays}</span>
+            </summary>
+            <div className="border-t border-ink/12 pt-3.5">
+              <Days days={rest} asOf={asOf} calendarOf={eventId} />
+            </div>
+          </details>
+        )}
+      </>
     );
   }
 

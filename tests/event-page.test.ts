@@ -297,6 +297,37 @@ test("several days are shown in order, each with its times", async () => {
   ]);
 }, 30_000);
 
+/** One performance on each of so many days, from 9 January 2099. */
+const onDays = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    starts_at: `2099-01-${String(9 + index).padStart(2, "0")}T09:00:00Z`,
+    ends_at: null,
+  }));
+
+test.each([
+  ["Six days", 6, "Покажете още 3 дни"],
+  ["Four days", 4, "Покажете още 1 ден"],
+])("%s: three are in view, and the rest is one step away", async (_, count, more) => {
+  const { html } = await openEvent({ performances: onDays(count) });
+
+  expect(datesOf(html)).toHaveLength(count);
+  const [inView, folded] = html.split(/<details\b/);
+  expect(datesOf(inView)).toHaveLength(3);
+  expect(datesOf(folded.split("</details>")[0])).toHaveLength(count - 3);
+  // Closed whenever the page is opened.
+  expect(folded).not.toMatch(/^[^>]*\bopen\b(?!:)[^>]*>/);
+  const [summary] = html.match(/<summary\b.*?<\/summary>/s)!;
+  expect(textsOf(summary, "span")).toEqual([more, "Покажете по-малко дни"]);
+}, 30_000);
+
+test("Three days: all are in view and nothing offers more", async () => {
+  const { html } = await openEvent({ performances: onDays(3) });
+
+  expect(datesOf(html)).toHaveLength(3);
+  expect(html).not.toContain("<details");
+  expect(mainText(html)).not.toContain("Покажете още");
+}, 30_000);
+
 test("a performance just after midnight is under its day in Sofia", async () => {
   const { html } = await openEvent({
     performances: [{ starts_at: "2099-01-09T22:30:00Z", ends_at: null }],

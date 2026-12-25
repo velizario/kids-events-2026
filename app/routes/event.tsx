@@ -85,7 +85,7 @@ export default function Event({ loaderData }: Route.ComponentProps) {
 
   return (
     // What gets the focus must not end up behind the organiser's button.
-    <main className="mx-auto max-w-xl [&_a]:scroll-mb-24 [&_button]:scroll-mb-24">
+    <main className="mx-auto max-w-xl [&_a]:scroll-mb-24 [&_button]:scroll-mb-24 [&_summary]:scroll-mb-24">
       <PageAddress path={`/events/${loaderData.event.eventId}`} />
       <a
         href="/"

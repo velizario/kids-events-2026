@@ -286,6 +286,15 @@ describe("with email settings", () => {
       ]);
     });
 
+    test("Admin decides: all five days are in view", async () => {
+      app.database.reviews[0].performances = [30, 31, 32, 33, 34].map(performance);
+      const { page } = await open(link);
+
+      const event = page.querySelector("article")!;
+      expect(event.querySelectorAll("h3")).toHaveLength(5);
+      expect(event.querySelector("details")).toBeNull();
+    });
+
     test("shows the sender's email apart from the event, as not public", async () => {
       const { page } = await open(link);
 
