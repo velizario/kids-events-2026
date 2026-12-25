@@ -233,6 +233,10 @@ describe("the empty form", () => {
     expect(starred(page)).toEqual(REQUIRED);
   });
 
+  test("the field for writing a kind has its room from the start, so nothing moves", () => {
+    expect(page.getElementById("written-kind")).not.toBeNull();
+  });
+
   test("says at the email field what it is used for, as the notice does", () => {
     expect(described(page, control(page, "contactEmail"))).toEqual([
       "Няма да го публикуваме. Използваме го само за това събитие.",

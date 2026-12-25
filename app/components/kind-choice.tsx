@@ -62,32 +62,31 @@ export function KindChoice({
       mistake={mistake}
       onChoose={written.onChoose}
     >
-      {scriptsRun && (
-        <>
-          {/* It has no name, so it isn't sent. */}
-          <input
-            id={WRITTEN_KIND_ID}
-            type="text"
-            list={LIST_ID}
-            aria-label={texts.writeKind}
-            aria-describedby={written.isUnknown ? UNKNOWN_ID : undefined}
-            placeholder={texts.writeKindExample}
-            autoComplete="off"
-            onChange={written.onWrite}
-            onBlur={written.onLeave}
-            className={`placeholder:text-muted ${fieldLook(false)}`}
-          />
-          <datalist id={LIST_ID}>
-            {CATEGORIES.map((category) => (
-              <option key={category} value={categoryNames[category]} />
-            ))}
-          </datalist>
-          {/* Always there, so that screen readers announce what appears in it. */}
-          <p id={UNKNOWN_ID} role="status" className="text-muted not-empty:mt-1">
-            {written.isUnknown && texts.unknownKind}
-          </p>
-        </>
-      )}
+      {/* It has its room before scripts run, so that nothing moves then. */}
+      <div className={scriptsRun ? undefined : "invisible noscript:hidden"}>
+        {/* It has no name, so it isn't sent. */}
+        <input
+          id={WRITTEN_KIND_ID}
+          type="text"
+          list={LIST_ID}
+          aria-label={texts.writeKind}
+          aria-describedby={written.isUnknown ? UNKNOWN_ID : undefined}
+          placeholder={texts.writeKindExample}
+          autoComplete="off"
+          onChange={written.onWrite}
+          onBlur={written.onLeave}
+          className={`placeholder:text-muted ${fieldLook(false)}`}
+        />
+        <datalist id={LIST_ID}>
+          {CATEGORIES.map((category) => (
+            <option key={category} value={categoryNames[category]} />
+          ))}
+        </datalist>
+        {/* Always there, so that screen readers announce what appears in it. */}
+        <p id={UNKNOWN_ID} role="status" className="text-muted not-empty:mt-1">
+          {written.isUnknown && texts.unknownKind}
+        </p>
+      </div>
     </ChoiceGroup>
   );
 }
