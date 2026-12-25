@@ -99,7 +99,7 @@ This is a test project: speed matters more than complete coverage. This section 
 - **Everything else:** one test for each main behaviour. No tests for wording, colours, sizes or single screen widths.
 - **Browser tests:** at most one or two for each user flow.
 - **Locally, run only** the test files that the change concerns, plus `npm run lint` and `npm run typecheck`. The full, browser, database and built-site suites run in the pull request's pipeline. This also replaces the full run after the last task.
-- **Never break code on purpose** to prove a test.
+- **Never break code on purpose** to prove a test, whatever `CLAUDE.md` says about it.
 
 ## Testing rules
 
