@@ -52,7 +52,7 @@ The name of each link to a calendar file SHALL say the day and the start of its 
 - **THEN** it reads „В календара: Петък, 9 януари 2099 г., 11:00“ and the same with 16:00
 
 ### Requirement: Page suits phones and wide screens
-The page SHALL be one column on a phone and SHALL use the width of a wide screen, for every visitor alike. The order in which it is read SHALL be the same on both. On a phone the link to the organiser's site SHALL stay in reach while the parent reads, without covering what has the focus.
+The page SHALL be one column on a phone and SHALL use the width of a wide screen, for every visitor alike. The card, the dates, the place and the description SHALL be read in the same order on both. The link to the organiser's site SHALL come last on a phone, and after the place on a wide screen. On a phone the link to the organiser's site SHALL stay in reach while the parent reads, without covering what has the focus.
 
 #### Scenario: Phone
 - **WHEN** a parent opens an event on a screen 390 pixels wide

@@ -41,7 +41,7 @@ See `proposal.md` for the reasons and `mockup.html` for the look. The mockup is 
 8. **All days are open where `isPreview` is set.** Somebody who checks an event must not miss a date.
 9. **The colour follows from the ID**, with the same rule as the drawing (`drawingNumber()`), from the four card colours that go on cream: `CARD_COLOURS.cream` in `app/domain/list-colours.ts`. Four colours and three drawings share no divisor, so all pairs occur. Without an ID it is the first colour. `drawingOf` serves the colour too, and gets a name that fits both.
 10. **Wide from `68rem` (1088 px)**, where the home page gets three columns. Below that, one column of at most `36rem`. The breakpoint is in `rem`, so a reader with larger text gets one column. The three pages for checking stay in one column at every width.
-11. **Order in the page:** card, dates with place and organiser, description, share, last check, report. On a wide screen a grid puts the second beside the others. So the order for reading and for Tab is the same on all screens.
+11. **Order in the page:** card, dates with place and organiser, description, share, last check, report. On a wide screen a grid puts the second beside the others. So the order of these parts for reading and for Tab is the same on all screens. Only the organiser's link has another place, see 12.
 12. **Two links to the organiser, one displayed.** The one for phones is the last thing on the page, because `sticky` ends where its container ends; the one for wide screens is in the dates block. `display: none` hides the other from everybody, also from screen readers. *Instead of* one link moved by a grid, which can't stand inside the block and be the last on the page.
 13. **`CalendarPage` gets a small size and its heading level.** The text stays that of `formatDay()`, as an `h3`. With a year the number is smaller, so all have one height.
 14. **The header is wide only above a loaded event.** `SiteHeader` gets a property, set in `app/root.tsx`. Above an error page it stays narrow, like the error itself.
@@ -76,5 +76,6 @@ Nothing to migrate: no stored data changes. To go back, revert the merge.
 | On a wide screen the last check and the report link stand beside the share button, whose place is kept free without scripts | As in the mockup, and nothing moves when the button appears | Remove the classes in `WIDE.end` |
 | "Page is opened again" is tested in the browser and not in `tests/event-page.test.ts` | Only a browser can open the days first | Nothing: the page without scripts is checked there too |
 | Five days in view is also tested on the admin's page of an event | The spec names it, the task didn't | Nothing |
+| The spec said that the reading order is the same on phones and wide screens. It now says where the organiser's link differs | The review found that it contradicted decision 12: two links, one displayed | Nothing in the code: only the text changed |
 
 No existing assertion changed beyond the table in `proposal.md`.

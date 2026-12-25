@@ -432,7 +432,7 @@ test.describe("on a wide screen", () => {
     expect(card.x - 13).toBeCloseTo(start as number, 0);
   });
 
-  test("Wide screen: one link to the organiser, and Tab goes in the order of a phone", async ({
+  test("Wide screen: one link to the organiser, and Tab reaches it after the place", async ({
     app,
     page,
   }) => {
