@@ -48,6 +48,7 @@ See `proposal.md` for why. `SubmissionFormView` in `submission-form.tsx` is used
 21. **Colours** become tokens in `app/app.css`: `field` `#fbf7f1`, `field-line` `#c2b4a8`, `field-edge` `#a08a79`, `choice` `#f3eadf`. The pairs of text on `field` and `choice` go into the table in `docs/design.md`. A field with a mistake keeps its red border, with `field` behind it.
 22. **Choices without a frame:** the native control stays in the page, only not visible, so keyboard and screen readers work. The pill shows the focus outline. A tick and bold text mark the choice, so it doesn't depend on colour. A transparent border appears in the high contrast mode of Windows. „Безплатно“ and the filters that allow several choices keep a visible tick box in the pill, because more than one can be ticked.
 23. **The whole site at once:** one look for a field everywhere, because `FormField` is shared and two looks would stand side by side until slice 17. It is a task of its own and can be left out.
+24. **Shared classes first (chosen by the owner while building):** task 1.7 puts the classes of buttons, the section with a heading and the notice in one place before 1.4 and 1.6 change them, so no copy is missed.
 
 ## Personal data
 

@@ -46,6 +46,7 @@ None.
 ## Impact
 
 - **Code:** `app/components/submission-form.tsx`, `submission-dates.tsx`, `submission-preview.tsx`, `form-field.tsx`, `report-form.tsx`, `site-header.tsx`, `page-sides.ts`, new small components for a section, a group of choices, the combobox and a confirmation; `app/root.tsx`; `app/routes/event-sent.tsx`, `report-sent.tsx`; texts in `app/texts/bg.ts` and `report-bg.ts`; colours in `app/app.css`. For the look on the whole site also `event-filters.tsx`, `event-dates.tsx`, `event-list-end.tsx`, `list-refresh.tsx`, `share-event.tsx`, `sign-in.tsx`, `my-event.tsx`, `my-events.tsx`, `event-review.tsx` and `admin.tsx`.
+- **Refactor on the way:** one place for the classes of buttons, for the section with a heading and for the notice, also in `delete-account.tsx` and `event-details.tsx`. Nothing visible changes by it.
 - **Documents:** `docs/design.md`, `docs/architecture.md`.
 - **Interfaces, database, dependencies:** none change. The names and values of the fields stay, so a form that is open during the deployment still works.
 - **Specs:** all code touched has a living spec, so no baseline is needed.
