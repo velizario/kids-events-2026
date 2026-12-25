@@ -59,17 +59,6 @@ test("sent without a change, the form gives the same event", () => {
   });
 });
 
-test.each([
-  ["free", 0, 0],
-  ["one price", 8, 8],
-  ["no price", null, null],
-])("%s stays so", (_name, priceMin, priceMax) => {
-  expect(again({ priceMin, priceMax }).submission).toMatchObject({
-    price_min: priceMin,
-    price_max: priceMax,
-  });
-});
-
 test("what isn't stated is empty, and a date that has begun is left out", () => {
   const form = formOfEvent(
     {

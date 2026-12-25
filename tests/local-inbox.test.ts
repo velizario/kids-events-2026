@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, request } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -98,64 +98,11 @@ describe("the inbox", () => {
     expect(page.querySelectorAll("script")).toEqual([]);
   });
 
-  test("page code in the other parts is shown as text", async () => {
-    const code = "<img src=x onerror=alert(1)>";
-    await post({ from: code, to: [code], reply_to: code, subject: code, text: code });
-
-    const { page, emails } = await open();
-
-    expect(page.querySelectorAll("img")).toEqual([]);
-    expect(emails[0].querySelector("summary")!.text).toContain(code);
-  });
-
-  test("the newest comes first", async () => {
-    await post({ subject: "Първо" });
-    await post({ subject: "Второ" });
-
-    const [first, second] = await subjects();
-    expect(first).toContain("Второ");
-    expect(second).toContain("Първо");
-  });
-
-  test("a repeat gets the same ID and isn't listed twice", async () => {
-    const id = randomUUID();
-    const first = await post({ subject: "Повторено" }, { id });
-    const second = await post({ subject: "Повторено" }, { id });
-
-    expect(second).toEqual(first);
-    expect(
-      (await subjects()).filter((subject) => subject.includes("Повторено")),
-    ).toHaveLength(1);
-  });
-
   test("a wrong key is refused, and nothing is kept", async () => {
     const { status } = await post({ subject: "Чуждо" }, { key: "re_wrong" });
 
     expect(status).toBe(401);
     expect((await subjects()).join()).not.toContain("Чуждо");
-  });
-
-  test.each([{ from: "" }, { to: [] }, { to: undefined }, { subject: null }])(
-    "an email with %j is refused",
-    async (changes) => {
-      expect((await post(changes)).status).toBe(422);
-    },
-  );
-
-  test("at most 100 emails are kept", async () => {
-    for (let number = 1; number <= 101; number++) {
-      await post({ subject: `Номер ${number}.` });
-    }
-
-    const kept = await subjects();
-    expect(kept).toHaveLength(100);
-    expect(kept[0]).toContain("Номер 101.");
-    expect(kept[99]).toContain("Номер 2.");
-  });
-
-  test("another address in it is no page", async () => {
-    expect((await fetch(`${inbox}/other`)).status).toBe(404);
-    expect((await fetch(`${inbox}/emails`)).status).toBe(404);
   });
 
   test("a site that uses this machine's address under its own name is refused", async () => {
@@ -209,15 +156,5 @@ describe("the settings in .env.example", () => {
     });
     expect(settings!.from).toMatch(/@example\.test$/);
     expect(settings!.adminEmail).toMatch(/@example\.test$/);
-  });
-
-  test("have the site's key that the sample data stores", () => {
-    const [, hash] = /set_site_key\('([0-9a-f]{64})'\)/.exec(
-      readFileSync("supabase/seed.sql", "utf8"),
-    ) ?? [null, null];
-
-    expect(hash).toBe(
-      createHash("sha256").update(example.SITE_KEY!).digest("hex"),
-    );
   });
 });

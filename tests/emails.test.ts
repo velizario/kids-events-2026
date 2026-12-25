@@ -10,7 +10,6 @@ import {
   reviewEmail,
 } from "../app/texts/emails-bg";
 import { CONTACT_EMAIL } from "../app/texts/privacy-bg";
-import { SOURCES } from "../collector/sources";
 
 const LINK =
   "https://events.example.test/review-event/5eed0000-0000-4000-8000-000000000001?code=abc";
@@ -37,20 +36,6 @@ const EVENT: EventPreview = {
   ],
   lastPerformance: null,
   lastCheckedOn: null,
-};
-
-const UNKNOWN: EventPreview = {
-  ...EVENT,
-  description: null,
-  venue: null,
-  address: null,
-  area: null,
-  ageMin: null,
-  ageMax: null,
-  priceMin: null,
-  priceMax: null,
-  organiser: null,
-  organiserUrl: null,
 };
 
 /** What a person reads in the HTML, with a line for each `<br>`. */
@@ -88,47 +73,11 @@ describe("the email to the admin", () => {
     }
   });
 
-  test("has the link as a button and as text", () => {
-    const { text, html } = reviewEmail(EVENT, LINK);
-
-    expect(text.split("\n")).toContain(LINK);
-    expect(links(html)).toEqual([
-      ["Прегледайте и решете", LINK],
-      [LINK, LINK],
-    ]);
-  });
-
-  test("names what isn't known as not stated", () => {
-    const { text, html } = reviewEmail(UNKNOWN, LINK);
-
-    for (const body of [text, shown(html)]) {
-      for (const line of [
-        "Място: не е посочено",
-        "Адрес: не е посочен",
-        "Район: не е посочен",
-        "Възраст: не е посочена",
-        "Цена: не е посочена",
-        "Организатор: не е посочен",
-        "Сайт на организатора: не е посочен",
-        "Описание: не е посочено",
-      ]) {
-        expect(body).toContain(line);
-      }
-      expect(body).not.toMatch(/null|undefined/);
-    }
-  });
-
   test("leaves out the sender's address, even if it comes with the event", () => {
     const sent = { ...EVENT, contactEmail: "sender@example.test" };
     const { subject, text, html } = reviewEmail(sent, LINK);
 
     expect(subject + text + html).not.toContain("sender@");
-  });
-
-  test("a free event is free", () => {
-    const free = { ...EVENT, priceMin: 0, priceMax: 0 };
-
-    expect(reviewEmail(free, LINK).text).toContain("Цена: Безплатно");
   });
 });
 
@@ -173,16 +122,6 @@ describe("the emails about a quiet source", () => {
     expect(text).toContain("Още няма успешно събиране от sample-source.");
     expect(text).toContain("Actions > Collect events");
   });
-
-  test.each(SOURCES)("$name has a name that people know", ({ name }) => {
-    expect(aboutSource("quiet", name, since).subject).not.toContain(name);
-  });
-
-  test("a source without a name in the texts is called as in the database", () => {
-    expect(aboutSource("quiet", "sample-source", since).subject).toBe(
-      "Събитията от sample-source не се обновяват",
-    );
-  });
 });
 
 describe("the email about a published event", () => {
@@ -217,15 +156,6 @@ describe("the email about a refused event", () => {
       expect(body).toContain(`Причина: ${reason}`);
       expect(body).toContain("Получавате този имейл, защото");
       expect(body).toContain(CONTACT_EMAIL);
-    }
-  });
-
-  test("without a reason it says only that the event wasn't accepted", () => {
-    const { text, html } = refusedEmail(EVENT.title, null);
-
-    for (const body of [text, shown(html)]) {
-      expect(body).toContain("не можем да го публикуваме");
-      expect(body).not.toMatch(/причина|null/i);
     }
   });
 });

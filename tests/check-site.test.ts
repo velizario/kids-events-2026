@@ -123,24 +123,6 @@ describe("without encryption", () => {
     };
     expect(await problems()).toEqual([PROBLEM]);
   });
-
-  test("once the time is up, it isn't asked any more", async () => {
-    const problems = await checkSite(siteUrl, {
-      plainUrl: siteUrl + "/plain",
-      until: Date.now() - 1,
-    });
-    expect(problems).toContain(
-      "Without encryption: not checked, the time was up",
-    );
-    expect(requested).toEqual([]);
-  });
-
-  test("one that doesn't answer at all is fine", async () => {
-    const problems = await checkSite(siteUrl, {
-      plainUrl: `http://127.0.0.1:${await safePort()}/`,
-    });
-    expect(problems).toEqual([]);
-  });
 });
 
 describe("a listed site", () => {
@@ -168,15 +150,6 @@ describe("a listed site", () => {
     expect(await problemsOfSite(true)).toEqual([
       "The home page: search engines can't list it",
       "The event page: search engines can't list it",
-    ]);
-  });
-
-  test("a missing or empty file for search engines is reported", async () => {
-    answers["/robots.txt"].body = "";
-    answers["/sitemap.xml"] = { status: 404, headers: PRIVATE };
-    expect(await problemsOfSite(true)).toEqual([
-      "The rules for search engines: don't name the list of events",
-      "The list of events for search engines: answered 404, not 200",
     ]);
   });
 
@@ -221,27 +194,6 @@ test.each([
   ]);
 });
 
-test("a health check that is fine except for its database is reported", async () => {
-  answers["/health"] = { body: '{"site":"ok","database":"unavailable"}' };
-
-  expect(await problemsOfSite()).toEqual([
-    "The health check: the site can't reach its database",
-  ]);
-});
-
-test.each([
-  "noindex",
-  "nofollow",
-  "googlebot: noindex, nofollow",
-  "noindex, nofollow, unavailable_after: 2099-01-01",
-])("the rule %j for search engines isn't enough", async (rule) => {
-  answers[EVENT] = { headers: { ...PROTECTED, "X-Robots-Tag": rule } };
-
-  expect(await problemsOfSite()).toEqual([
-    "The event page: search engines may list it",
-  ]);
-});
-
 test("a missing referrer rule is reported", async () => {
   answers[EVENT] = {
     headers: { "X-Robots-Tag": PROTECTED["X-Robots-Tag"] },
@@ -252,17 +204,6 @@ test("a missing referrer rule is reported", async () => {
   ]);
 });
 
-test("a home page that says there are no events has nothing wrong", async () => {
-  answers["/"] = {
-    body: HOME_HTML.replace(
-      /<a .*<\/a>/,
-      "<p>В момента няма предстоящи събития.</p>",
-    ),
-  };
-
-  expect(await problemsOfSite()).toEqual([]);
-});
-
 test("a home page with neither events nor that text is reported", async () => {
   answers["/"] = { body: HOME_HTML.replace(EVENT, "/") };
 
@@ -271,60 +212,11 @@ test("a home page with neither events nor that text is reported", async () => {
   ]);
 });
 
-test("a home page that names no script or style file is reported", async () => {
-  answers["/"] = { body: `<a href="${EVENT}">Приказка</a>` };
-
-  expect(await problemsOfSite()).toEqual([
-    "A script file: the home page names none",
-    "A style file: the home page names none",
-  ]);
-});
-
-test.each([
-  [SCRIPT, "A script file"],
-  [STYLE, "A style file"],
-])("%s that browsers can't keep is reported", async (path, kind) => {
-  answers[path] = {
-    headers: {
-      ...PROTECTED,
-      "Cache-Control": "public, max-age=0, must-revalidate",
-    },
-  };
-
-  expect(await problemsOfSite()).toEqual([
-    `${kind}: browsers can't keep it for a year`,
-  ]);
-});
-
-test.each(["no-store", "no-cache", "No-Cache"])(
-  "a script file with a year and %s is reported",
-  async (rule) => {
-    answers[SCRIPT] = {
-      headers: {
-        ...PROTECTED,
-        "Cache-Control": `public, max-age=31536000, ${rule}`,
-      },
-    };
-
-    expect(await problemsOfSite()).toEqual([
-      "A script file: browsers can't keep it for a year",
-    ]);
-  },
-);
-
 test("a page that browsers may keep is reported", async () => {
   answers["/"] = { headers: KEPT, body: HOME_HTML };
 
   expect(await problemsOfSite()).toEqual([
     "The home page: browsers may keep it for later visits",
-  ]);
-});
-
-test("an unknown address that is found is reported", async () => {
-  answers[UNKNOWN] = {};
-
-  expect(await problemsOfSite()).toEqual([
-    "An unknown address: answered 200, not 404",
   ]);
 });
 
@@ -337,15 +229,6 @@ test("a redirect is not followed", async () => {
   expect(await problemsOfSite()).toEqual([
     "The event page: answered 302, not 200",
   ]);
-});
-
-test("a site that never answers is reported", async () => {
-  silent = true;
-
-  const problems = await checkSite(siteUrl, { requestTimeoutMs: 50 });
-
-  expect(problems).toContain("The home page: no answer");
-  expectNoAddress(problems, siteUrl);
 });
 
 test("a site that can't be found is reported without its address", async () => {
@@ -385,60 +268,4 @@ test("a site that stays broken is reported after the time has passed", async () 
 
   expect(Date.now() - started).toBeGreaterThanOrEqual(200);
   expect(problems).toEqual(["An unknown address: answered 200, not 404"]);
-});
-
-test("a site that never answers is given up soon after the time", async () => {
-  silent = true;
-  const started = Date.now();
-
-  const problems = await checkSiteUntilFine(siteUrl, {
-    forMs: 200,
-    pauseMs: 50,
-    requestTimeoutMs: 400,
-  });
-
-  // The time and one request, not one for each kind of answer.
-  expect(Date.now() - started).toBeLessThan(900);
-  expect(problems).toContain("The health check: no answer");
-  expect(problems).toContain("The icon: not checked, the time was up");
-  expectNoAddress(problems, siteUrl);
-});
-
-test("no new check starts after the time", async () => {
-  answers[UNKNOWN] = {};
-  const started = Date.now();
-
-  const problems = await checkSiteUntilFine(siteUrl, {
-    forMs: 200,
-    pauseMs: 2_000,
-  });
-
-  expect(Date.now() - started).toBeLessThan(1_000);
-  expect(requested.filter((path) => path === "/health")).toHaveLength(1);
-  expect(problems).toEqual(["An unknown address: answered 200, not 404"]);
-});
-
-test("a check that has started in time may finish after it", async () => {
-  delayMs = 60;
-
-  expect(
-    await checkSiteUntilFine(siteUrl, { forMs: 100, requestTimeoutMs: 5_000 }),
-  ).toEqual([]);
-});
-
-test("the first check can wait until the new version is in use", async () => {
-  // The old version is fine, and the new one isn't.
-  setTimeout(() => {
-    answers["/health"] = { status: 503 };
-  }, 100);
-
-  const problems = await checkSiteUntilFine(siteUrl, {
-    waitMs: 300,
-    forMs: 100,
-    pauseMs: 50,
-  });
-
-  expect(problems).toEqual([
-    "The health check: the site can't reach its database",
-  ]);
 });

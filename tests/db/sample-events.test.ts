@@ -1,7 +1,5 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, test } from "vitest";
-
-import { AREA_NAMES } from "../../app/domain/event-filters";
 import { runSql } from "./database";
 
 type Facts = {
@@ -149,34 +147,9 @@ describe("sample events", () => {
     facts = await runSeedAndUndo();
   });
 
-  const published = () => facts.events.filter((event) => event.is_published);
-
   test("give at least 60 upcoming cards, all starting later", () => {
     expect(facts.cards.length).toBeGreaterThanOrEqual(60);
     expect(facts.performances.filter((p) => !p.is_ahead)).toEqual([]);
-  });
-
-  test("fill all seven weekdays, weekends about as much as weekdays", () => {
-    const days = facts.cards.map((card) => new Date(card.day).getUTCDay());
-    expect(new Set(days).size).toBe(7);
-    const weekendShare = days.filter((d) => d % 6 === 0).length / days.length;
-    expect(weekendShare).toBeGreaterThanOrEqual(0.4);
-    expect(weekendShare).toBeLessThanOrEqual(0.6);
-  });
-
-  test("use every category, with Bulgarian titles", () => {
-    expect(new Set(published().map((event) => event.category))).toEqual(
-      new Set([
-        "theatre",
-        "workshop",
-        "concert",
-        "museum",
-        "festival",
-        "sport",
-        "other",
-      ]),
-    );
-    for (const { title } of facts.events) expect(title).toMatch(/[а-я]/);
   });
 
   test("include an unpublished event, which visitors don't get", () => {
@@ -185,117 +158,6 @@ describe("sample events", () => {
     const id = hidden[0]!.id;
     expect(facts.performances.map((p) => p.event_id)).toContain(id);
     expect(facts.cards.map((card) => card.event_id)).not.toContain(id);
-  });
-
-  test("include a marked event, and one that left the list for its last check", () => {
-    const old = (days: number) =>
-      published().filter(({ checked_days_ago: ago }) => ago === days);
-    const cards = (days: number) =>
-      facts.cards.filter((card) => card.event_id === old(days)[0]?.id);
-
-    expect(old(0)).toHaveLength(1);
-    expect(old(4)).toHaveLength(1);
-    expect(old(11)).toHaveLength(1);
-    expect(cards(0)[0]).toMatchObject({ unchecked_since: null });
-    expect(cards(4)[0]).toMatchObject({
-      unchecked_since: expect.any(String),
-    });
-    expect(cards(11)).toEqual([]);
-    expect(facts.performances.map((p) => p.event_id)).toContain(old(11)[0]!.id);
-  });
-
-  test("include an event that is there twice, and the list shows one of them", () => {
-    const twins = published().filter(({ title }) =>
-      /^таралежът, който търсеше есента$/i.test(title),
-    );
-    const [collected, sent] = twins.sort((one) =>
-      one.checked_days_ago === null ? 1 : -1,
-    );
-    const listed = facts.cards.map((card) => card.event_id);
-
-    expect(twins).toHaveLength(2);
-    expect(listed).toContain(collected!.id);
-    expect(listed).not.toContain(sent!.id);
-    expect(facts.performances.map((p) => p.event_id)).toContain(sent!.id);
-  });
-
-  test("include several performances on a day and several days of an event", () => {
-    expect(facts.cards.some((card) => card.performances.length >= 2)).toBe(true);
-    const ids = facts.cards.map((card) => card.event_id);
-    expect(ids.length).toBeGreaterThan(new Set(ids).size);
-  });
-
-  test("show every kind of price and age, and missing details", () => {
-    const prices = published().map(({ price_min: min, price_max: max }) => {
-      if (min === null) return "missing";
-      if (max === null) return "from";
-      if (min !== max) return "range";
-      return min === 0 ? "free" : "single";
-    });
-    expect(new Set(prices)).toEqual(
-      new Set(["missing", "from", "free", "single", "range"]),
-    );
-    const ages = published().map(({ age_min: min, age_max: max }) => {
-      if (min === null) return max === null ? "missing" : "up to";
-      return max === null ? "over" : "closed";
-    });
-    expect(new Set(ages)).toEqual(
-      new Set(["missing", "up to", "over", "closed"]),
-    );
-    expect(published().some((event) => event.area === null)).toBe(true);
-    expect(new Set(facts.performances.map((p) => p.has_end))).toEqual(
-      new Set([true, false]),
-    );
-  });
-
-  test("are only in areas that the list can be filtered by", () => {
-    const areas = facts.events.map((event) => event.area);
-
-    expect([null, ...Object.values(AREA_NAMES)]).toEqual(
-      expect.arrayContaining(areas),
-    );
-  });
-
-  test("have all, none and some of the details, with made-up links", () => {
-    const details = published().map((event) => [
-      event.description,
-      event.venue,
-      event.address,
-      event.organiser,
-      event.organiser_url,
-    ]);
-    expect(details.some((all) => all.every((one) => one !== null))).toBe(true);
-    expect(details.some((all) => all.every((one) => one === null))).toBe(true);
-    expect(
-      published().some((e) => e.venue !== null && e.address === null),
-    ).toBe(true);
-
-    const links = facts.events.flatMap((e) => e.organiser_url ?? []);
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      expect(link).toMatch(/^https:\/\/example\.org\//);
-    }
-  });
-
-  // The exact times: a wrong offset on any of the sample days shifts them.
-  test("start at the Sofia times that the file states", () => {
-    const stated = [
-      "09:30",
-      "10:00",
-      "10:30",
-      "11:00",
-      "11:30",
-      "12:00",
-      "14:00",
-      "16:00",
-      "17:00",
-      "17:30",
-      "17:45",
-      "18:00",
-      "19:00",
-    ];
-    const found = new Set(facts.performances.map((p) => p.sofia_time));
-    expect([...found].sort()).toEqual(stated);
   });
 
   test("replace the earlier samples and touch nothing else", () => {

@@ -17,6 +17,8 @@ export default defineConfig(({ command }) => ({
     localInbox(),
     cloudflare({
       viteEnvironment: { name: "ssr" },
+      // Copies that run side by side would clash on the debugger's port.
+      inspectorPort: process.env.RUNS_IN_COPY ? false : undefined,
       // Not in a build, which would publish them as empty.
       config: command === "serve" ? { vars: notSet } : {},
     }),

@@ -73,24 +73,24 @@ const cli = fileURLToPath(
   new URL("../../node_modules/supabase/dist/supabase.js", import.meta.url),
 );
 
-// `db query` targets the local database unless told otherwise.
-async function supabaseQuery(statement: string) {
-  const { stdout } = await promisify(execFile)(process.execPath, [
-    cli,
-    "db",
-    "query",
-    "--agent=no",
-    "-o",
-    "json",
-    statement,
+// The local database's container, named after `project_id` in
+// `supabase/config.jsonc`. So these queries can't reach any other database.
+// Starting the Supabase CLI for each of them would take 20 times as long.
+const CONTAINER = "supabase_db_kids-events-2026";
+
+async function query(statement: string) {
+  const run = promisify(execFile)("docker", [
+    ...["exec", "-i", "-e", "PGCLIENTENCODING=UTF8", CONTAINER],
+    ...["psql", "-U", "postgres", "-X", "-q", "-A", "-t"],
+    ...["-v", "ON_ERROR_STOP=1", "-f", "-"],
   ]);
-  return stdout;
+  run.child.stdin!.end(statement);
+  return (await run).stdout;
 }
 
 /** Runs statements as administrator, all of them or none. */
 export async function runSql(...statements: string[]) {
-  // The CLI accepts one statement a call, so they go in one block.
-  await supabaseQuery(`do $sql$ begin ${statements.join("; ")}; end $sql$`);
+  await query(`do $sql$ begin ${statements.join("; ")}; end $sql$`);
 }
 
 /** Runs a block's statements, undoes them and returns what `outcome` gave. */
@@ -103,10 +103,7 @@ export async function runAndUndo(
     await runSql(`declare ${declarations} begin ${statements.join("; ")};
       raise exception 'OUTCOME:%:OUTCOME', ${outcome}; end`);
   } catch (error) {
-    // The CLI may print the message with escaped quotes.
-    const found = /OUTCOME:(\{.*?\}):OUTCOME/.exec(
-      String(error).replaceAll("\\", ""),
-    );
+    const found = /OUTCOME:(\{.*?\}):OUTCOME/.exec(String(error));
     if (!found) throw error;
     return JSON.parse(found[1]) as unknown;
   }
@@ -115,14 +112,25 @@ export async function runAndUndo(
 
 /** Reads rows as administrator, with a single `select`. */
 export async function selectSql(statement: string) {
-  return JSON.parse(await supabaseQuery(statement)) as Record<
+  const rows = `select coalesce(json_agg(result_row), '[]')
+    from (${statement}) as result_row`;
+  return JSON.parse(await query(rows)) as Record<
     string,
     unknown
   >[];
 }
 
-/** A client with the collection job's key, which is read anew for each run. */
+let jobKey: Promise<string> | undefined;
+
+/** A client with the collection job's key, which each test file reads once. */
 export async function jobClient() {
+  jobKey ??= readJobKey();
+  return createClient(databaseUrl, await jobKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function readJobKey() {
   const { stdout } = await promisify(execFile)(process.execPath, [
     cli,
     "status",
@@ -136,7 +144,5 @@ export async function jobClient() {
   if (!SECRET_KEY) {
     throw new Error("The Supabase CLI gave no SECRET_KEY");
   }
-  return createClient(databaseUrl, SECRET_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  return SECRET_KEY;
 }

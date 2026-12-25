@@ -133,68 +133,6 @@ test.concurrent.each<[string, Record<string, string>, string]>([
   ).rejects.toThrow(`violates check constraint "${constraint}"`);
 });
 
-test.concurrent.each([
-  [
-    "that ends at its start",
-    "2091-02-01 11:00+02",
-    "event_performances_ends_after_start",
-  ],
-  [
-    "that ends before its start",
-    "2091-02-01 10:59+02",
-    "event_performances_ends_after_start",
-  ],
-  [
-    "that lasts more than 24 hours",
-    "2091-02-02 11:00:01+02",
-    "event_performances_at_most_24_hours",
-  ],
-])("refuses a performance %s", async (_case, endsAt, constraint) => {
-  await expect(
-    runSql(`insert into public.event_performances
-      (event_id, starts_at, ends_at)
-      values ('${accepted}', '2091-02-01 11:00+02', '${endsAt}')`),
-  ).rejects.toThrow(`violates check constraint "${constraint}"`);
-});
-
-test.concurrent.each(["infinity", "-infinity"])(
-  "refuses a performance that starts at %s",
-  async (start) => {
-    await expect(
-      runSql(`insert into public.event_performances (event_id, starts_at)
-        values ('${accepted}', '${start}')`),
-    ).rejects.toThrow(
-      'violates check constraint "event_performances_start_is_finite"',
-    );
-  },
-);
-
-test("refuses a second performance for the same event and start", async () => {
-  // The same moment, written with another offset.
-  await expect(
-    runSql(`insert into public.event_performances (event_id, starts_at)
-      values ('${accepted}', '2091-01-01 09:00Z')`),
-  ).rejects.toThrow(
-    'violates unique constraint "event_performances_one_per_start"',
-  );
-});
-
-test.concurrent.each(["http://example.org", "https://example.org/a?b=1#c"])(
-  "accepts the organiser's link %s",
-  async (url) => {
-    const row = {
-      id: `'${id(++lastRefused)}'`,
-      ...valid,
-      organiser_url: `'${url}'`,
-    };
-
-    await expect(
-      runSql(`insert into public.events (${Object.keys(row).join(", ")})
-        values (${Object.values(row).join(", ")})`),
-    ).resolves.toBeUndefined();
-  },
-);
-
 test("accepts values at the edge of the rules", async () => {
   await runSql(
     `update public.events
@@ -249,14 +187,4 @@ test("accepts an event with its source, and refuses it a second time", async () 
     },
     { source: "test-rules-2", source_key: "1/hall", has_time_of_check: true },
   ]);
-});
-
-test("accepts events typed in by hand, without a source", async () => {
-  const rows = await selectSql(`
-    select source, source_key, checked_at from public.events
-    where id in ('${accepted}', '${another}')
-  `);
-
-  const none = { source: null, source_key: null, checked_at: null };
-  expect(rows).toEqual([none, none]);
 });

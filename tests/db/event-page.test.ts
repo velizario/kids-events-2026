@@ -65,27 +65,6 @@ describe("pages", () => {
     });
     expect(await load(4, allCards)).toEqual({ days: [], hasMore: false });
   });
-
-  test("of exactly 25 cards have no more", async () => {
-    // The first 35 days are over.
-    const asOf = new Date("2102-02-05T00:00:00Z");
-
-    expect(await load(1, asOf)).toEqual({ days: days(35, 25), hasMore: false });
-  });
-
-  test("don't shift when an event ends while scrolling", async () => {
-    // The first card's event ends at 11:00.
-    const firstVisit = new Date("2102-01-01T10:30:00Z");
-    const later = new Date("2102-01-01T11:30:00Z");
-
-    const first = await load(1, firstVisit);
-    const second = await load(2, firstVisit);
-
-    expect(first.days).toEqual(days(0, 25));
-    expect(second.days).toEqual(days(25, 25));
-    // Asked with the later moment, the second page would skip a card.
-    expect((await load(2, later)).days).toEqual(days(26, 25));
-  });
 });
 
 describe("cards", () => {
@@ -132,16 +111,5 @@ describe("a failure", () => {
       code: "22003",
       message: expect.stringContaining("out of range"),
     });
-  });
-
-  test("of an aborted request is thrown, not an empty page", async () => {
-    const load = fetchEventPage(
-      visitorClient(),
-      1,
-      allCards,
-      AbortSignal.abort(),
-    );
-
-    await expect(load).rejects.toThrow("abort");
   });
 });

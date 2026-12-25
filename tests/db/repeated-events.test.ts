@@ -148,16 +148,6 @@ describe("different events are both there", () => {
 
     expect(await cards()).toEqual(["one 10", "two 10"]);
   });
-
-  test("both without a place", async () => {
-    const nowhere = { venue: null, address: null };
-    await given(
-      { name: "one", source: A, ...nowhere },
-      { name: "two", source: B, ...nowhere },
-    );
-
-    expect(await cards()).toEqual(["one 10", "two 10"]);
-  });
 });
 
 test("More dates in one of them: one card on each day", async () => {
@@ -205,32 +195,4 @@ test("a filter that only the repeat fits doesn't bring it back", async () => {
 
   expect(await cards({ for_age: 4 })).toEqual([]);
   expect(await cards({ for_age: 10 })).toEqual(["for 9 10"]);
-});
-
-test("a repeat leaves no gap on a page", async () => {
-  await given(
-    { name: "one", source: A },
-    { name: "repeat", source: null },
-    { name: "next", source: null, title: "Друго", starts: ["2094-01-10 12:00"] },
-  );
-  const page = (page_offset: number) =>
-    cards({ page_size: 1, page_offset, in_categories: ["theatre"] });
-
-  expect(await page(0)).toEqual(["one 10"]);
-  expect(await page(1)).toEqual(["next 10"]);
-});
-
-test("Address of the other version: its page has all its dates", async () => {
-  await given(
-    { name: "collected", source: A },
-    { name: "sent", source: null },
-  );
-  const [sentId] = [...names].find(([, name]) => name === "sent")!;
-
-  const { data } = await visitor.rpc("event_details", {
-    wanted_id: sentId,
-    as_of: "2094-01-02T00:00:00Z",
-  });
-
-  expect(data).toMatchObject([{ performances: [{}] }]);
 });

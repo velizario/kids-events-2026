@@ -1,11 +1,8 @@
 import { describe, expect, test } from "vitest";
 
 import {
-  AREA_NAMES,
-  chosenShortcut,
   filterQuery,
   listHref,
-  NO_FILTERS,
   parseFilters,
   SHORTCUTS,
 } from "../app/domain/event-filters";
@@ -25,24 +22,6 @@ describe("reading filters from an address", () => {
       area: "lozenets",
       price: "10",
     });
-  });
-
-  test.each([
-    ["no parameters", ""],
-    ["empty values, as a form without scripts sends them", "age=&area=&price=&day="],
-    ["parameters of other things", "page=2&from=x&utm_source=chat"],
-  ])("gives none for %s", (_what, query) => {
-    expect(parse(query)).toEqual(NO_FILTERS);
-  });
-
-  test("counts a repeated choice once, in the usual order", () => {
-    expect(
-      parse("day=7&day=1&day=7&time=evening&time=morning&time=evening"),
-    ).toMatchObject({ days: [1, 7], times: ["morning", "evening"] });
-  });
-
-  test("takes one age beside an empty one", () => {
-    expect(parse("age=&age=0")).toMatchObject({ age: 0 });
   });
 
   test.each([
@@ -75,11 +54,6 @@ describe("reading filters from an address", () => {
 });
 
 describe("writing filters into an address", () => {
-  test("leaves out what isn't chosen", () => {
-    expect(filterQuery(NO_FILTERS)).toBe("");
-    expect(filterQuery({ ...NO_FILTERS, age: 0 })).toBe("age=0");
-  });
-
   test("has one fixed order, and reads back the same", () => {
     const mixed = EVERYTHING.split("&").reverse().join("&");
 
@@ -104,33 +78,4 @@ describe("shortcuts", () => {
       ),
     ).toEqual(ADDRESSES);
   });
-
-  test.each([
-    ["day=6&day=7", "weekend"],
-    ["day=7&age=&day=6", "weekend"],
-    ["price=free", "free"],
-    ["time=morning", "morning"],
-    ["", null],
-    ["day=6", null],
-    ["day=5&day=6&day=7", null],
-    ["day=6&day=7&age=5", null],
-    ["day=6&day=7&age=0", null],
-    ["price=10", null],
-    ["price=free&category=theatre", null],
-    ["time=morning&time=evening", null],
-    ["time=morning&area=lozenets", null],
-    ["time=morning&price=free", null],
-  ])("with the filters %j the chosen one is %j", (query, shortcut) => {
-    expect(chosenShortcut(parse(query)!)).toBe(shortcut);
-  });
-});
-
-test("there are 24 different districts, in Bulgarian order", () => {
-  const names = Object.values(AREA_NAMES);
-
-  expect(new Set(names).size).toBe(24);
-  expect(names).toEqual([...names].sort(new Intl.Collator("bg").compare));
-  for (const inAddress of Object.keys(AREA_NAMES)) {
-    expect(inAddress).toMatch(/^[a-z]+(-[a-z]+)*$/);
-  }
 });

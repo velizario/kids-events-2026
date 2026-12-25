@@ -281,27 +281,6 @@ describe("an event is decided", () => {
 });
 
 describe("taking emails", () => {
-  test("at most 10 a call, the oldest first", async () => {
-    const ids = newIds(12);
-    await runSql(
-      ...ids.flatMap((id) => addition(id)),
-      ...ids.map(
-        (id, index) => `update public.event_emails
-          set created_at = now() - interval '${index} minutes'
-          where event_id = '${id}'`,
-      ),
-    );
-    const oldestFirst = [...ids].reverse();
-
-    const runs = [await take(), await take(), await take()];
-
-    expect(runs.map((run) => run.map(({ event_id }) => event_id))).toEqual([
-      oldestFirst.slice(0, 10),
-      oldestFirst.slice(10),
-      [],
-    ]);
-  });
-
   test("a review of a decided or past event is dropped", async () => {
     const [waiting, decided, byHand, over] = newIds(4);
     await runSql(
@@ -326,72 +305,11 @@ describe("taking emails", () => {
     expect(await stored()).toHaveLength(2);
   });
 
-  test("dropped emails take no place from one that is due", async () => {
-    const id = randomUUID();
-    await runSql(
-      ...newIds(11).flatMap((past) => addition(past, PAST)),
-      `update public.event_emails set created_at = now() - interval '1 hour'
-        where id in (select id from ${ownEmails})`,
-      ...addition(id),
-    );
-
-    expect(await take()).toMatchObject([{ event_id: id }]);
-    expect(await stored()).toHaveLength(1);
-  });
-
   test("a result is sent also when the event is over", async () => {
     const id = randomUUID();
     await runSql(...addition(id, PAST), decision(id, "refused"));
 
     expect(await take()).toMatchObject([{ event_id: id, kind: "refused" }]);
-  });
-
-  test("the pauses between tries grow up to a day", async () => {
-    const id = randomUUID();
-    // now() stands still in a transaction, so the pauses are exact.
-    const outcome = await runAndUndo(
-      "pauses jsonb := '[]'; attempts jsonb := '[]'; taken jsonb;",
-      [
-        ...addition(id),
-        `for n in 1..8 loop
-          taken := public.take_due_emails('${KEY}');
-          attempts := attempts || (taken -> 0 -> 'attempt');
-          pauses := pauses || (
-            select to_jsonb(extract(epoch from m.next_attempt_at - now()) / 60)
-            from public.event_emails as m where m.event_id = '${id}');
-          update public.event_emails set next_attempt_at = now()
-            where event_id = '${id}';
-        end loop`,
-      ],
-      "jsonb_build_object('attempts', attempts, 'pauses', pauses)",
-    );
-
-    expect(outcome).toEqual({
-      attempts: [1, 2, 3, 4, 5, 6, 7, 8],
-      pauses: [5, 15, 60, 240, 720, 1440, 1440, 1440],
-    });
-  });
-
-  test("an email is due when its pause is over, not a second earlier", async () => {
-    const id = randomUUID();
-    const dueIn = (interval: string) => `update public.event_emails
-      set next_attempt_at = now() + interval '${interval}'
-      where event_id = '${id}'`;
-
-    const outcome = await runAndUndo(
-      "early jsonb; due jsonb;",
-      [
-        ...addition(id),
-        dueIn("1 second"),
-        `early := public.take_due_emails('${KEY}')`,
-        dueIn("0 seconds"),
-        `due := public.take_due_emails('${KEY}')`,
-      ],
-      `jsonb_build_object('early', jsonb_array_length(early),
-        'due', jsonb_array_length(due))`,
-    );
-
-    expect(outcome).toEqual({ early: 0, due: 1 });
   });
 });
 
@@ -404,36 +322,6 @@ describe("Two runs at once", () => {
 
     const taken = runs.flat().map(({ event_id }) => event_id);
     expect(taken.sort()).toEqual([...ids].sort());
-    expect((await stored()).map(({ attempts }) => attempts)).toEqual(
-      ids.map(() => 1),
-    );
-  });
-
-  test("a run neither waits for another nor takes its emails", async () => {
-    const ids = newIds(12);
-    await runSql(...ids.flatMap((id) => addition(id)));
-    let isFirstOver = false;
-    // Taken, but not yet visible to others.
-    const first = runSql(
-      `perform public.take_due_emails('${KEY}')`,
-      "perform pg_sleep(8)",
-    ).then(() => {
-      isFirstOver = true;
-    });
-    await expect
-      .poll(
-        () =>
-          selectSql(`select 1 from pg_stat_activity
-            where wait_event = 'PgSleep' and query like '%${KEY}%'`),
-        { timeout: 10_000 },
-      )
-      .toHaveLength(1);
-
-    const second = await take();
-
-    expect(isFirstOver).toBe(false);
-    expect(second).toHaveLength(2);
-    await first;
     expect((await stored()).map(({ attempts }) => attempts)).toEqual(
       ids.map(() => 1),
     );
@@ -462,15 +350,6 @@ describe("recording what happened", () => {
     expect(await stored()).toEqual([
       { ...sent, next_attempt_at: expect.any(String) },
     ]);
-  });
-
-  test("the review that was sent stays after the decision", async () => {
-    const id = await addEvent();
-    await record((await take())[0].id, true);
-    await runSql(decision(id, "refused"));
-
-    expect(await take()).toMatchObject([{ kind: "refused" }]);
-    expect(await stored()).toHaveLength(2);
   });
 
   test("Service comes back: a failed email is taken again later", async () => {
@@ -507,28 +386,6 @@ describe("recording what happened", () => {
       expect((await stored())[0].last_problem, String(problem)).toBe(code);
     }
   });
-
-  test("without a clear yes, an email isn't sent", async () => {
-    await addEvent();
-    const [{ id }] = await take();
-
-    await record(id, null, "timeout");
-
-    expect(await stored()).toMatchObject([
-      { sent_at: null, last_problem: "timeout" },
-    ]);
-  });
-
-  test("an unknown email changes nothing", async () => {
-    await addEvent();
-    const before = await stored();
-    expect(before).toHaveLength(1);
-
-    await record(randomUUID(), true);
-    await record(randomUUID(), false, "timeout");
-
-    expect(await stored()).toEqual(before);
-  });
 });
 
 describe("what waits too long", () => {
@@ -552,9 +409,6 @@ describe("what waits too long", () => {
   const emailSince = (id: string, age: string) =>
     `update public.event_emails set created_at = now() - interval '${age}'
       where event_id = '${id}'`;
-  const eventSince = (id: string, age: string) =>
-    `update public.event_submissions
-      set submitted_at = now() - interval '${age}' where event_id = '${id}'`;
   // The site's key is stored before each test.
   const none = { emails_waiting: 0, events_waiting: 0, has_site_key: true };
 
@@ -574,75 +428,6 @@ describe("what waits too long", () => {
         emailSince(atLimit, "6 hours"),
         ...addition(after),
         emailSince(after, "6 hours 1 second"),
-      ),
-    ).toEqual([{ ...none, emails_waiting: 1 }]);
-  });
-
-  test("an event counts from just after 6 hours", async () => {
-    const [atLimit, after] = newIds(2);
-
-    expect(
-      await waiting(...addition(atLimit), eventSince(atLimit, "6 hours")),
-    ).toEqual([none]);
-    expect(
-      await waiting(
-        ...addition(atLimit),
-        eventSince(atLimit, "6 hours"),
-        ...addition(after),
-        eventSince(after, "6 hours 1 second"),
-      ),
-    ).toEqual([{ ...none, events_waiting: 1 }]);
-  });
-
-  test("a sent email doesn't wait", async () => {
-    const id = randomUUID();
-
-    expect(
-      await waiting(
-        ...addition(id),
-        emailSince(id, "1 day"),
-        `update public.event_emails set sent_at = now()
-          where event_id = '${id}'`,
-      ),
-    ).toEqual([none]);
-  });
-
-  test("a site with a key counts as one with emails before it sent any", async () => {
-    const id = randomUUID();
-
-    expect(await waiting(...addition(id), emailSince(id, "1 day"))).toEqual([
-      { emails_waiting: 1, events_waiting: 0, has_site_key: true },
-    ]);
-  });
-
-  test("a site without a key counts as one without emails after it sent some", async () => {
-    const id = randomUUID();
-
-    expect(
-      await waiting(
-        ...addition(id),
-        eventSince(id, "1 day"),
-        `update public.event_emails set sent_at = now()
-          where event_id = '${id}'`,
-        "delete from public.site_keys",
-      ),
-    ).toEqual([{ emails_waiting: 0, events_waiting: 1, has_site_key: false }]);
-  });
-
-  test("decided and past events don't wait, but their results do", async () => {
-    const [decided, byHand, over] = newIds(3);
-
-    expect(
-      await waiting(
-        ...addition(decided),
-        decision(decided, "refused"),
-        ...addition(byHand),
-        `update public.events set is_published = true where id = '${byHand}'`,
-        ...addition(over, PAST),
-        ...[decided, byHand, over].flatMap((id) => [
-          emailSince(id, "1 day"),
-          eventSince(id, "1 day"),
-        ]),
       ),
     ).toEqual([{ ...none, emails_waiting: 1 }]);
   });

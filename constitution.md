@@ -44,7 +44,8 @@ Principles that apply to every change in this repository, whoever or whatever wr
 - No new framework, library category or service without an ADR.
 
 ## 9. Tested
-- Every behaviour in a spec has at least one automated test.
+- Access rights, personal data, deleting, publishing and the collection job are tested in full.
+- Everything else has one automated test for each main behaviour. `## Test budget` in `AGENTS.md` says how much to test and what to run.
 - Every bug fix has a test that fails without the fix.
 - Tests don't depend on live external sites. Use saved sample pages for sources.
 

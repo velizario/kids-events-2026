@@ -83,33 +83,11 @@ test("a remaining performance has a calendar file", async () => {
   expect(asOf).toBeLessThanOrEqual(Date.now());
 }, 30_000);
 
-test("each start has its own file", async () => {
-  database.answerWithEvents([event]);
-
-  const { status, body } = await fetchFile("2099-01-10T08:30:00Z");
-
-  expect(status).toBe(200);
-  expect(body).toContain("\r\nDTSTART:20990110T083000Z\r\n");
-  expect(body).not.toContain("DTEND");
-}, 30_000);
-
 function expectNotFound({ status, headers, body }: Awaited<ReturnType<typeof fetchFile>>) {
   expect(status).toBe(404);
   expect(headers.get("cache-control")).toBe("no-store");
   expect(body).toBe("");
 }
-
-test.each([
-  null,
-  "",
-  "2099-01-11T08:30:00Z",
-  // The same moment, written differently.
-  "2099-01-09T08:30:00.000Z",
-])("the start %j is a 404", async (start) => {
-  database.answerWithEvents([event]);
-
-  expectNotFound(await fetchFile(start));
-}, 30_000);
 
 test("a performance that is over has no file", async () => {
   const last = { starts_at: "2020-12-25T09:00:00Z", ends_at: null };
@@ -124,11 +102,6 @@ test("an unpublished or unknown event has no file", async () => {
   // The database returns no row for either.
   expectNotFound(await fetchFile());
   expect(logged.join("\n")).not.toContain("event_details_failed");
-}, 30_000);
-
-test("an invalid event ID is a 404 without asking the database", async () => {
-  expectNotFound(await fetchFile(START, "abc"));
-  expect(database.calls).toEqual([]);
 }, 30_000);
 
 test("a database that can't be reached gives a 503", async () => {

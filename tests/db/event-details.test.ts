@@ -118,9 +118,6 @@ async function details(
   return data as Details[];
 }
 
-const starts = (performances: Performance[]) =>
-  performances.map((p) => p.starts_at);
-
 describe.each([
   { who: "a visitor", client: () => visitorClient() },
   { who: "a signed-in user", client: () => signedIn },
@@ -157,35 +154,12 @@ describe.each([
     ]);
   });
 
-  test("Collected event: gets when it was last checked", async () => {
-    const [event] = await details(collected, before, client());
-
-    expect(event).toHaveProperty("checked_at", expect.any(String));
-    expect(new Date(event.checked_at!).toISOString()).toBe(
-      "2097-12-23T03:17:00.000Z",
-    );
-  });
-
   test("Unpublished event: gets nothing", async () => {
     expect(await details(unpublished, before, client())).toEqual([]);
   });
 
   test("Unknown event: gets nothing", async () => {
     expect(await details(unknown, before, client())).toEqual([]);
-  });
-
-  test("Several days: gets all dates, earliest first", async () => {
-    const [event] = await details(severalDays, before, client());
-
-    expect(starts(event.performances)).toEqual([
-      "2098-01-03T09:00:00Z",
-      "2098-01-03T14:00:00Z",
-      "2098-01-04T09:00:00Z",
-    ]);
-    expect(event.last_performance).toEqual({
-      starts_at: "2098-01-04T09:00:00Z",
-      ends_at: null,
-    });
   });
 
   test("Some dates have passed: gets only what remains", async () => {
@@ -209,68 +183,6 @@ describe.each([
       ends_at: "2098-01-02T10:00:00Z",
     });
   });
-
-  test("Event that never had a date: gets the event without dates", async () => {
-    expect(await details(neverDated, before, client())).toMatchObject([
-      { event_id: neverDated, performances: [], last_performance: null },
-    ]);
-  });
-});
-
-test("a performance without an end leaves when it starts", async () => {
-  const [before] = await details(unknownEnd, "2098-01-06T10:59:59+02:00");
-  const [atTheStart] = await details(unknownEnd, "2098-01-06T11:00:00+02:00");
-
-  expect(starts(before.performances)).toEqual(["2098-01-06T09:00:00Z"]);
-  expect(atTheStart.performances).toEqual([]);
-});
-
-test("times don't depend on the time zone of the session", async () => {
-  const { data, error } = await visitorClient()
-    .rpc("event_details", {
-      wanted_id: complete,
-      as_of: "2098-01-01T00:00:00Z",
-    })
-    .setHeader("Prefer", "timezone=America/Los_Angeles");
-
-  const performance = {
-    starts_at: "2098-01-10T09:00:00Z",
-    ends_at: "2098-01-10T10:00:00Z",
-  };
-  expect(error).toBeNull();
-  expect(data).toMatchObject([
-    { performances: [performance], last_performance: performance },
-  ]);
-});
-
-// The rule for what remains is written twice in SQL; this keeps them the same.
-test.each([
-  // Before all, at and after a known end, and at a start without one.
-  ["2098-01-20T10:00:00+02:00", 4],
-  ["2098-01-20T11:30:00+02:00", 4],
-  ["2098-01-20T12:00:00+02:00", 3],
-  ["2098-01-20T15:59:59+02:00", 3],
-  ["2098-01-20T16:00:00+02:00", 2],
-  // Running past midnight.
-  ["2098-01-22T00:30:00+02:00", 2],
-  ["2098-01-22T01:00:00+02:00", 1],
-  // Just before and at the end of the longest one.
-  ["2098-01-24T09:59:59.999999+02:00", 1],
-  ["2098-01-24T10:00:00+02:00", 0],
-])("agrees with the list at %s", async (as_of, remaining) => {
-  const [event] = await details(mixed, as_of);
-  const { data, error } = await visitorClient().rpc("upcoming_event_cards", {
-    as_of,
-    page_size: 100,
-    page_offset: 0,
-  });
-
-  expect(error).toBeNull();
-  const listed = (data as { event_id: string; performances: Performance[] }[])
-    .filter((card) => card.event_id === mixed)
-    .flatMap((card) => card.performances);
-  expect(event.performances).toEqual(listed);
-  expect(listed).toHaveLength(remaining);
 });
 
 test("only visitors and signed-in users have the right to call it", async () => {

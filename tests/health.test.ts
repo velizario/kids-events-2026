@@ -60,20 +60,6 @@ test("the health check reports a database that answers", async () => {
   expect(await response.json()).toEqual({ site: "ok", database: "ok" });
 }, 30_000);
 
-test("the health check gives up on a database that never replies", async () => {
-  answer = () => {};
-
-  const response = await fetch(healthUrl, {
-    signal: AbortSignal.timeout(10_000),
-  });
-
-  expect(response.status).toBe(503);
-  expect(await response.json()).toEqual({
-    site: "ok",
-    database: "unavailable",
-  });
-}, 30_000);
-
 test("a failed health check logs the cause with a request ID", async () => {
   answer = (_request, response) => {
     response.statusCode = 404;

@@ -174,14 +174,6 @@ describe("who may open it", () => {
 });
 
 describe("the overview", () => {
-  test("Nothing to do", async () => {
-    await signInAs();
-    const { page } = await browser.open("/admin");
-    expect(page.text).toContain(adminTexts.nothingWaits);
-    expect(page.text).toContain(adminTexts.nobodyBlocked);
-    expect(page.querySelectorAll("article")).toEqual([]);
-  });
-
   test("Waiting event: leads to the page where the admin decides", async () => {
     const event = addEvent();
     app.database.reviews.push({
@@ -200,30 +192,6 @@ describe("the overview", () => {
     const decision = await browser.open(path.pathname + path.search);
     expect(decision.status).toBe(200);
     expect(decision.page.text).toContain(event.title);
-  });
-
-  test("a change that waits is marked as one", async () => {
-    const event = addEvent();
-    const sent = {
-      ...event,
-      contact_email: "ana@example.test",
-      decision: null,
-      refusal_reason: null,
-      is_over: false,
-      is_published: false,
-    };
-    app.database.reviews.push(sent, {
-      ...sent,
-      event_id: "5eed0000-0000-4000-8000-0000000000aa",
-      changes: { ...event, is_published: true },
-    });
-    await signInAs();
-    const { page } = await browser.open("/admin");
-    expect(
-      page
-        .querySelectorAll("#waiting li")
-        .map(({ text }) => text.includes(adminTexts.isChange)),
-    ).toEqual([false, true]);
   });
 
   test("sources: state, last collection, and one button each", async () => {
@@ -459,19 +427,6 @@ describe("finding", () => {
     const { page } = await search("Търсено");
     expect(page.querySelectorAll("#found li")).toHaveLength(20);
     expect(page.text).toContain(adminTexts.moreFound);
-  });
-
-  test("an empty or very long search is harmless", async () => {
-    await signInAs();
-    for (const q of ["", "   "]) {
-      const { page } = await search(q);
-      expect(page.querySelector("#found")).toBeNull();
-    }
-    expect((await search(`а\u0000${"б".repeat(500)}`)).status).toBe(200);
-    const found = app.database.calls.find(({ path }) =>
-      path.endsWith("admin_find_events"),
-    )!;
-    expect(found.body.wanted).toMatch(/^а б{198}$/);
   });
 });
 

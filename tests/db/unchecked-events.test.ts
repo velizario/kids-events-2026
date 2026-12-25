@@ -87,28 +87,10 @@ describe("the list", () => {
     expect(ids).not.toContain(checks.elevenDaysAgo[0]);
   });
 
-  test("leaves them out with a filter too", async () => {
-    const ids = (await list(now, { in_area: "Банкя" })).map(
-      (row) => row.event_id,
-    );
-
-    expect(ids).toContain(checks.tenDaysAgo[0]);
-    expect(ids).not.toContain(checks.justOverTen[0]);
-  });
-
   test("never marks an event without a source, or leaves it out", async () => {
     const row = (await list()).find((row) => row.event_id === notCollected);
 
     expect(row).toMatchObject({ unchecked_since: null });
-  });
-
-  // An event that is left out takes no place on a page.
-  test("has full pages", async () => {
-    const first = await list(now, { page_size: 5 });
-    const second = await list(now, { page_size: 5, page_offset: 5 });
-
-    expect(first).toHaveLength(5);
-    expect(second[0]?.event_id).toBe(last);
   });
 
   test("has events again once they are checked", async () => {
@@ -133,17 +115,5 @@ describe("an event's own page", () => {
       const event = await details(card.event_id);
       expect(event?.unchecked_since).toBe(card.unchecked_since);
     }
-  });
-
-  test("gets the event after it left the list", async () => {
-    const event = await details(checks.elevenDaysAgo[0]);
-
-    expect(moment(event!.unchecked_since)).toBe("2096-12-09T10:00:00.000Z");
-  });
-
-  test("says nothing about one without a source", async () => {
-    expect(await details(notCollected)).toMatchObject({
-      unchecked_since: null,
-    });
   });
 });

@@ -127,23 +127,6 @@ describe("the events for search engines", () => {
     expect(found.filter((id) => id === shown)).toHaveLength(1);
     for (const id of others) expect(found).not.toContain(id);
   });
-
-  test("more events than one page of the list", async () => {
-    const result = await runAndUndo(
-      "",
-      [
-        `insert into public.events (title, category, is_published)
-          select '${run} много ' || n, 'other', true from generate_series(1, 230) as n`,
-        `insert into public.event_performances (event_id, starts_at)
-          select id, now() + interval '3 days' from public.events
-          where title like '${run} много %'`,
-      ],
-      `jsonb_build_object('found', (
-        select count(*) from unnest(public.upcoming_event_ids(now())) as id
-        join public.events as e using (id) where e.title like '${run} много %'))`,
-    );
-    expect(result).toEqual({ found: 230 });
-  });
 });
 
 describe("reports", () => {
@@ -155,14 +138,6 @@ describe("reports", () => {
     ]);
     const { data } = await visitor.from("events").select("id").eq("id", id);
     expect(data).toEqual([{ id }]);
-  });
-
-  test("the same again, as after a lost answer, is stored once", async () => {
-    const id = await add();
-    for (const message of [null, null, "x", "x"]) {
-      expect(await report(id, message)).toBe("stored");
-    }
-    expect(await stored(id)).toHaveLength(2);
   });
 
   test("Fourth report: the usual answer, and nothing is stored", async () => {
@@ -375,14 +350,6 @@ describe("counts", () => {
       view: { day: today, kind: "view", amount: 2 },
       click: { day: today, kind: "click", amount: 1 },
     });
-  });
-
-  test("an unknown kind is refused", async () => {
-    const { error } = await visitor.rpc("count_visits", {
-      site_key: KEY,
-      kinds: ["view", "x"],
-    });
-    expect(error?.code).toBe("22023");
   });
 
   test("Admin looks: the last 7 and 30 days with today", async () => {

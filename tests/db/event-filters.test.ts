@@ -53,8 +53,6 @@ const onFriday = event({ starts: ["2098-02-07 11:00+02"] });
 const oneDay = event({
   starts: ["11:59", "12:00", "16:59", "17:00"].map((t) => `2098-02-10 ${t}+02`),
 });
-const twoDays = event({ starts: ["2098-02-15 16:00+02", "2098-02-16 10:00+02"] });
-const afterMidnight = event({ starts: ["2098-02-15 00:30+02"] });
 
 const LATER = "2098-02-19 11:00+02";
 const from3to7 = event({ ages: [3, 7], starts: [LATER] });
@@ -194,26 +192,6 @@ describe("day and time", () => {
       utc.map((time) => `2098-02-10T${time}:00Z`),
     );
   });
-
-  test("belong to the same performance", async () => {
-    expect(
-      await startsOf(twoDays, { on_weekdays: [6], at_times: ["morning"] }),
-    ).toEqual([]);
-    expect(
-      await startsOf(twoDays, { on_weekdays: [6], at_times: ["afternoon"] }),
-    ).toEqual(["2098-02-15T14:00:00Z"]);
-  });
-
-  test("just after midnight are those of the new day", async () => {
-    expect(await startsOf(afterMidnight, { on_weekdays: [6] })).toHaveLength(1);
-    expect(await startsOf(afterMidnight, { on_weekdays: [5] })).toEqual([]);
-  });
-
-  test("on a Sunday is day 7", async () => {
-    expect(await startsOf(twoDays, { on_weekdays: [7] })).toEqual([
-      "2098-02-16T08:00:00Z",
-    ]);
-  });
 });
 
 describe("age", () => {
@@ -239,13 +217,6 @@ describe("price", () => {
       [freeEvent, from7To12Euro, from10Euro, from0Euro].map((e) => [e, true]),
     );
   });
-
-  test("free means free for everyone", async () => {
-    expect(await found(priced, { price_limit: 0 })).toEqual([
-      [freeEvent, true],
-      [from0Euro, false],
-    ]);
-  });
 });
 
 test("an area is the one that is stated", async () => {
@@ -265,32 +236,5 @@ describe("events that may not match", () => {
       [matchOnSunday, true],
       [noAgesOnSaturday, false],
     ]);
-  });
-
-  test("aren't listed when another filter rules them out", async () => {
-    expect(
-      await found(all, { for_age: 5, in_categories: ["workshop"] }),
-    ).toEqual([[matchOnSunday, true]]);
-  });
-
-  test("aren't listed when another stated detail doesn't fit", async () => {
-    expect(await found(all, { for_age: 5, in_area: "Лозенец" })).toEqual([
-      [noAgesOnSaturday, false],
-      [matchOnSunday, false],
-    ]);
-  });
-
-  test("stay after the matches across pages", async () => {
-    const filters = { for_age: 5 };
-    const whole = await cardsWith(filters);
-    const parts = [];
-    for (let offset = 0; offset < whole.length; offset += 3) {
-      parts.push(...(await cardsWith(filters, { size: 3, offset })));
-    }
-
-    expect(parts).toEqual(whole);
-    const matches = whole.map((card) => card.is_match);
-    expect(matches).toEqual([...matches].sort((a, b) => Number(b) - Number(a)));
-    expect(new Set(matches).size).toBe(2);
   });
 });

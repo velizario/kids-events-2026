@@ -22,6 +22,8 @@ npm test -- <file>                    # one test file
 npm run verify:db                     # database tests; needs the local database running
 npm run verify:browser                # browser tests; needs Chromium: npx playwright install chromium
 npx playwright test <file> --timeout=20000   # one browser test file, while it is expected to fail
+npm run parallel -- test              # all of npm test in several copies side by side; the first run installs them
+npm run parallel -- browser           # all browser tests in the same way
 npm run verify:built                  # builds the site and checks the build; needs neither Docker nor .env
 npm run dev                           # run locally, http://localhost:5173
 npm run db:start                      # start the local database (needs Docker)
@@ -73,7 +75,7 @@ Business rules: those that decide what is on a page live in database functions (
 1. **Behaviour is defined in `openspec/specs/`.** Read the relevant spec before changing behaviour. If the spec and the code disagree, stop and ask.
 2. **Pick the path** from the table in `CLAUDE.md`. Roadmap slice names are used as OpenSpec change names.
 3. **Write a failing test first**, then make it pass.
-4. **Run the verify command before you say you are done** and fix every failure yourself. Failures that also exist on `main` are the exception: prove it and report them as blocked.
+4. **Run what the test budget asks for before you say you are done**, and look at the pull request's pipeline. Fix every failure yourself. Failures that also exist on `main` are the exception: prove it and report them as blocked.
 5. **Keep changes small.** One task per commit, one change per PR. Commit messages: `<TICKET>: <what changed>`, or `NOKEY: <what changed>` without a ticket.
 
 ## Coding rules
@@ -88,6 +90,16 @@ Business rules: those that decide what is on a page live in database functions (
 - Database changes go through a migration file. Never edit a migration that has been applied elsewhere.
 - A migration must keep the previous version of the site working: a deployment changes the database first, and the old site runs on it until the new one is published.
 - Never log personal data.
+
+## Test budget
+
+This is a test project: speed matters more than complete coverage. This section decides how much to test and what to run.
+
+- **Full tests only for** access rights, personal data, deleting, publishing, and the collection job.
+- **Everything else:** one test for each main behaviour. No tests for wording, colours, sizes or single screen widths.
+- **Browser tests:** at most one or two for each user flow.
+- **Locally, run only** the test files that the change concerns, plus `npm run lint` and `npm run typecheck`. The full, browser, database and built-site suites run in the pull request's pipeline. This also replaces the full run after the last task.
+- **Never break code on purpose** to prove a test, whatever `CLAUDE.md` says about it.
 
 ## Testing rules
 

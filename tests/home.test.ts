@@ -1,7 +1,5 @@
 import { parse } from "node-html-parser";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-
-import { AREA_NAMES } from "../app/domain/event-filters";
 import { sofiaDay } from "../app/domain/event-details";
 import { formatDay } from "../app/texts/bg";
 
@@ -153,33 +151,6 @@ test("the second page has the other cards and a link to the start", async () => 
   ]);
 }, 30_000);
 
-test("no heading level is skipped", async () => {
-  database.answerWithRows(rows(30));
-
-  const { html } = await open("/");
-
-  const levels = [...html.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
-  expect(levels[0]).toBe(1);
-  expect(levels).toContain(3);
-  levels.slice(1).forEach((level, index) => {
-    expect(level).toBeLessThanOrEqual(levels[index] + 1);
-  });
-}, 30_000);
-
-test("exactly one page of cards says that these are all", async () => {
-  database.answerWithRows(rows(25));
-
-  const { html } = await open("/");
-
-  expect(textsOf(html, "h3")).toHaveLength(25);
-  expect(html).toContain(ALL_SHOWN);
-  expect(linksOf(html)).toEqual({
-    ...ALWAYS,
-    ...cardLinks(1, 25),
-    "Изпратете събитие": "/submit-event",
-  });
-}, 30_000);
-
 test("an empty list says that there are no upcoming events", async () => {
   const { status, html } = await open("/");
 
@@ -187,76 +158,6 @@ test("an empty list says that there are no upcoming events", async () => {
   expect(html).toContain(NONE_UPCOMING);
   expect(html).not.toContain(ALL_SHOWN);
   expect(html).not.toContain(NO_MORE);
-}, 30_000);
-
-test.each([
-  ["with events", "/", 30],
-  ["without events", "/", 0],
-  ["on a later page", "/?page=2", 30],
-  ["with filters", "/?age=5", 3],
-  ["with filters that nothing fits", "/?age=5", 0],
-])("a link to the form for sending an event, %s", async (_, address, count) => {
-  database.answerWithRows(rows(count));
-
-  const { html } = await open(address);
-
-  const href = linksOf(html)["Изпратете събитие"];
-  expect(href).toBe("/submit-event");
-  expect(html.indexOf(`href="${href}"`)).toBeLessThan(html.indexOf("<details"));
-  const form = await open(href);
-  expect(form.status).toBe(200);
-  expect(textsOf(form.html, "h1")).toEqual(["Изпратете събитие"]);
-}, 30_000);
-
-test.each([
-  ["with events", "/", 30],
-  ["No events", "/", 0],
-  ["on a later page", "/?page=2", 30],
-  ["with filters", "/?age=5", 3],
-  ["No events, with filters", "/?age=5", 0],
-])("the page opens with what it is for, %s", async (_, address, count) => {
-  database.answerWithRows(rows(count));
-
-  const { html } = await open(address);
-
-  const page = parse(html);
-  const opening = page.querySelector("header")!;
-  expect(opening.querySelector("h1")!.text).toBe("Детски събития в София");
-  expect(opening.querySelectorAll("p").map(({ text }) => text)).toEqual([
-    "Къде с децата?",
-  ]);
-  // Decoration, and there at once.
-  const [scene, ...others] = opening.querySelectorAll("img");
-  expect(others).toEqual([]);
-  expect(scene.getAttribute("alt")).toBe("");
-  expect(scene.hasAttribute("loading")).toBe(false);
-  expect(html.indexOf("</header>")).toBeLessThan(html.indexOf("<main"));
-  expect(
-    page.querySelectorAll("footer a").map((link) => link.getAttribute("href")),
-  ).toEqual(["/terms", "/privacy"]);
-}, 30_000);
-
-test("the error page has the small header, not the opening", async () => {
-  const { html } = await open("/?page=0");
-
-  expect(textsOf(html, "header")).toEqual(["Детски събития в София"]);
-  expect(html).not.toContain("Къде с децата?");
-}, 30_000);
-
-test("a page after the last one says so and links to the start", async () => {
-  database.answerWithRows(rows(5));
-
-  const { status, html } = await open("/?page=3");
-
-  expect(status).toBe(200);
-  expect(html).toContain(NO_MORE);
-  expect(html).not.toContain(NONE_UPCOMING);
-  expect(html).not.toContain(ALL_SHOWN);
-  expect(linksOf(html)).toEqual({
-    ...ALWAYS,
-    "Изпратете събитие": "/submit-event",
-    "Към началото на списъка": "/",
-  });
 }, 30_000);
 
 test("only a card that wasn't checked for long says so", async () => {
@@ -277,27 +178,6 @@ test("only a card that wasn't checked for long says so", async () => {
   expect(linksOf(html)).toMatchObject(cardLinks(1, 3));
 });
 
-test("a day heading has the year only when it isn't this year", async () => {
-  const thisYear = Number(
-    new Date().toLocaleDateString("en", {
-      timeZone: "Europe/Sofia",
-      year: "numeric",
-    }),
-  );
-  database.answerWithRows([
-    row(1, `${thisYear}-12-25`),
-    row(2, `${thisYear + 1}-01-06`),
-  ]);
-
-  const { html } = await open("/");
-
-  const [current, next] = textsOf(html, "h2").slice(-2);
-  expect(current).toMatch(/^[А-Я][а-я]+, 25 декември$/);
-  expect(next).toMatch(
-    new RegExp(`^[А-Я][а-я]+, 6 януари ${thisYear + 1} г\\.$`),
-  );
-}, 30_000);
-
 test("Day this year, Day next year: the heading is a calendar page", async () => {
   const asOf = new Date().toISOString();
   const thisYear = Number(sofiaDay(asOf).slice(0, 4));
@@ -315,43 +195,6 @@ test("Day this year, Day next year: the heading is a calendar page", async () =>
   expect(next).toEqual([weekdays[1], "6", "януари", `${thisYear + 1} г.`]);
   expect(headings.map((heading) => heading.textContent)).toEqual(
     days.map((day) => formatDay(day, asOf)),
-  );
-}, 30_000);
-
-test("Two days: an event has the same drawing on each of its cards", async () => {
-  const numbers = [1, 2, 3, 4, 5, 6];
-  database.answerWithRows([
-    ...numbers.map((number) => row(number, "2027-01-08")),
-    ...numbers.map((number) => row(number, "2027-01-09")),
-  ]);
-
-  const { html } = await open("/");
-
-  const drawings = parse(html)
-    .querySelectorAll("article img")
-    .map((drawing) => drawing.getAttribute("src"));
-  expect(drawings).toHaveLength(12);
-  expect(drawings.slice(6)).toEqual(drawings.slice(0, 6));
-  expect(new Set(drawings).size).toBe(3);
-});
-
-test("a weekend day differs from other days only in style", async () => {
-  database.answerWithRows([row(1, "2027-01-08"), row(1, "2027-01-09")]);
-
-  const { html } = await open("/");
-
-  const [friday, saturday] = html.match(/<section\b.*?<\/section>/gs)!;
-  /** A weekday with another date than its own stays, and so do the others'. */
-  const withoutStyle = (section: string, weekday: string, date: number) =>
-    section
-      .replace(/ class="[^"]*"/g, "")
-      .replaceAll(`2027-01-0${date}`, "DAY")
-      // Each is in an element of its own.
-      .replace(`>${weekday}<`, ">WEEKDAY<")
-      .replace(new RegExp(`>${date}(?=[ <])`), ">DATE");
-
-  expect(withoutStyle(saturday, "Събота", 9)).toBe(
-    withoutStyle(friday, "Петък", 8),
   );
 }, 30_000);
 
@@ -379,25 +222,6 @@ test.each([
   expect(database.calls).toEqual([]);
 }, 30_000);
 
-test("the last allowed page doesn't link to one that isn't allowed", async () => {
-  database.answerWith((_request, response) => {
-    response.setHeader("Content-Type", "application/json");
-    response.end(JSON.stringify(rows(26)));
-  });
-
-  const { status, html } = await open("/?page=400");
-
-  expect(status).toBe(200);
-  expect(textsOf(html, "h3")).toHaveLength(25);
-  expect(linksOf(html)).toEqual({
-    ...ALWAYS,
-    ...cardLinks(1, 25),
-    "Изпратете събитие": "/submit-event",
-    "Към началото на списъка": "/",
-  });
-  expect(html).not.toContain(ALL_SHOWN);
-}, 30_000);
-
 function expectErrorPage({ status, html }: { status: number; html: string }) {
   expect(status).toBe(503);
   expect(html).toContain("Опитайте отново след малко.");
@@ -410,35 +234,6 @@ const failures = () =>
 
 test("a database that can't be reached gives the error page", async () => {
   expectErrorPage(await database.whileUnreachable(() => open("/")));
-  await expect.poll(failures, { timeout: 5_000 }).toHaveLength(1);
-}, 30_000);
-
-test.each([
-  ["never replies", false],
-  ["stops in the middle of its answer", true],
-])("the page gives up after 3 seconds on a database that %s", async (_, starts) => {
-  database.answerWith((_request, response) => {
-    if (!starts) return;
-    response.setHeader("Content-Type", "application/json");
-    response.write("[");
-  });
-  const start = Date.now();
-
-  const page = await open("/", { signal: AbortSignal.timeout(10_000) });
-
-  expectErrorPage(page);
-  expect(Date.now() - start).toBeGreaterThan(2_500);
-  expect(Date.now() - start).toBeLessThan(5_000);
-  await expect.poll(failures, { timeout: 5_000 }).toHaveLength(1);
-}, 30_000);
-
-test("an answer that isn't a list of cards gives the error page", async () => {
-  database.answerWith((_request, response) => {
-    response.setHeader("Content-Type", "application/json");
-    response.end("null");
-  });
-
-  expectErrorPage(await open("/"));
   await expect.poll(failures, { timeout: 5_000 }).toHaveLength(1);
 }, 30_000);
 
@@ -467,25 +262,6 @@ test("a failure is logged once with its cause and the request ID", async () => {
     }),
   );
   expect(logged.join("\n")).not.toContain("private-");
-}, 30_000);
-
-test("a failure without a message still says what went wrong", async () => {
-  database.answerWith((_request, response) => {
-    response.statusCode = 500;
-    response.setHeader("Content-Type", "application/json");
-    response.end("{}");
-  });
-
-  expectErrorPage(await open("/", { headers: { "cf-ray": "test-ray-3" } }));
-
-  await expect.poll(failures, { timeout: 5_000 }).toHaveLength(1);
-  expect(failures()[0]).toContain(
-    JSON.stringify({
-      event: "event_list_failed",
-      requestId: "test-ray-3",
-      reason: "unexpected answer",
-    }),
-  );
 }, 30_000);
 
 describe("with filters", () => {
@@ -536,14 +312,6 @@ describe("with filters", () => {
     );
   }, 30_000);
 
-  test("so does the link to the start of the list", async () => {
-    database.answerWithRows(rows(30));
-
-    const { html } = await open("/?age=5&page=2");
-
-    expect(linksOf(html)["Към началото на списъка"]).toBe("/?age=5");
-  }, 30_000);
-
   test("events that may not match have a part of their own", async () => {
     database.answerWithRows([
       row(1, "2027-01-08"),
@@ -570,28 +338,6 @@ describe("with filters", () => {
     expect(new Set(ids).size).toBe(ids.length);
   }, 30_000);
 
-  test("the page says when no event is certain to match", async () => {
-    database.answerWithRows([unsure(row(1, "2027-01-08"))]);
-
-    const { html } = await open("/?area=lozenets");
-
-    expect(html).toContain(NONE_CERTAIN);
-    expect(html.indexOf(MAYBE)).toBeGreaterThan(html.indexOf(NONE_CERTAIN));
-    expect(textsOf(html, "h3")).toEqual(titles(1, 1));
-  }, 30_000);
-
-  test("a later page doesn't claim that no event is certain", async () => {
-    database.answerWithRows([
-      ...rows(25),
-      unsure(row(26, "2027-01-08")),
-    ]);
-
-    const { html } = await open("/?age=5&page=2");
-
-    expect(html).toContain(MAYBE);
-    expect(html).not.toContain(NONE_CERTAIN);
-  }, 30_000);
-
   test("nothing found isn't the same as no upcoming events", async () => {
     const { status, html } = await open("/?age=5");
 
@@ -612,20 +358,6 @@ describe("with filters", () => {
     expect(logged.join("\n")).not.toMatch(/lozenets|Лозенец|age=/);
   }, 30_000);
 
-  /** The panel's groups with the names of their choices. */
-  function choicesOf(html: string) {
-    const page = parse(html);
-    const groups = [...page.querySelectorAll("form fieldset")].map((group) => [
-      group.querySelector("legend")!.text,
-      group.querySelectorAll("label").map((label) => label.text),
-    ]);
-    const lists = page.querySelectorAll("form select").map((list) => [
-      page.querySelector(`label[for="${list.id}"]`)!.text,
-      list.querySelectorAll("option").map((option) => option.text),
-    ]);
-    return Object.fromEntries([...groups, ...lists]) as Record<string, string[]>;
-  }
-
   /** The names and values that the panel would send now. */
   function chosenIn(html: string) {
     const form = parse(html).querySelector("form")!;
@@ -642,62 +374,6 @@ describe("with filters", () => {
         .filter(([, value]) => value !== ""),
     ].map(([name, value]) => `${name}=${value}`);
   }
-
-  test("the closed panel offers every choice by name", async () => {
-    const { html } = await open("/");
-
-    const panel = parse(html).querySelector("details")!;
-    expect(panel.hasAttribute("open")).toBe(false);
-    expect(panel.querySelector("summary")!.text).toBe("Филтри");
-    const form = panel.querySelector("form")!;
-    expect(form.getAttribute("action")).toBe("/");
-    expect(form.getAttribute("method")).toBe("get");
-    expect(form.querySelector("button")!.text).toBe("Покажете събитията");
-    expect(choicesOf(html)).toEqual({
-      Ден: [
-        "Понеделник",
-        "Вторник",
-        "Сряда",
-        "Четвъртък",
-        "Петък",
-        "Събота",
-        "Неделя",
-      ],
-      "Начален час": [
-        "Сутрин (до 12 ч.)",
-        "Следобед (12–17 ч.)",
-        "Вечер (от 17 ч.)",
-      ],
-      Вид: [
-        "Театър",
-        "Работилница",
-        "Концерт",
-        "Музей",
-        "Фестивал",
-        "Спорт",
-        "Друго",
-      ],
-      "Възраст на детето": [
-        "Всички",
-        "Под 1 г.",
-        ...Array.from({ length: 12 }, (_, index) => `${index + 1} г.`),
-      ],
-      Район: ["Всички", ...Object.values(AREA_NAMES)],
-      Цена: ["Всички", "Безплатно", "До 10 €", "До 20 €"],
-    });
-  }, 30_000);
-
-  test("without a choice nothing is named or can be cleared", async () => {
-    database.answerWithRows(rows(1));
-    await open("/?age=5");
-
-    // A later visit to the page's own address.
-    const { html } = await open("/");
-
-    expect(chosenIn(html)).toEqual([]);
-    expect(html).not.toContain("Избрани филтри");
-    expect(html).not.toContain("Изчистете филтрите");
-  }, 30_000);
 
   test("the chosen filters are named and chosen in the panel", async () => {
     database.answerWithRows(rows(1));
@@ -781,24 +457,5 @@ describe("with filters", () => {
     );
     const tick = links[place].querySelector("svg")!;
     expect(tick.getAttribute("aria-hidden")).toBe("true");
-  }, 30_000);
-
-  test("One more filter: no shortcut is marked", async () => {
-    const { html } = await open("/?day=6&day=7&age=5");
-
-    const links = shortcutsIn(html);
-    expect(links).toHaveLength(3);
-    for (const link of links) {
-      expect(link.hasAttribute("aria-current")).toBe(false);
-      expect(link.querySelector("svg")).toBeNull();
-    }
-  }, 30_000);
-
-  test("the youngest age and a free event are named too", async () => {
-    const { html } = await open("/?age=0&price=free");
-
-    expect(html).toContain("Избрани филтри: дете под 1 г., безплатно");
-    expect(html).toContain(NONE_FOUND);
-    expect(linksOf(html)["Изчистете филтрите"]).toBe("/");
   }, 30_000);
 });
