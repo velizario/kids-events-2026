@@ -58,7 +58,7 @@
   size-adjust: 71%;
 }
 
-/* tests/colours.test.ts checks that text can be read on these colours. */
+/* Text has to be readable on these colours: see docs/design.md. */
 @theme {
   --font-sans: "Sofia Sans", ui-sans-serif, system-ui, sans-serif;
   --font-heading:
