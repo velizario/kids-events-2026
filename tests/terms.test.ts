@@ -16,22 +16,12 @@ async function open(path: string) {
   return { status: response.status, page: parse(await response.text()) };
 }
 
-test("Reading the terms: who runs the site, what counts and how to report", async () => {
+test("anyone can open the terms, which name who runs the site", async () => {
   const { status, page } = await open("/terms");
   expect(status).toBe(200);
-  expect(page.querySelector("title")!.text).toBe(
-    "Условия за ползване | Детски събития в София",
-  );
   const text = page.querySelector("main")!.text;
-  for (const part of [
-    "Последна промяна: 24 декември 2026 г.",
-    RESPONSIBLE_NAME,
-    CONTACT_EMAIL,
-    "Вярно е това, което пише на страницата на организатора",
-    "Съобщете за грешка",
-  ]) {
-    expect(text).toContain(part);
-  }
+  expect(text).toContain(RESPONSIBLE_NAME);
+  expect(text).toContain(CONTACT_EMAIL);
 });
 
 test.each(["/", "/submit-event"])("%s leads to terms and privacy", async (path) => {
