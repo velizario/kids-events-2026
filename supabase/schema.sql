@@ -1118,14 +1118,7 @@ begin
       e.id,
       e.title,
       e.category,
-      case
-        when s.decision = 'refused' then 'refused'
-        when public.event_is_over(e.id) then 'over'
-        when e.is_published and e.cancelled_at is not null then 'cancelled'
-        when e.is_published then 'published'
-        when s.decision = 'approved' then 'hidden'
-        else 'waiting'
-      end,
+      public.event_state(e.id),
       s.refusal_reason,
       coalesce(dates.next_start, dates.last_start),
       changed.last ->> 'change_state',
