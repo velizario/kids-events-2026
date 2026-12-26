@@ -11,10 +11,11 @@ const example = parseEnv(
   readFileSync(new URL("../../.env.example", import.meta.url), "utf8"),
 );
 export const databaseUrl = process.env.SUPABASE_URL ?? example.SUPABASE_URL!;
+export const publishableKey = example.SUPABASE_PUBLISHABLE_KEY!;
 
 /** A client with a visitor's rights, as long as nobody signs in with it. */
 export function visitorClient() {
-  return createClient(databaseUrl, example.SUPABASE_PUBLISHABLE_KEY!, {
+  return createClient(databaseUrl, publishableKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

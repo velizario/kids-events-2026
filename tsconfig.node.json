@@ -14,6 +14,16 @@
     "app/components/**/*",
     "app/texts/**/*",
     "app/lib/database.types.ts",
+    "app/lib/accounts-setting.server.ts",
+    "app/lib/admin.server.ts",
+    "app/lib/email-settings.server.ts",
+    "app/lib/event-details.server.ts",
+    "app/lib/log.server.ts",
+    "app/lib/organiser-account.server.ts",
+    "app/lib/organiser-session.server.ts",
+    "app/lib/review.server.ts",
+    "app/lib/sign-in-service.server.ts",
+    "app/lib/supabase.server.ts",
     "app/lib/events.server.ts",
     "app/lib/opened-from-list.ts",
     "app/lib/review-link.server.ts",
@@ -34,6 +44,9 @@
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "bundler",
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "cloudflare:workers": ["./tests/db/cloudflare-workers.ts"]
+    }
   }
 }
