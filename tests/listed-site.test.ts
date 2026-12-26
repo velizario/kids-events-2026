@@ -119,5 +119,10 @@ test("the database fails: no file, and the log has the request's ID and the code
     /\{"event":"sitemap_failed".*\}/.exec(app.logged.join("\n"))?.[0] ?? "{}";
   await expect
     .poll(() => JSON.parse(logged()))
-    .toMatchObject({ requestId: "test-ray-1", code: "XX000" });
+    .toEqual({
+      event: "sitemap_failed",
+      requestId: "test-ray-1",
+      reason: "unexpected answer",
+      code: "XX000",
+    });
 });
