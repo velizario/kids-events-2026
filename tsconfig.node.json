@@ -22,6 +22,7 @@
     "app/lib/organiser-account.server.ts",
     "app/lib/organiser-session.server.ts",
     "app/lib/review.server.ts",
+    "app/lib/send-emails.server.ts",
     "app/lib/sign-in-service.server.ts",
     "app/lib/supabase.server.ts",
     "app/lib/events.server.ts",
