@@ -1117,7 +1117,7 @@ begin
     select
       e.id,
       e.title,
-      e.category::text,
+      e.category,
       case
         when s.decision = 'refused' then 'refused'
         when public.event_is_over(e.id) then 'over'

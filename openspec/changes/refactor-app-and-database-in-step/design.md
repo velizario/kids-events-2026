@@ -47,7 +47,7 @@ The two rules differ in two places, which no event of an organiser reaches: `eve
 ## Risks / Trade-offs
 
 - [Another version of the command-line tool or of its database image writes the file differently] → both are fixed by `package-lock.json`. After an upgrade the test fails, and running the command again shows the difference.
-- [A local database that has more than the migrations, for example from another branch] → the test fails, and its message says so. `npm run db:reset` repairs it.
+- [A local database that differs from the migrations, for example after another branch or an edited draft] → the test fails, on this computer or in the pipeline, whose database is always new. Its message names the first line that differs and says that `npm run db:reset` repairs it.
 - [`event_state()` is called once for each event of an organiser] → an organiser has few, and `last_change()` is already called in the same way.
 
 ## Personal data

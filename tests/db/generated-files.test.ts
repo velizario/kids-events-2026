@@ -15,8 +15,9 @@ it.each(Object.values(generatedFiles))(
     expect(
       generated === committed,
       `${path} doesn't match the local database. Run "${command}" and commit the file. ` +
-        `A local database with other migrations, for example from another branch, ` +
-        `also causes this: "npm run db:reset" repairs that, but deletes local data.\n` +
+        `A local database with another migration or an earlier draft of one also ` +
+        `causes this, or hides it until the pipeline runs: "npm run db:reset" ` +
+        `repairs that, but deletes local data.\n` +
         firstDifference(committed, generated),
     ).toBe(true);
   },

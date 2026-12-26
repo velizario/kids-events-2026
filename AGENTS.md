@@ -128,5 +128,6 @@ This is a test project: speed matters more than complete coverage. This section 
 ## Known pitfalls
 
 - `vitest.config.ts` is separate from `vite.config.ts` on purpose: the tests start the app themselves. Don't merge them.
+- If you edit a migration after applying it locally, your database keeps the draft, and `supabase/schema.sql` gets it too. Only the pipeline notices.
 - After changing `wrangler.jsonc`, run `npm run typecheck`: it regenerates `worker-configuration.d.ts`, which is not committed.
 - Without `.env`, the build warns about missing secrets. That is expected.
