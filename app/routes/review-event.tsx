@@ -12,6 +12,7 @@ import { readFormFields } from "../lib/form-fields.server";
 import { isReviewCode } from "../lib/review-link.server";
 import { decide, loadReview } from "../lib/review.server";
 import { sendDueEmailsAfterAnswer } from "../lib/send-emails.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { DATABASE_TIMEOUT_MS } from "../lib/supabase.server";
 import { useHasAccounts } from "../lib/use-has-accounts";
 import { useReviewAnswer } from "../lib/use-review-answer";
@@ -119,25 +120,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
  * In the browser, so that a request without an answer doesn't end on the error
  * page: the reason would be lost.
  */
-export async function clientAction({
-  request,
-  serverAction,
-}: Route.ClientActionArgs) {
-  // Sending uses up the request.
-  const sent = request.clone();
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer. An error of the site is never one
-    // online, because React Router hides what it was.
-    if (!(error instanceof TypeError)) throw error;
-    const fields = new URLSearchParams(await sent.text());
-    // The status keeps React Router from loading the event again.
-    return answer(503, {
-      reason: fields.get("reason") ?? "",
-      notice: "noAnswer",
-    });
-  }
+export function clientAction(args: Route.ClientActionArgs) {
+  // The status keeps React Router from loading the event again.
+  return sendOrKeep(args, (typed) =>
+    answer(503, { reason: typed.get("reason") ?? "", notice: "noAnswer" }),
+  );
 }
 
 function toVerdict(intent: string | null): Verdict | null {

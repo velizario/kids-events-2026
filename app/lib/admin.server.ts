@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   createContext,
   data,
@@ -14,14 +13,17 @@ import type {
 } from "../domain/admin";
 import type { ReportKind } from "../domain/report";
 import { requireAccounts } from "./accounts-setting.server";
-import type { Database } from "./database.types";
 import { emailSettings } from "./email-settings.server";
 import { type DetailsRow, toDetails } from "./event-details.server";
-import { codeForLog, logFailure } from "./log.server";
-import { isSignedOut } from "./organiser-account.server";
+import { logFailure } from "./log.server";
+import { askAsOrganiser, isSignedOut } from "./organiser-account.server";
 import { type Organiser, organiserSession } from "./organiser-session.server";
 import { reviewLink } from "./review-link.server";
-import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
+import {
+  callDatabase,
+  DATABASE_TIMEOUT_MS,
+  type DatabaseCall,
+} from "./supabase.server";
 
 /** What the database says to an organiser who isn't the admin. */
 const NOT_ADMIN = "KE003";
@@ -33,19 +35,7 @@ const NOT_ADMIN = "KE003";
 export const stepLimit = createContext<AbortSignal | null>(null);
 
 /** Asks the database one thing as the admin. Null after a failure. */
-type Ask = <T>(
-  run: (
-    client: SupabaseClient<Database>,
-  ) => Question<T>,
-) => Promise<{ data: T } | null>;
-
-type Question<T> = {
-  setHeader(name: string, value: string): Question<T>;
-  abortSignal(signal: AbortSignal): PromiseLike<{
-    data: T | null;
-    error: { code: string } | null;
-  }>;
-};
+type Ask = <T>(run: DatabaseCall<T>) => Promise<{ data: T } | null>;
 
 /**
  * For the admin's pages, of which `path` is the one that was asked for. Whoever
@@ -74,37 +64,34 @@ export function askAsAdmin(
     // Not before: a slow connection takes nothing from the database's time.
     signal ??= AbortSignal.timeout(DATABASE_TIMEOUT_MS);
     if (event === "admin_step_failed") context.set(stepLimit, signal);
-    let code: string | undefined;
-    try {
-      const { data: answer, error } = await run(createSupabaseClient())
-        .setHeader("Authorization", `Bearer ${accessToken}`)
-        .abortSignal(signal);
-      if (!error) return { data: answer! };
-      code = error.code;
-    } catch {
-      // Not the exception's text: nobody knows what it holds.
-    }
+    const { data: answer, failure } = await callDatabase(run, {
+      accessToken,
+      signal,
+    });
+    if (!failure) return { data: answer };
+    const { code } = failure;
     if (code === NOT_ADMIN) throw data(null, { status: 404 });
     if (code !== undefined && isSignedOut(code)) {
       session.end();
       throw signIn();
     }
-    logFailure(request, { event, code: codeForLog(code) });
+    logFailure(request, { event, code });
     return null;
   };
 }
 
 /** Whether to show the way to the admin's pages. False if nobody knows. */
-export async function isAdmin(organiser: Organiser): Promise<boolean> {
-  try {
-    const { data: answer } = await createSupabaseClient()
-      .rpc("is_admin")
-      .setHeader("Authorization", `Bearer ${organiser.accessToken}`)
-      .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
-    return answer === true;
-  } catch {
-    return false;
-  }
+export async function isAdmin(
+  request: Request,
+  organiser: Organiser,
+): Promise<boolean> {
+  const answer = await askAsOrganiser(
+    request,
+    organiser,
+    "admin_not_checked",
+    (client) => client.rpc("is_admin"),
+  );
+  return typeof answer !== "string" && answer.data === true;
 }
 
 /** What `admin_overview()` gives; the generated types only say JSON. */

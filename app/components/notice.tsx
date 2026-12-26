@@ -1,4 +1,4 @@
-export const NOTICE_ID = "notice";
+import { NOTICE_ID } from "../domain/element-ids";
 
 /** Why something didn't work, and what to do. */
 export function Notice({

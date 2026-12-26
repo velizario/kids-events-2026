@@ -1,5 +1,3 @@
-import type { PostgrestError } from "@supabase/supabase-js";
-
 import type {
   EventState,
   LastChange,
@@ -9,9 +7,9 @@ import type {
 } from "../domain/my-event";
 import type { Submission } from "../domain/submission";
 import { type DetailsRow, toDetails } from "./event-details.server";
-import { codeForLog, logFailure } from "./log.server";
+import { logFailure } from "./log.server";
 import type { Organiser } from "./organiser-session.server";
-import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
+import { callDatabase, type DatabaseCall } from "./supabase.server";
 
 /**
  * What the database says to someone who isn't signed in as an organiser, also
@@ -21,40 +19,23 @@ const SIGNED_OUT = ["42501", "PGRST301", "PGRST302", "PGRST303"];
 
 export const isSignedOut = (code: string) => SIGNED_OUT.includes(code);
 
-type Client = ReturnType<typeof createSupabaseClient>;
-
-/** What is needed of a call to a database function. */
-type Call = {
-  setHeader(name: string, value: string): Call;
-  abortSignal(signal: AbortSignal): PromiseLike<{
-    data: unknown;
-    error: PostgrestError | null;
-  }>;
-};
-
 /**
  * Asks the database as the organiser. The cause of "failed" is already logged
  * as `event`. After it a change may have happened all the same: only the answer
  * may be missing.
  */
-async function askAsOrganiser(
+export async function askAsOrganiser<T>(
   request: Request,
   organiser: Organiser,
   event: string,
-  run: (client: Client) => Call,
-): Promise<{ data: unknown } | "signedOut" | "failed"> {
-  let code: string | undefined;
-  try {
-    const { data, error } = await run(createSupabaseClient())
-      .setHeader("Authorization", `Bearer ${organiser.accessToken}`)
-      .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
-    if (!error) return { data };
-    if (isSignedOut(error.code)) return "signedOut";
-    code = codeForLog(error.code);
-  } catch {
-    // Not the exception's text: nobody knows what it holds.
-  }
-  logFailure(request, { event, code });
+  run: DatabaseCall<T>,
+): Promise<{ data: T } | "signedOut" | "failed"> {
+  const { data, failure } = await callDatabase(run, {
+    accessToken: organiser.accessToken,
+  });
+  if (!failure) return { data };
+  if (failure.code && isSignedOut(failure.code)) return "signedOut";
+  logFailure(request, { event, ...failure });
   return "failed";
 }
 

@@ -1,9 +1,10 @@
 import { data, Form, redirect, useNavigation } from "react-router";
 
 import { MAIN_BUTTON } from "../components/buttons";
-import { Notice, NOTICE_ID } from "../components/notice";
+import { Notice } from "../components/notice";
 import { PageOpening } from "../components/page-opening";
 import { pageSides, SHORT_FORM } from "../components/page-sides";
+import { NOTICE_ID } from "../domain/element-ids";
 import type { AccountNotice } from "../domain/sign-in";
 import { requireAccounts } from "../lib/accounts-setting.server";
 import { deleteAccount } from "../lib/organiser-account.server";
@@ -11,6 +12,7 @@ import {
   requireOrganiser,
   withOrganiser,
 } from "../lib/organiser-session.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { useFocusAfterAnswer } from "../lib/use-focus";
 import {
   accountNotices,
@@ -45,14 +47,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 /** In the browser, so that a lost connection doesn't end on the error page. */
-export async function clientAction({ serverAction }: Route.ClientActionArgs) {
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer.
-    if (!(error instanceof TypeError)) throw error;
-    return notDeleted("noAnswer");
-  }
+export function clientAction(args: Route.ClientActionArgs) {
+  return sendOrKeep(args, () => notDeleted("noAnswer"));
 }
 
 function notDeleted(notice: AccountNotice) {

@@ -9,6 +9,7 @@ import {
   organiserSession,
   withOrganiser,
 } from "../lib/organiser-session.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { checkCode, sendCode } from "../lib/sign-in-service.server";
 import { useFocusAfterAnswer } from "../lib/use-focus";
 import { accountTexts } from "../texts/accounts-bg";
@@ -76,25 +77,15 @@ async function askForCode(request: Request, email: string) {
 }
 
 /** In the browser, so that a lost connection doesn't end on the error page. */
-export async function clientAction({
-  request,
-  serverAction,
-}: Route.ClientActionArgs) {
-  // Sending uses up the request.
-  const sent = request.clone();
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer.
-    if (!(error instanceof TypeError)) throw error;
-    const fields = new URLSearchParams(await sent.text());
-    return answer(503, {
-      name: fields.get("intent") === "sign-in" ? "code" : "email",
-      email: fields.get("email") ?? "",
-      code: fields.get("code") ?? "",
+export function clientAction(args: Route.ClientActionArgs) {
+  return sendOrKeep(args, (typed) =>
+    answer(503, {
+      name: typed.get("intent") === "sign-in" ? "code" : "email",
+      email: typed.get("email") ?? "",
+      code: typed.get("code") ?? "",
       notice: "noAnswer",
-    });
-  }
+    }),
+  );
 }
 
 function answer(

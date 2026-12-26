@@ -17,9 +17,9 @@ import { hasAccounts } from "./accounts-setting.server";
 import type { Database } from "./database.types";
 import { type DetailsRow, toDetails } from "./event-details.server";
 import { emailSettings, logWrongEmailSettings } from "./email-settings.server";
-import { codeForLog, logEntry } from "./log.server";
+import { logEntry } from "./log.server";
 import { reviewLink } from "./review-link.server";
-import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "./supabase.server";
+import { callDatabase } from "./supabase.server";
 
 /** How long the email service may take for one email. */
 const SERVICE_TIMEOUT_MS = 10_000;
@@ -226,15 +226,12 @@ async function ask<Name extends FunctionName>(
   name: Name,
   input: Database["public"]["Functions"][Name]["Args"],
 ): Promise<Answer> {
-  try {
-    const { data, error } = await createSupabaseClient()
-      .rpc(name, input)
-      .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
-    if (!error) return { data };
-    return { problem: `database_${codeForLog(error.code) ?? "failed"}` };
-  } catch {
-    return { problem: "database_failed" };
-  }
+  const { data, failure } = await callDatabase((client) =>
+    client.rpc(name, input),
+  );
+  return failure
+    ? { problem: `database_${failure.code ?? "failed"}` }
+    : { data };
 }
 
 /** Hands one email to the service. Gives a code for what went wrong, or null. */

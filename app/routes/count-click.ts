@@ -12,6 +12,6 @@ export function action({ request }: Route.ActionArgs) {
   const isOwn =
     request.headers.get("Origin") === new URL(request.url).origin;
   if (request.method !== "POST" || !isOwn) return answer(403);
-  if (isFromBrowser(request.headers)) countAfterAnswer(["click"]);
+  if (isFromBrowser(request.headers)) countAfterAnswer(request, ["click"]);
   return answer(204);
 }

@@ -1,10 +1,7 @@
 import { type ChangeEvent, type FocusEvent, useState } from "react";
 
 import type { WrittenKind } from "../components/kind-choice";
-import {
-  KIND_FIELD_NAME,
-  WRITTEN_KIND_ID,
-} from "../components/submission-field-ids";
+import { KIND_FIELD_NAME, WRITTEN_KIND_ID } from "../domain/element-ids";
 import { categoryNames } from "../texts/bg";
 
 const kindButtons = () => [

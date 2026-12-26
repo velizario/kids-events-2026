@@ -1,12 +1,13 @@
 import { data, useNavigation } from "react-router";
 
 import { AdminEventView } from "../components/admin-event";
-import { NOTICE_ID } from "../components/notice";
 import { type AdminNotice, isUnclear } from "../domain/admin";
+import { NOTICE_ID } from "../domain/element-ids";
 import { isEventId } from "../domain/event-id";
 import { askAsAdmin, loadAdminEvent, stepLimit } from "../lib/admin.server";
 import { readFormFields } from "../lib/form-fields.server";
 import { withOrganiser } from "../lib/organiser-session.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { useFocusAfterAnswer } from "../lib/use-focus";
 import { adminTexts, BLOCK_REASON } from "../texts/admin-bg";
 import { texts } from "../texts/bg";
@@ -87,14 +88,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 /** In the browser, so that a lost connection doesn't end on the error page. */
-export async function clientAction({ serverAction }: Route.ClientActionArgs) {
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer.
-    if (!(error instanceof TypeError)) throw error;
-    return say("noAnswer", 503);
-  }
+export function clientAction(args: Route.ClientActionArgs) {
+  return sendOrKeep(args, () => say("noAnswer", 503));
 }
 
 function say(notice: AdminNotice, status = 200) {

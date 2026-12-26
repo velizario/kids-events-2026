@@ -1,7 +1,7 @@
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { fieldId, FORM_HEADING_ID } from "../components/submission-field-ids";
+import { fieldId, FORM_HEADING_ID } from "../domain/element-ids";
 import type { SubmissionStep } from "../domain/submission-step";
 
 /**

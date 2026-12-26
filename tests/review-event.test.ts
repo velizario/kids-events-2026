@@ -795,6 +795,22 @@ describe("with email settings", () => {
         requestId: expect.any(String),
       });
     });
+
+    test("the event comes in an unexpected form: the error page", async () => {
+      app.database.answerWith((_request, response) => {
+        response.setHeader("Content-Type", "application/json");
+        response.end("{}");
+      });
+
+      const { status, page } = await open(link);
+
+      expect(status).toBe(503);
+      expect(main(page)).toContain("Нещо се обърка");
+      expect(await logged("review_not_loaded")).toEqual({
+        event: "review_not_loaded",
+        requestId: expect.any(String),
+      });
+    });
   });
 
   test("from the form to the sender's email", async () => {

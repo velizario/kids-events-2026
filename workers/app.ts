@@ -68,7 +68,7 @@ export default {
       });
     }
     const response = await requestHandler(request);
-    countAfterAnswer(countedKinds(request, response.status));
+    countAfterAnswer(request, countedKinds(request, response.status));
     const headers = new Headers(response.headers);
     if (!isListed() || !mayBeListed(request, response.status)) {
       headers.set("X-Robots-Tag", NOT_LISTED);

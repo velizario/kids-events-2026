@@ -14,7 +14,7 @@ export type FoundEvent = {
   startsAt: string | null;
 };
 
-export type WaitingEvent = Omit<FoundEvent, "state"> & {
+type WaitingEvent = Omit<FoundEvent, "state"> & {
   /** Where the admin decides. Null on a site without email settings. */
   reviewLink: string | null;
   /** A change of an event that is public already. */

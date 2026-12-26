@@ -139,6 +139,28 @@ describe("my events", () => {
     ]);
   });
 
+  test("is_admin fails: the page without the admin's link, and a log entry", async () => {
+    await signInAs();
+    app.database.failFunction("is_admin");
+    const response = await fetch(new URL("/my-events", app.siteUrl), {
+      headers: {
+        Cookie: [...browser.cookies].map((pair) => pair.join("=")).join("; "),
+        "cf-ray": "test-ray-1",
+      },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.text()).not.toContain('href="/admin"');
+    const logged = () =>
+      /\{"event":"admin_not_checked".*\}/.exec(app.logged.join("\n"))?.[0] ??
+      "{}";
+    // No address and no token: see also `afterEach`.
+    await expect.poll(() => JSON.parse(logged())).toEqual({
+      event: "admin_not_checked",
+      requestId: "test-ray-1",
+      code: "XX000",
+    });
+  });
+
   test("page code in a title or reason stays text", async () => {
     sent({
       title: "<b>Т</b>",

@@ -55,6 +55,20 @@ export type Source = {
   readEvents: (reading: Reading) => Promise<CollectedEvent[]>;
 };
 
+/**
+ * One event for each key: the details of the first one, and all dates, each
+ * once and in order.
+ */
+export function groupDates(events: CollectedEvent[]): CollectedEvent[] {
+  const byKey = new Map<string, CollectedEvent>();
+  for (const event of events) {
+    const first = byKey.get(event.key) ?? event;
+    const dates = new Set([...first.performances, ...event.performances]);
+    byKey.set(event.key, { ...first, performances: [...dates].sort() });
+  }
+  return [...byKey.values()];
+}
+
 /** Logs each skipped title once for each reason, with the number of times. */
 export function logSkipped(skipped: Skipped[], log: Log) {
   const byTitle = new Map<

@@ -1,7 +1,7 @@
 import { data, redirect, useNavigation } from "react-router";
 
 import { MyEventView } from "../components/my-event";
-import { NOTICE_ID } from "../components/notice";
+import { NOTICE_ID } from "../domain/element-ids";
 import { isEventId } from "../domain/event-id";
 import { type MyEventNotice, toMyEventStep } from "../domain/my-event";
 import { requireAccounts } from "../lib/accounts-setting.server";
@@ -11,6 +11,7 @@ import {
   requireOrganiser,
   withOrganiser,
 } from "../lib/organiser-session.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { useFocusAfterAnswer, useHeadingFocus } from "../lib/use-focus";
 import { texts } from "../texts/bg";
 import { myEventTexts } from "../texts/my-event-bg";
@@ -83,14 +84,8 @@ export function shouldRevalidate() {
 }
 
 /** In the browser, so that a lost connection doesn't end on the error page. */
-export async function clientAction({ serverAction }: Route.ClientActionArgs) {
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer.
-    if (!(error instanceof TypeError)) throw error;
-    return say("noAnswer", 503);
-  }
+export function clientAction(args: Route.ClientActionArgs) {
+  return sendOrKeep(args, () => say("noAnswer", 503));
 }
 
 function say(notice: MyEventNotice, status = 200) {

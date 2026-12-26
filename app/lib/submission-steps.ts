@@ -1,6 +1,6 @@
 import { isRouteErrorResponse } from "react-router";
 
-import { NOTICE_ID } from "../components/notice";
+import { NOTICE_ID } from "../domain/element-ids";
 import type { SubmissionForm } from "../domain/submission";
 import { readSubmissionForm } from "../domain/submission-fields";
 import type {
@@ -8,6 +8,7 @@ import type {
   SubmissionStep,
 } from "../domain/submission-step";
 import { texts } from "../texts/bg";
+import { sendOrKeep } from "./send-or-keep";
 
 /** The form as typed, with why the request didn't lead on. */
 export function withNotice(
@@ -26,23 +27,16 @@ export async function keepWhatWasTyped(
   request: Request,
   serverAction: () => Promise<SubmissionStep>,
 ): Promise<SubmissionStep> {
+  const keep = (notice: SubmissionNotice) => (typed: URLSearchParams) =>
+    withNotice(readSubmissionForm(typed), notice);
   // Sending uses up the request.
   const sent = request.clone();
   try {
-    return await serverAction();
+    return await sendOrKeep({ request, serverAction }, keep("noAnswer"));
   } catch (error) {
-    const notice = noticeAbout(error);
-    if (!notice) throw error;
-    const fields = new URLSearchParams(await sent.text());
-    return withNotice(readSubmissionForm(fields), notice);
+    if (!isRouteErrorResponse(error) || error.status !== 413) throw error;
+    return keep("tooLarge")(new URLSearchParams(await sent.text()));
   }
-}
-
-function noticeAbout(error: unknown): SubmissionNotice | null {
-  if (isRouteErrorResponse(error) && error.status === 413) return "tooLarge";
-  // What `fetch` throws without an answer. An error of the site is never one
-  // online, because React Router hides what it was.
-  return error instanceof TypeError ? "noAnswer" : null;
 }
 
 /** The title of a page with these steps, whose own name is `name`. */

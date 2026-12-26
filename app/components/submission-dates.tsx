@@ -1,3 +1,4 @@
+import { dateFieldId } from "../domain/element-ids";
 import { isDay } from "../domain/moment";
 import {
   type DateMistake,
@@ -18,7 +19,6 @@ import {
 import { OTHER_BUTTON } from "./buttons";
 import { FormField, Mistake } from "./form-field";
 import { FormPart } from "./form-part";
-import { dateFieldId } from "./submission-field-ids";
 import { fieldMistakeText } from "./submission-mistakes";
 
 const DATES_MISTAKE_ID = "dates-mistake";

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Form } from "react-router";
 
+import { DECISION_ID, NOTICE_ID, REASON_ID } from "../domain/element-ids";
 import type { EventReview, ReviewAnswer } from "../domain/review";
 import { adminTexts } from "../texts/admin-bg";
 import {
@@ -15,10 +16,9 @@ import { eventChanges } from "../texts/event-changes-bg";
 import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
 import { FormField } from "./form-field";
-import { Notice, NOTICE_ID } from "./notice";
+import { Notice } from "./notice";
 import { WIDE_SIDES, WIDE_WIDTH } from "./page-sides";
 import { Part, PARTS, PARTS_BESIDE } from "./part";
-import { DECISION_ID, REASON_ID } from "./review-field-ids";
 
 /** A sent event for the admin: what it is, the event itself, and the choice. */
 export function EventReviewView({

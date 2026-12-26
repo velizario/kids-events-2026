@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { Form } from "react-router";
 
+import { PREVIEW_HEADING_ID } from "../domain/element-ids";
 import {
   type DateRow,
   type SubmissionForm,
@@ -11,7 +12,6 @@ import { texts } from "../texts/bg";
 import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { EventDetailsView } from "./event-details";
 import { WIDE_WIDTH } from "./page-sides";
-import { PREVIEW_HEADING_ID } from "./submission-field-ids";
 
 /** The event as its page will show it, before anything is sent. */
 export function SubmissionPreview({

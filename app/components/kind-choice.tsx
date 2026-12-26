@@ -4,16 +4,16 @@ import {
   useEffect,
 } from "react";
 
+import {
+  fieldId,
+  KIND_FIELD_NAME,
+  WRITTEN_KIND_ID,
+} from "../domain/element-ids";
 import { CATEGORIES } from "../domain/event-filters";
 import { useScriptsRun } from "../lib/use-scripts-run";
 import { categoryNames, fieldLabels, texts } from "../texts/bg";
 import { ChoiceGroup } from "./choice-group";
 import { fieldLook } from "./form-field";
-import {
-  fieldId,
-  KIND_FIELD_NAME,
-  WRITTEN_KIND_ID,
-} from "./submission-field-ids";
 
 const LIST_ID = "kinds";
 const UNKNOWN_ID = "unknown-kind";

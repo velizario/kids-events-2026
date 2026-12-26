@@ -16,6 +16,7 @@ import {
 } from "./page.ts";
 import {
   type CollectedEvent,
+  groupDates,
   type Log,
   logSkipped,
   type Month,
@@ -23,7 +24,7 @@ import {
   type Skipped,
 } from "./source.ts";
 
-export type Hall = "gurko" | "sakazov";
+type Hall = "gurko" | "sakazov";
 
 /** `startsAt` is Sofia time, such as "2027-01-10T11:00". */
 export type ProgrammeEntry = {
@@ -305,7 +306,7 @@ export function toEvents(
   entries: ProgrammeEntry[],
   shows: Map<string, Show>,
 ): { events: CollectedEvent[]; skipped: Skipped[] } {
-  const events = new Map<string, CollectedEvent>();
+  const events: CollectedEvent[] = [];
   const skipped = new Map<string, Skipped>();
 
   for (const { showId, hall, url, startsAt } of entries) {
@@ -318,14 +319,8 @@ export function toEvents(
       continue;
     }
 
-    const key = `${showId}/${hall}`;
-    const event = events.get(key);
-    if (event) {
-      event.performances.push(startsAt);
-      continue;
-    }
-    events.set(key, {
-      key,
+    events.push({
+      key: `${showId}/${hall}`,
       title: show.title,
       category: show.title.toLowerCase().includes("работилница")
         ? "workshop"
@@ -341,10 +336,7 @@ export function toEvents(
   }
 
   return {
-    events: [...events.values()].map((event) => ({
-      ...event,
-      performances: [...new Set(event.performances)].sort(),
-    })),
+    events: groupDates(events),
     skipped: [...skipped.values()],
   };
 }
