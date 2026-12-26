@@ -45,9 +45,6 @@
     "target": "ES2022",
     "module": "ES2022",
     "moduleResolution": "bundler",
-    "jsx": "react-jsx",
-    "paths": {
-      "cloudflare:workers": ["./tests/db/cloudflare-workers.ts"]
-    }
+    "jsx": "react-jsx"
   }
 }

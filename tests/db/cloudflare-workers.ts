@@ -1,5 +1,5 @@
 // What the app imports from "cloudflare:workers", which Node.js doesn't have:
-// vitest.db.config.ts and tsconfig.node.json give it this file instead.
+// vitest.db.config.ts gives it this file instead.
 // Everything it names is on this machine, so no email can reach anybody.
 import { SITE_KEY } from "../stand-in-email-service";
 import { databaseUrl, publishableKey } from "./database";
