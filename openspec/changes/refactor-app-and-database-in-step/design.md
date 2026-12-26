@@ -40,7 +40,7 @@ Each test fills every field and compares the whole result, so a column that is r
 
 ### `my_events()` asks `event_state()`
 
-The two rules differ in two places, which no event of an organiser reaches: `event_state()` says `withdrawn`, and `my_events()` leaves those events out; and it says `sourceOff` for a published event of a source that is off, but an event that somebody sent has no source. `my_event()`, the page of the same event, uses `event_state()` already.
+The two rules differ in two places, which no event of an organiser reaches: `event_state()` says `withdrawn`, and `my_events()` leaves those events out; and it says `sourceOff` for a published event of a source that is off, but an event that somebody sent has no source. Only somebody who types a source into a sent event by hand in Supabase could see a difference: the list would then show no word for the state, as the event's own page does already. `my_event()`, the page of the same event, uses `event_state()` already.
 
 `create or replace` with the same columns keeps the rights, so the migration doesn't give them again.
 
