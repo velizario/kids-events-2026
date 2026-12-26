@@ -91,6 +91,13 @@ const handed = (to: string, email: object, replyTo?: string) => ({
   ...email,
 });
 const sent = () => service.requests.map(({ email }) => email);
+// Without its ID, an email is handed over but stays due, and goes out again.
+// What others have is moved away, so these are the test's own rows.
+const unsent = (table: string) =>
+  selectSql(
+    `select * from public.${table}
+      where sent_at is null and next_attempt_at < '2900-01-01'`,
+  );
 const eventUrl = (id: string) => `${env.SITE_URL}/events/${id}`;
 const link = (id: string) =>
   reviewLink({ siteKey: env.SITE_KEY, siteUrl: env.SITE_URL }, id);
@@ -151,6 +158,7 @@ test("take_due_emails: a sent event, a change and the decisions", async () => {
     ),
     toSender(refusedEmail(`${TITLE} refused`, "Измислена причина")),
   ]);
+  expect(await unsent("event_emails")).toEqual([]);
 });
 
 test("take_due_reports: what a visitor reports", async () => {
@@ -177,6 +185,7 @@ test("take_due_reports: what a visitor reports", async () => {
       }),
     ),
   ]);
+  expect(await unsent("event_reports")).toEqual([]);
 });
 
 test("take_due_alerts: a quiet source", async () => {
@@ -195,4 +204,5 @@ test("take_due_alerts: a quiet source", async () => {
       aboutSource("hidden", SOURCE, "2026-01-05T08:17:00Z"),
     ),
   ]);
+  expect(await unsent("source_alerts")).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { NO_FILTERS } from "../../app/domain/event-filters";
 import { fetchEventPage } from "../../app/lib/events.server";
 import { runSql, visitorClient } from "./database";
 
@@ -99,6 +100,65 @@ describe("cards", () => {
         performances: [{ startsAt: "2102-01-02T10:00:00Z", endsAt: null }],
       },
     ]);
+  });
+});
+
+test("cards: one that wasn't checked lately, and one that may not match", async () => {
+  const unchecked = id(3);
+  const unsure = id(4);
+  // Before all the other cards, which other categories keep out of this list.
+  await runSql(
+    `insert into public.events
+      (id, title, category, age_min, age_max, source, source_key, checked_at,
+        is_published)
+      values ('${unchecked}', 'Test unchecked', 'sport', 3, 7, 'test-cards', '1',
+        '2101-05-27 05:00+00', true)`,
+    `insert into public.events (id, title, category, is_published)
+      values ('${unsure}', 'Test unsure', 'sport', true)`,
+    `insert into public.event_performances (event_id, starts_at)
+      values ('${unchecked}', '2101-06-03 10:00+00'),
+        ('${unsure}', '2101-06-02 10:00+00')`,
+  );
+  const card = {
+    category: "sport",
+    area: null,
+    priceMin: null,
+    priceMax: null,
+  };
+
+  const page = await fetchEventPage(
+    visitorClient(),
+    1,
+    new Date("2101-06-01T00:00:00Z"),
+    undefined,
+    { ...NO_FILTERS, age: 5, categories: ["sport"] },
+  );
+
+  expect(page).toEqual({
+    cards: [
+      {
+        ...card,
+        eventId: unchecked,
+        day: "2101-06-03",
+        title: "Test unchecked",
+        ageMin: 3,
+        ageMax: 7,
+        performances: [{ startsAt: "2101-06-03T10:00:00Z", endsAt: null }],
+        uncheckedSince: "2101-05-27",
+      },
+      // Later in the list although its day is earlier.
+      {
+        ...card,
+        eventId: unsure,
+        day: "2101-06-02",
+        title: "Test unsure",
+        ageMin: null,
+        ageMax: null,
+        performances: [{ startsAt: "2101-06-02T10:00:00Z", endsAt: null }],
+        unsure: true,
+      },
+    ],
+    hasMore: false,
   });
 });
 
