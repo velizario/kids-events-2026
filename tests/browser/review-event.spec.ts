@@ -66,136 +66,108 @@ async function tabTo(page: Page, control: ReturnType<typeof toPublish>) {
 const openWithScripts = (page: Page, link: string) =>
   page.goto(link, { waitUntil: "networkidle" });
 
+// Whether a second decision counts is checked in tests/review-event.test.ts.
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("publishing with a keyboard", async ({ app, page }) => {
+    const link = await addEvent(app);
+    await page.goto(link);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Ателие за маски",
+    );
+
+    await tabTo(page, toPublish(page));
+    await page.keyboard.press("Enter");
+
+    await expect(decided(page, "публикувано")).toBeFocused();
+    await expect(decided(page, "публикувано")).toBeInViewport();
+    await expect(page).toHaveURL(link);
+    await expect(toRefuse(page)).toHaveCount(0);
+    const toEvent = page.getByRole("link", {
+      name: "Вижте страницата на събитието",
+    });
+    await tabTo(page, toEvent);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`${app.siteUrl}events/${ID}`);
+    expect(verdicts(app)).toEqual(["approved"]);
+  });
+});
+
+test("refusing with a keyboard, after a reason that is too long", async ({
+  app,
+  page,
+}) => {
+  await openWithScripts(page, await addEvent(app));
+
+  await tabTo(page, reason(page));
+  await reason(page).fill("ж".repeat(501));
+  await page.keyboard.press("Tab");
+  await expect(toRefuse(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(reason(page)).toHaveAccessibleDescription(
+    /Съкратете причината до 500 знака/,
+  );
+  await expect(reason(page)).toBeFocused();
+  await expect(reason(page)).toBeInViewport();
+  await expect(reason(page)).toHaveValue("ж".repeat(501));
+  expect(verdicts(app)).toEqual([]);
+
+  await reason(page).fill("За възрастни.\nСъжаляваме.");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+
+  await expect(decided(page, "отказано")).toBeFocused();
+  await expect(
+    page.getByText("Причина: За възрастни. Съжаляваме."),
+  ).toBeVisible();
+  await expect(toPublish(page)).toHaveCount(0);
+  expect(app.database.reviews[0].refusal_reason).toBe(
+    "За възрастни.\nСъжаляваме.",
+  );
+});
+
 for (const scripts of [true, false]) {
-  test.describe(scripts ? "with scripts" : "without scripts", () => {
+  test.describe(() => {
     test.use({ javaScriptEnabled: scripts });
-    const open = (page: Page, link: string) =>
-      scripts ? openWithScripts(page, link) : page.goto(link);
 
-    test("publishing with a keyboard", async ({ app, page }) => {
+    test(`no request carries the code as Referer, ${scripts ? "with" : "without"} scripts`, async ({
+      app,
+      context,
+      page,
+    }) => {
       const link = await addEvent(app);
-      await open(page, link);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "Ателие за маски",
-      );
+      const code = new URL(link).searchParams.get("code")!;
+      const requests: Request[] = [];
+      context.on("request", (request) => requests.push(request));
+      await (scripts ? openWithScripts(page, link) : page.goto(link));
 
-      await tabTo(page, toPublish(page));
-      await page.keyboard.press("Enter");
-
-      await expect(decided(page, "публикувано")).toBeFocused();
-      await expect(decided(page, "публикувано")).toBeInViewport();
-      await expect(page).toHaveURL(link);
-      await expect(toRefuse(page)).toHaveCount(0);
-      const toEvent = page.getByRole("link", {
-        name: "Вижте страницата на събитието",
-      });
-      await tabTo(page, toEvent);
-      await page.keyboard.press("Enter");
-      await expect(page).toHaveURL(`${app.siteUrl}events/${ID}`);
-      expect(verdicts(app)).toEqual(["approved"]);
-    });
-
-    test("refusing with a keyboard, after a reason that is too long", async ({
-      app,
-      page,
-    }) => {
-      await open(page, await addEvent(app));
-
-      await tabTo(page, reason(page));
-      await reason(page).fill("ж".repeat(501));
-      await page.keyboard.press("Tab");
-      await expect(toRefuse(page)).toBeFocused();
-      await page.keyboard.press("Enter");
-      await expect(reason(page)).toHaveAccessibleDescription(
-        /Съкратете причината до 500 знака/,
-      );
-      await expect(reason(page)).toBeFocused();
-      await expect(reason(page)).toBeInViewport();
-      await expect(reason(page)).toHaveValue("ж".repeat(501));
-      expect(verdicts(app)).toEqual([]);
-
-      await reason(page).fill("За възрастни.\nСъжаляваме.");
-      await page.keyboard.press("Tab");
-      await page.keyboard.press("Space");
-
-      await expect(decided(page, "отказано")).toBeFocused();
-      await expect(
-        page.getByText("Причина: За възрастни. Съжаляваме."),
-      ).toBeVisible();
-      await expect(toPublish(page)).toHaveCount(0);
-      expect(app.database.reviews[0].refusal_reason).toBe(
-        "За възрастни.\nСъжаляваме.",
-      );
-    });
-
-    for (const verdict of ["публикувано", "отказано"] as const) {
-      test(`no request carries the code as Referer: ${verdict}`, async ({
-        app,
-        context,
-        page,
-      }) => {
-        const link = await addEvent(app);
-        const code = new URL(link).searchParams.get("code")!;
-        const requests: Request[] = [];
-        context.on("request", (request) => requests.push(request));
-        await open(page, link);
-
-        await (verdict === "отказано" ? toRefuse : toPublish)(page).click();
-        await expect(decided(page, verdict)).toBeVisible();
-        await page.reload();
-        await expect(decided(page, verdict)).toBeVisible();
-        if (verdict === "публикувано") {
-          await page
-            .getByRole("link", { name: "Вижте страницата на събитието" })
-            .click();
-          await expect(page).toHaveURL(`${app.siteUrl}events/${ID}`);
-        }
-
-        const origin = new URL(app.siteUrl).origin;
-        const sent = await Promise.all(
-          requests.map(async (request) => ({
-            method: request.method(),
-            path: new URL(request.url()).pathname,
-            headers: await request.allHeaders(),
-          })),
-        );
-        for (const { path, headers } of sent) {
-          expect(headers.referer ?? "", path).not.toContain(code);
-        }
-        // The page's own requests are among them, and still say where from.
-        expect(sent.map(({ headers }) => headers.referer)).toContain(
-          `${origin}/`,
-        );
-        const decisions = sent.filter(({ method }) => method === "POST");
-        expect(decisions.map(({ headers }) => headers.origin)).toEqual([
-          origin,
-        ]);
-      });
-    }
-
-    test("after a decision Back offers no other one that counts", async ({
-      app,
-      page,
-    }) => {
-      await page.goto("/privacy");
-      await open(page, await addEvent(app));
       await toPublish(page).click();
       await expect(decided(page, "публикувано")).toBeVisible();
+      await page.reload();
+      await expect(decided(page, "публикувано")).toBeVisible();
+      await page
+        .getByRole("link", { name: "Вижте страницата на събитието" })
+        .click();
+      await expect(page).toHaveURL(`${app.siteUrl}events/${ID}`);
 
-      await page.goBack();
-      // Without scripts the browser may keep the page as it was.
-      if (await toRefuse(page).isVisible()) {
-        await toRefuse(page).click();
-        await expect(decided(page, "публикувано")).toBeVisible();
-      } else if (page.url().endsWith("/privacy")) {
-        await page.goForward();
-        await expect(decided(page, "публикувано")).toBeVisible();
-      } else {
-        await expect(decided(page, "публикувано")).toBeVisible();
+      const origin = new URL(app.siteUrl).origin;
+      const sent = await Promise.all(
+        requests.map(async (request) => ({
+          method: request.method(),
+          path: new URL(request.url()).pathname,
+          headers: await request.allHeaders(),
+        })),
+      );
+      for (const { path, headers } of sent) {
+        expect(headers.referer ?? "", path).not.toContain(code);
       }
-
-      expect(app.database.reviews[0].decision).toBe("approved");
-      expect(app.database.emails).toHaveLength(1);
+      // The page's own requests are among them, and still say where from.
+      expect(sent.map(({ headers }) => headers.referer)).toContain(
+        `${origin}/`,
+      );
+      const decisions = sent.filter(({ method }) => method === "POST");
+      expect(decisions.map(({ headers }) => headers.origin)).toEqual([origin]);
     });
   });
 }

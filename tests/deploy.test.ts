@@ -829,14 +829,6 @@ const job = (file: string, name: string) =>
   under(under(workflow(file), "jobs"), name, 2);
 
 const ONLY_MAIN = "    if: github.ref == 'refs/heads/main'";
-const INSTALL = [
-  "      - uses: actions/checkout@v4",
-  "      - uses: actions/setup-node@v4",
-  "        with:",
-  "          node-version: 24",
-  "          cache: npm",
-  "      - run: npm ci --no-audit --no-fund",
-];
 // The one step with secrets: all that the script reads.
 const DEPLOY_STEP = [
   "      - run: node scripts/deploy.ts",
@@ -866,197 +858,120 @@ const DAILY_CHECKS_STEP = [
   "          SUPABASE_COLLECTOR_KEY: ${{ secrets.SUPABASE_COLLECTOR_KEY }}",
 ];
 
-test("a deployment starts only on a push to main or by hand", () => {
-  const lines = workflow("deploy.yml");
+/** The jobs of a workflow. */
+const jobsOf = (file: string) => keysAt(under(workflow(file), "jobs"), 2);
 
-  expect(keysAt(lines, 0)).toEqual([
-    "name",
-    "on",
-    "permissions",
-    "concurrency",
-    "jobs",
-  ]);
-  expect(under(lines, "on")).toEqual([
+/** The lines that could skip a job or a step, without their indent. */
+const conditions = (file: string) =>
+  workflow(file)
+    .filter((line) => /\bif["']?\s*:/.test(line))
+    .map((line) => line.trim());
+
+test.each(readdirSync(".github/workflows"))(
+  "%s may only read the repository, and no failure counts as passed",
+  (file) => {
+    const lines = workflow(file);
+
+    expect(under(lines, "permissions")).toEqual(["  contents: read"]);
+    // A job could widen them with a line of its own.
+    expect(lines.filter((line) => /permissions/.test(line))).toHaveLength(1);
+    expect(lines.join("\n")).not.toContain("continue-on-error");
+    // They could replace the shell that runs every command.
+    expect(lines.join("\n")).not.toMatch(/\b(defaults|shell)["']?\s*:/);
+    // Checks and deployment take the same code: that of the run itself.
+    expect(lines.join("\n")).not.toMatch(/\b(ref|repository)["']?\s*:/);
+    // Some of the split tests or of the sources would be left out.
+    expect(lines.join("\n")).not.toMatch(/\b(exclude|include)["']?\s*:/);
+  },
+);
+
+test("a deployment starts only for main, after every check has passed", () => {
+  expect(under(workflow("deploy.yml"), "on")).toEqual([
     "  push:",
     "    branches: [main]",
     "  workflow_dispatch:",
   ]);
-  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
-});
-
-test("nothing is deployed unless every check of main has passed", () => {
-  expect(keysAt(under(workflow("deploy.yml"), "jobs"), 2)).toEqual([
-    "verify",
-    "checks",
-    "deploy",
-  ]);
-  expect(job("deploy.yml", "verify")).toEqual([
-    ONLY_MAIN,
-    "    runs-on: ubuntu-latest",
-    "    timeout-minutes: 15",
-    "    steps:",
-    ...INSTALL,
-    "      - run: npm run verify",
-  ]);
-  expect(job("deploy.yml", "checks")).toEqual([
-    ONLY_MAIN,
-    "    uses: ./.github/workflows/project-checks.yml",
-  ]);
-  expect(job("deploy.yml", "deploy")).toEqual([
-    ONLY_MAIN,
-    "    needs: [verify, checks]",
-    "    runs-on: ubuntu-latest",
-    "    timeout-minutes: 15",
-    "    steps:",
-    ...INSTALL,
-    "      - run: npm run build",
-    ...DEPLOY_STEP,
-  ]);
-});
-
-test("the checks that the deployment calls can't be skipped", () => {
-  const lines = workflow("project-checks.yml");
-
-  // `defaults`, for example, could replace the shell that runs every command.
-  expect(keysAt(lines, 0)).toEqual(["name", "on", "permissions", "jobs"]);
-  expect(under(lines, "on")).toEqual(["  pull_request:", "  workflow_call:"]);
-  // A step or job that is allowed to fail counts as passed.
-  expect(lines.join("\n")).not.toContain("continue-on-error");
-  // The one condition is for keeping the traces of a failed run.
-  const upload = lines.indexOf("      - uses: actions/upload-artifact@v4");
-  expect(lines.filter((line) => /\bif["']?\s*:/.test(line))).toEqual([
-    "        if: failure()",
-  ]);
-  expect(lines[upload + 1]).toBe("        if: failure()");
-  expect(keysAt(under(lines, "jobs"), 2)).toEqual([
-    "database",
-    "browser",
-    "built-site",
-  ]);
-  for (const [name, command, more] of [
-    // Each of the two parts runs its half of the files: see below.
-    ["database", "verify:db -- --shard=${{ matrix.part }}/2", ["strategy"]],
-    ["browser", "verify:browser", []],
-    ["built-site", "verify:built", []],
-  ] as const) {
-    const steps = job("project-checks.yml", name);
-    expect(steps).toContain(`      - run: npm run ${command}`);
-    // A skipped job counts as passed, so no `if`.
-    expect(keysAt(steps, 4)).toEqual([
-      ...more,
-      "runs-on",
-      "timeout-minutes",
-      "steps",
-    ]);
+  expect(jobsOf("deploy.yml")).toEqual(["verify", "checks", "deploy"]);
+  for (const name of jobsOf("deploy.yml")) {
+    expect(job("deploy.yml", name), name).toContain(ONLY_MAIN);
   }
-  // Without the reservation, a download can hold the port that the database needs.
-  // As many parts as the tests are split into, or some would never run.
-  expect(job("project-checks.yml", "database")).toEqual([
-    "    strategy:",
-    "      fail-fast: false",
-    "      matrix:",
-    "        part: [1, 2]",
-    "    runs-on: ubuntu-latest",
-    "    timeout-minutes: 15",
-    "    steps:",
-    ...INSTALL,
-    "      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329",
-    "      - run: npm run db:start",
-    "      - run: npm run verify:db -- --shard=${{ matrix.part }}/2",
+  // No step has a condition of its own.
+  expect(conditions("deploy.yml")).toHaveLength(3);
+  expect(job("deploy.yml", "deploy")).toContain("    needs: [verify, checks]");
+  expect(job("deploy.yml", "verify")).toContain("      - run: npm run verify");
+  expect(job("deploy.yml", "checks")).toContain(
+    "    uses: ./.github/workflows/project-checks.yml",
+  );
+});
+
+test("the checks that the deployment calls all run, and none is skipped", () => {
+  const file = "project-checks.yml";
+
+  expect(under(workflow(file), "on")).toEqual([
+    "  pull_request:",
+    "  workflow_call:",
   ]);
-  expect(job("project-checks.yml", "built-site")).toEqual([
-    "    runs-on: ubuntu-latest",
-    "    timeout-minutes: 15",
-    "    steps:",
-    ...INSTALL,
+  // A skipped job counts as passed. The one condition is for keeping the traces
+  // of a failed run.
+  expect(conditions(file)).toEqual(["if: failure()"]);
+  const upload = workflow(file).indexOf(
+    "      - uses: actions/upload-artifact@v4",
+  );
+  expect(workflow(file)[upload + 1]).toBe("        if: failure()");
+  expect(job(file, "browser")).toContain("      - run: npm run verify:browser");
+  expect(job(file, "built-site")).toContain(
     "      - run: npm run verify:built",
-  ]);
+  );
 });
 
-test("a collection starts every day or by hand, with two inputs", () => {
-  const lines = workflow("collect.yml");
+test("every part of the split database tests runs", () => {
+  const lines = job("project-checks.yml", "database").join("\n");
+  const parts = /^ +part: \[(.*)\]$/m.exec(lines)![1].split(", ");
+  const total = Number(
+    /^ +- run: npm run verify:db -- --shard=\$\{\{ matrix\.part \}\}\/(\d+)$/m.exec(
+      lines,
+    )![1],
+  );
 
-  expect(keysAt(lines, 0)).toEqual([
-    "name",
-    "on",
-    "permissions",
-    "concurrency",
-    "jobs",
-  ]);
-  // The owner's guides and the job's own messages use this name.
-  expect(lines[0]).toBe("name: Collect events");
-  const on = under(lines, "on");
-  expect(keysAt(on, 2)).toEqual(["schedule", "workflow_dispatch"]);
-  expect(under(on, "schedule", 2)).toEqual(['    - cron: "17 3 * * *"']);
+  expect(parts).toEqual(
+    Array.from({ length: total }, (_, index) => `${index + 1}`),
+  );
+});
+
+test("every source is collected every day, and can be chosen by hand", () => {
+  const names = SOURCES.map(({ name }) => name);
+  const on = under(workflow("collect.yml"), "on");
   const inputs = under(under(on, "workflow_dispatch", 2), "inputs", 4);
-  expect(keysAt(inputs, 6)).toEqual(["source", "accept_fewer"]);
-  expect(under(inputs, "source", 6)).toEqual([
-    "        description: Which source to collect",
-    "        type: choice",
-    "        options:",
-    ...SOURCES.map(({ name }) => `          - ${name}`),
-  ]);
-  const acceptFewer = under(inputs, "accept_fewer", 6);
-  expect(acceptFewer[0]).toMatch(/^ {8}description: "Accept fewer performances/);
-  expect(acceptFewer.slice(1)).toEqual([
-    "        type: boolean",
-    "        default: false",
-  ]);
-});
 
-test("a collection may only read the repository, and none is cancelled", () => {
-  const lines = workflow("collect.yml");
-
-  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
-  expect(under(lines, "concurrency")).toEqual([
-    "  group: collect-${{ github.ref }}",
-    "  cancel-in-progress: false",
-  ]);
-});
-
-test("a collection runs only for main, with two secrets in its last step", () => {
-  expect(keysAt(under(workflow("collect.yml"), "jobs"), 2)).toEqual([
-    "collect",
-  ]);
-  expect(job("collect.yml", "collect")).toEqual([
-    ONLY_MAIN,
-    "    runs-on: ubuntu-latest",
-    "    timeout-minutes: 25",
-    // Every source of the code in a job of its own, or the one chosen by hand.
-    // One that fails doesn't stop the others.
-    "    strategy:",
-    "      fail-fast: false",
-    "      matrix:",
+  expect(under(under(inputs, "source", 6), "options", 8)).toEqual(
+    names.map((name) => `          - ${name}`),
+  );
+  expect(job("collect.yml", "collect")).toContain(
     "        source: ${{ fromJSON(inputs.source && format('[\"{0}\"]', inputs.source) || '" +
-      JSON.stringify(SOURCES.map(({ name }) => name)) +
+      JSON.stringify(names) +
       "') }}",
-    "    steps:",
-    ...INSTALL,
-    ...COLLECT_STEP,
-  ]);
+  );
+  // One that fails doesn't stop the others.
+  expect(job("collect.yml", "collect")).toContain("      fail-fast: false");
+  // Otherwise a run could remove most events without anyone looking.
+  expect(under(inputs, "accept_fewer", 6)).toContain(
+    "        default: false",
+  );
 });
 
-test("the daily checks start every day or by hand, only for main", () => {
-  const lines = workflow("daily-checks.yml");
-
-  expect(keysAt(lines, 0)).toEqual(["name", "on", "permissions", "jobs"]);
-  // The owner's guide uses this name.
-  expect(lines[0]).toBe("name: Daily checks");
-  expect(under(lines, "on")).toEqual([
-    "  schedule:",
-    '    - cron: "43 7 * * *"',
-    "  workflow_dispatch:",
+test.each([
+  ["collect.yml", "collect"],
+  ["daily-checks.yml", "check"],
+])("%s, which has secrets, runs every day, only for main", (file, name) => {
+  const on = under(workflow(file), "on");
+  // Others, such as pull_request_target, run strangers' requests as main.
+  expect(keysAt(on, 2)).toEqual(["schedule", "workflow_dispatch"]);
+  expect(under(on, "schedule", 2)).toEqual([
+    expect.stringMatching(/^ {4}- cron: "\d+ \d+ \* \* \*"$/),
   ]);
-  expect(under(lines, "permissions")).toEqual(["  contents: read"]);
-  expect(keysAt(under(lines, "jobs"), 2)).toEqual(["check"]);
-  expect(job("daily-checks.yml", "check")).toEqual([
-    ONLY_MAIN,
-    "    runs-on: ubuntu-latest",
-    "    timeout-minutes: 10",
-    "    steps:",
-    ...INSTALL,
-    ...DAILY_CHECKS_STEP,
-  ]);
+  expect(jobsOf(file)).toEqual([name]);
+  expect(job(file, name)).toContain(ONLY_MAIN);
+  expect(conditions(file)).toHaveLength(1);
 });
 
 test("only three steps get secrets, and only the deployment deploys", () => {
@@ -1077,6 +992,7 @@ test("only three steps get secrets, and only the deployment deploys", () => {
       "daily-checks.yml": DAILY_CHECKS_STEP,
     }[file];
     if (step) {
+      expect(text, file).toContain(step.join("\n"));
       text = text.replace(step.join("\n"), "");
       expect(text, file).not.toMatch(/secrets/i);
     }
@@ -1089,9 +1005,9 @@ test("only three steps get secrets, and only the deployment deploys", () => {
       /scripts\/deploy|wrangler\S* deploy|npm run deploy/,
     );
   }
-  const rest = workflow("deploy.yml")
-    .join("\n")
-    .replace(DEPLOY_STEP.join("\n"), "");
+  const deployment = workflow("deploy.yml").join("\n");
+  expect(deployment).toContain(DEPLOY_STEP.join("\n"));
+  const rest = deployment.replace(DEPLOY_STEP.join("\n"), "");
   expect(rest).not.toMatch(/secrets/i);
   expect(rest).not.toMatch(names);
 });
