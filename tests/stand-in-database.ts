@@ -278,6 +278,7 @@ export async function startStandInDatabase() {
       ownEvents(organiser).map((review) => ({
         event_id: review.event_id,
         title: review.title,
+        category: review.category,
         state: stateOf(review),
         refusal_reason: review.refusal_reason,
         starts_at: review.performances[0].starts_at,

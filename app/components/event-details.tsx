@@ -22,7 +22,7 @@ import { WIDE_SIDES } from "./page-sides";
 const LONG_TITLE = 40;
 
 /**
- * What an event's own page adds from 68rem: the dates stand in a second column.
+ * What a page that isn't narrow adds from 68rem: the dates stand in a second column.
  * The second row takes what they are higher, so nothing below the card moves.
  */
 const WIDE = {
@@ -46,6 +46,7 @@ export function EventDetailsView({
   report,
   onOpenOrganiser,
   isPreview = false,
+  isWide = !isPreview,
   publicId,
 }: {
   /** A preview has no ID yet. */
@@ -62,6 +63,8 @@ export function EventDetailsView({
   onOpenOrganiser?: () => void;
   /** Shown to be checked: all days are open, and links don't replace the page. */
   isPreview?: boolean;
+  /** The dates stand in a second column on a wide screen. */
+  isWide?: boolean;
   /**
    * The ID of the public event, for its drawing and colour, if `event` leaves
    * it out.
@@ -70,11 +73,10 @@ export function EventDetailsView({
 }) {
   const publicEventId = event.eventId ?? publicId;
   const isLong = event.title.length > LONG_TITLE;
-  /** Where an event is checked, everything stays in one column. */
-  const wide = (part: keyof typeof WIDE) => (isPreview ? "" : WIDE[part]);
+  const wide = (part: keyof typeof WIDE) => (isWide ? WIDE[part] : "");
   return (
     <article
-      className={`wrap-anywhere ${isPreview ? "px-4.5" : WIDE.page}`}
+      className={`wrap-anywhere ${isWide ? WIDE.page : "px-4.5"}`}
     >
       {event.isCancelled && (
         <div className="mb-5 rounded-2xl border-2 border-action bg-white p-4">

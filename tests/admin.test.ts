@@ -194,6 +194,43 @@ describe("the overview", () => {
     expect(decision.page.text).toContain(event.title);
   });
 
+  test("Something waits: the headings say how much, until it is closed", async () => {
+    const event = addEvent();
+    const { event_id, title } = event;
+    for (const last of ["1", "2"]) {
+      app.database.reviews.push({
+        ...event,
+        event_id: ID.replace(/1$/, last),
+        contact_email: "ana@example.test",
+        decision: null,
+        refusal_reason: null,
+        is_over: false,
+        is_published: false,
+      });
+    }
+    app.database.admin.reports.push({
+      id: ID.replace(/1$/, "a"),
+      event_id,
+      title,
+      kind: "time",
+      message: null,
+      reported_at: inDays(-1),
+    });
+    await signInAs();
+    const numbers = (page: Awaited<ReturnType<Browser["open"]>>["page"]) =>
+      ["#waiting", "#reports"].map(
+        (part) => /\d+/.exec(page.querySelector(`${part} h2`)!.text)?.[0],
+      );
+
+    expect(numbers((await browser.open("/admin")).page)).toEqual(["2", "1"]);
+    const closed = await browser.send("/admin", {
+      intent: "close-report",
+      report: ID.replace(/1$/, "a"),
+    });
+    // "Nothing waits" and "Report closed": no number any more.
+    expect(numbers(closed.page)).toEqual(["2", undefined]);
+  });
+
   test("sources: state, last collection, and one button each", async () => {
     app.database.admin.sources.push(
       {

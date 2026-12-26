@@ -27,7 +27,9 @@ import { formatSource } from "../texts/emails-bg";
 import { OTHER_BUTTON } from "./buttons";
 import { FormField } from "./form-field";
 import { Notice } from "./notice";
-import { Part } from "./part";
+import { PageOpening } from "./page-opening";
+import { pageSides } from "./page-sides";
+import { Part, PARTS } from "./part";
 
 /** What waits for the admin, a search over all events, and the switches. */
 export function AdminView({
@@ -56,37 +58,48 @@ export function AdminView({
   waiting: boolean;
 }) {
   return (
-    <main className="mx-auto max-w-xl p-6 wrap-anywhere">
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-3xl font-bold outline-hidden"
-      >
-        {adminTexts.title}
-      </h1>
-      {notice && (
-        <div className="mt-4">
-          <Notice autoFocus>{adminNotices[notice]}</Notice>
-        </div>
-      )}
-      {overview && siteUse ? (
-        <>
-          <Waiting events={overview.waiting} asOf={asOf} />
-          <Reports reports={siteUse.reports} asOf={asOf} waiting={waiting} />
-          <Finding wanted={wanted} found={found} asOf={asOf} />
-          <Sources sources={overview.sources} asOf={asOf} waiting={waiting} />
-          <Blocked blocked={overview.blocked} asOf={asOf} waiting={waiting} />
-          <Numbers counts={siteUse.counts} />
-        </>
-      ) : (
-        <NotLoaded path="/admin" />
-      )}
-      <a
-        href="/my-events"
-        className="mt-8 inline-block py-2 underline"
-      >
-        {adminTexts.backToMyEvents}
-      </a>
+    <main className="wrap-anywhere">
+      <PageOpening heading={adminTexts.title} headingRef={headingRef} isWide />
+      <div className={`pt-5 pb-8 min-[68rem]:pt-8 ${pageSides(true)}`}>
+        {notice && (
+          <div className="mb-5">
+            <Notice autoFocus>{adminNotices[notice]}</Notice>
+          </div>
+        )}
+        {overview && siteUse ? (
+          <div className="min-[68rem]:grid min-[68rem]:grid-cols-2 min-[68rem]:gap-x-14">
+            <div className={PARTS}>
+              <Waiting events={overview.waiting} asOf={asOf} />
+              <Reports
+                reports={siteUse.reports}
+                asOf={asOf}
+                waiting={waiting}
+              />
+              <Finding wanted={wanted} found={found} asOf={asOf} />
+            </div>
+            <div
+              className={`mt-5.5 border-t border-ink/25 pt-4.5 min-[68rem]:mt-0 min-[68rem]:border-t-0 min-[68rem]:pt-0 ${PARTS}`}
+            >
+              <Sources
+                sources={overview.sources}
+                asOf={asOf}
+                waiting={waiting}
+              />
+              <Blocked
+                blocked={overview.blocked}
+                asOf={asOf}
+                waiting={waiting}
+              />
+              <Numbers counts={siteUse.counts} />
+            </div>
+          </div>
+        ) : (
+          <NotLoaded path="/admin" />
+        )}
+        <a href="/my-events" className="mt-5 inline-block py-2 underline">
+          {adminTexts.backToMyEvents}
+        </a>
+      </div>
     </main>
   );
 }
@@ -94,7 +107,7 @@ export function AdminView({
 export function NotLoaded({ path }: { path: string }) {
   return (
     <>
-      <p className="mt-4">{adminTexts.notLoaded}</p>
+      <p>{adminTexts.notLoaded}</p>
       <a href={path} className="mt-2 inline-block py-2 underline">
         {adminTexts.reload}
       </a>
@@ -120,7 +133,11 @@ function Waiting({
   asOf: string;
 }) {
   return (
-    <Part isOnAdminPage id="waiting" heading={adminTexts.waitingHeading}>
+    <Part
+      id="waiting"
+      heading={adminTexts.waitingHeading}
+      amount={events.length}
+    >
       {events.length === 0 && (
         <p className="mt-2">{adminTexts.nothingWaits}</p>
       )}
@@ -159,7 +176,11 @@ function Reports({
   waiting: boolean;
 }) {
   return (
-    <Part isOnAdminPage id="reports" heading={adminTexts.reportsHeading}>
+    <Part
+      id="reports"
+      heading={adminTexts.reportsHeading}
+      amount={reports.length}
+    >
       <p className="mt-2">
         {reports.length === 0
           ? adminTexts.noReports
@@ -199,6 +220,7 @@ function Reports({
   );
 }
 
+const AMOUNT = "py-2 pl-4 text-right font-heading text-2xl/none font-black";
 const decimals = new Intl.NumberFormat("bg-BG", { maximumFractionDigits: 1 });
 
 function Numbers({ counts: { week, month } }: { counts: SiteUse["counts"] }) {
@@ -213,7 +235,7 @@ function Numbers({ counts: { week, month } }: { counts: SiteUse["counts"] }) {
     [adminTexts.clicksPerVisits, perVisits(week), perVisits(month)],
   ];
   return (
-    <Part isOnAdminPage id="numbers" heading={adminTexts.numbersHeading}>
+    <Part id="numbers" heading={adminTexts.numbersHeading}>
       <p className="mt-2">{adminTexts.numbersDetails}</p>
       <table className="mt-3 w-full">
         <thead>
@@ -229,12 +251,12 @@ function Numbers({ counts: { week, month } }: { counts: SiteUse["counts"] }) {
         </thead>
         <tbody>
           {rows.map(([name, inWeek, inMonth]) => (
-            <tr key={name} className="border-t border-line">
+            <tr key={name} className="border-t border-ink/12">
               <th scope="row" className="py-2 text-left font-normal">
                 {name}
               </th>
-              <td className="py-2 pl-3 text-right font-bold">{inWeek}</td>
-              <td className="py-2 pl-3 text-right font-bold">{inMonth}</td>
+              <td className={AMOUNT}>{inWeek}</td>
+              <td className={AMOUNT}>{inMonth}</td>
             </tr>
           ))}
         </tbody>
@@ -253,7 +275,7 @@ function Finding({
   asOf: string;
 }) {
   return (
-    <Part isOnAdminPage id="find" heading={adminTexts.findHeading}>
+    <Part id="find" heading={adminTexts.findHeading}>
       {/* A plain form, so that the result is a page of its own. */}
       <form method="get" action="/admin#find" className="mt-3 grid gap-3">
         <FormField id="q" label={adminTexts.findLabel} required={false}>
@@ -287,7 +309,7 @@ function Finding({
               </a>
               <p className="text-muted">
                 {adminStates[event.state]}
-                {event.startsAt && " · "}
+                {event.startsAt && ". "}
                 <Day startsAt={event.startsAt} asOf={asOf} />
               </p>
             </li>
@@ -311,24 +333,31 @@ function Sources({
   waiting: boolean;
 }) {
   return (
-    <Part isOnAdminPage id="sources" heading={adminTexts.sourcesHeading}>
+    <Part id="sources" heading={adminTexts.sourcesHeading}>
       <p className="mt-2">{adminTexts.switchOffDetails}</p>
       <ul role="list" className="mt-3 space-y-3">
         {sources.map(({ name, isEnabled, hasPermission, lastSuccessAt }) => (
-          <li key={name} className={ITEM}>
-            <h3 className="font-bold">{formatSource(name)}</h3>
-            <p className="mt-1">
-              {isEnabled ? adminTexts.sourceIsOn : adminTexts.sourceIsOff}
-            </p>
-            <p className="text-muted">
-              {lastSuccessAt
-                ? formatLastCollected(lastSuccessAt, asOf)
-                : adminTexts.neverCollected}
-            </p>
-            {!isEnabled && !hasPermission ? (
-              <p className="mt-1">{adminTexts.noPermission}</p>
-            ) : (
-              <Form method="post" className="mt-3 grid">
+          <li
+            key={name}
+            className={`flex flex-wrap items-center gap-x-4 gap-y-3 ${ITEM}`}
+          >
+            {/* The button goes below if there is no room beside this. */}
+            <div className="min-w-0 flex-[1_1_10rem]">
+              <h3 className="text-[1.375rem]">{formatSource(name)}</h3>
+              <p className="mt-1 font-bold">
+                {isEnabled ? adminTexts.sourceIsOn : adminTexts.sourceIsOff}
+              </p>
+              <p className="text-muted">
+                {lastSuccessAt
+                  ? formatLastCollected(lastSuccessAt, asOf)
+                  : adminTexts.neverCollected}
+              </p>
+              {!isEnabled && !hasPermission && (
+                <p className="mt-1">{adminTexts.noPermission}</p>
+              )}
+            </div>
+            {(isEnabled || hasPermission) && (
+              <Form method="post">
                 <input type="hidden" name="intent" value="switch-source" />
                 <input type="hidden" name="source" value={name} />
                 <button
@@ -361,13 +390,13 @@ function Blocked({
 }) {
   if (blocked.length === 0) {
     return (
-      <Part isOnAdminPage id="blocked" heading={adminTexts.blockedHeading}>
+      <Part id="blocked" heading={adminTexts.blockedHeading}>
         <p className="mt-2">{adminTexts.nobodyBlocked}</p>
       </Part>
     );
   }
   return (
-    <Part isOnAdminPage id="blocked" heading={adminTexts.blockedHeading}>
+    <Part id="blocked" heading={adminTexts.blockedHeading}>
       <p className="mt-2">{adminTexts.blockedDetails}</p>
       <ul role="list" className="mt-3 space-y-3">
         {blocked.map(({ email, blockedAt }) => (

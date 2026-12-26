@@ -66,6 +66,7 @@ type ChangeRow = {
 type MyEventRow = ChangeRow & {
   event_id: string;
   title: string;
+  category: MyEvent["category"];
   state: EventState;
   refusal_reason: string | null;
   starts_at: string | null;
@@ -197,6 +198,7 @@ function toMyEvent(row: MyEventRow): MyEvent {
   return {
     eventId: row.event_id,
     title: row.title,
+    category: row.category,
     state: row.state,
     refusalReason: row.refusal_reason,
     startsAt: row.starts_at,

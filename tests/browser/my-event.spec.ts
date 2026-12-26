@@ -48,7 +48,7 @@ function addEvent(app: App, title = TITLE) {
 async function signIn(page: Page, app: App) {
   await page.goto("/sign-in");
   await page.waitForLoadState("networkidle");
-  await page.getByLabel("Имейл (задължително)").fill(EMAIL);
+  await page.getByRole("textbox", { name: "Имейл" }).fill(EMAIL);
   await button(page, "Изпратете ми код").click();
   await expect(heading(page, "Напишете кода")).toBeVisible();
   await page

@@ -16,7 +16,7 @@ const open = (page: Page, path: string) =>
   page.goto(path, { waitUntil: "networkidle" });
 
 async function askForCode(page: Page) {
-  await page.getByLabel("Имейл (задължително)").fill(EMAIL);
+  await page.getByRole("textbox", { name: "Имейл" }).fill(EMAIL);
   await button(page, "Изпратете ми код").click();
   await expect(heading(page, "Напишете кода")).toBeVisible();
 }
@@ -90,7 +90,7 @@ test.describe("with scripts", () => {
     await open(page, "/sign-in");
 
     await button(page, "Изпратете ми код").click();
-    const email = page.getByLabel("Имейл (задължително)");
+    const email = page.getByRole("textbox", { name: "Имейл" });
     await expect(email).toBeFocused();
     await expect(email).toHaveAccessibleDescription("Напишете имейла си.");
 

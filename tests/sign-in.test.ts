@@ -9,7 +9,7 @@ import {
 } from "vitest";
 
 import { accountNotices, accountTexts } from "../app/texts/accounts-bg";
-import { fieldMistakes } from "../app/texts/bg";
+import { fieldMistakes, texts } from "../app/texts/bg";
 import { startApp } from "./app-server";
 import { type Browser, signIn, startBrowser } from "./organiser-browser";
 
@@ -69,6 +69,20 @@ describe("signing in", () => {
         `^${COOKIE}=[\\w-]+; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax$`,
       ),
     );
+  });
+
+  test("Opening sign-in: the star is explained and the field required", async () => {
+    const steps = [
+      { page: (await browser.open("/sign-in")).page, name: "email" },
+      { page: (await askForCode()).page, name: "code" },
+    ];
+    for (const { page, name } of steps) {
+      const field = page.querySelector(`input[name=${name}]:not([type=hidden])`)!;
+      expect(field.getAttribute("aria-required"), name).toBe("true");
+      const label = page.querySelector(`label[for=${field.id}]`)!;
+      expect(label.text, name).toContain("*");
+      expect(page.text, name).toContain(texts.starExplanation.after);
+    }
   });
 
   test("someone who is signed in goes on to their events", async () => {
