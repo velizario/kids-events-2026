@@ -15,6 +15,7 @@ import { emailSettings } from "../lib/email-settings.server";
 import { loadEventDetails } from "../lib/event-details.server";
 import { readFormFields } from "../lib/form-fields.server";
 import { sendDueReportsAfterAnswer } from "../lib/send-emails.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { sendReport } from "../lib/send-report.server";
 import { useFocusAfterAnswer } from "../lib/use-focus";
 import { texts } from "../texts/bg";
@@ -73,20 +74,14 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 /** In the browser, so that a lost connection doesn't end on the error page. */
-export async function clientAction({
-  request,
-  serverAction,
-}: Route.ClientActionArgs) {
-  const fields = await request.clone().formData();
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer.
-    if (!(error instanceof TypeError)) throw error;
-    const typed = (name: string) => String(fields.get(name) ?? "");
-    const form = { kind: typed("kind"), message: typed("message") };
+export function clientAction(args: Route.ClientActionArgs) {
+  return sendOrKeep(args, (typed) => {
+    const form = {
+      kind: typed.get("kind") ?? "",
+      message: typed.get("message") ?? "",
+    };
     return tell(form, "noAnswer", 503);
-  }
+  });
 }
 
 const tell = (form: ReportForm, notice: ReportNotice, status: number) =>

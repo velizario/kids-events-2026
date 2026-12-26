@@ -11,6 +11,7 @@ import {
   requireOrganiser,
   withOrganiser,
 } from "../lib/organiser-session.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { useFocusAfterAnswer } from "../lib/use-focus";
 import {
   accountNotices,
@@ -45,14 +46,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 /** In the browser, so that a lost connection doesn't end on the error page. */
-export async function clientAction({ serverAction }: Route.ClientActionArgs) {
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer.
-    if (!(error instanceof TypeError)) throw error;
-    return notDeleted("noAnswer");
-  }
+export function clientAction(args: Route.ClientActionArgs) {
+  return sendOrKeep(args, () => notDeleted("noAnswer"));
 }
 
 function notDeleted(notice: AccountNotice) {

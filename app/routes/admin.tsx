@@ -13,6 +13,7 @@ import {
 } from "../lib/admin.server";
 import { readFormFields } from "../lib/form-fields.server";
 import { withOrganiser } from "../lib/organiser-session.server";
+import { sendOrKeep } from "../lib/send-or-keep";
 import { useFocusAfterAnswer, useHeadingFocus } from "../lib/use-focus";
 import { adminTexts } from "../texts/admin-bg";
 import { texts } from "../texts/bg";
@@ -83,14 +84,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 /** In the browser, so that a lost connection doesn't end on the error page. */
-export async function clientAction({ serverAction }: Route.ClientActionArgs) {
-  try {
-    return await serverAction();
-  } catch (error) {
-    // What `fetch` throws without an answer.
-    if (!(error instanceof TypeError)) throw error;
-    return say("noAnswer", 503);
-  }
+export function clientAction(args: Route.ClientActionArgs) {
+  return sendOrKeep(args, () => say("noAnswer", 503));
 }
 
 function say(notice: AdminNotice, status = 200) {
