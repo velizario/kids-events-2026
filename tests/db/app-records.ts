@@ -5,7 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { env } from "./cloudflare-workers";
 import { runSql, selectSql } from "./database";
 
-export const sha256 = (text: string) =>
+const sha256 = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
 const FIRST = {
