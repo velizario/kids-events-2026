@@ -878,6 +878,10 @@ test.each(readdirSync(".github/workflows"))(
     expect(lines.join("\n")).not.toContain("continue-on-error");
     // They could replace the shell that runs every command.
     expect(lines.join("\n")).not.toMatch(/\b(defaults|shell)["']?\s*:/);
+    // Checks and deployment take the same code: that of the run itself.
+    expect(lines.join("\n")).not.toMatch(/\b(ref|repository)["']?\s*:/);
+    // Some of the split tests or of the sources would be left out.
+    expect(lines.join("\n")).not.toMatch(/\b(exclude|include)["']?\s*:/);
   },
 );
 
@@ -903,7 +907,10 @@ test("a deployment starts only for main, after every check has passed", () => {
 test("the checks that the deployment calls all run, and none is skipped", () => {
   const file = "project-checks.yml";
 
-  expect(under(workflow(file), "on")).toContain("  workflow_call:");
+  expect(under(workflow(file), "on")).toEqual([
+    "  pull_request:",
+    "  workflow_call:",
+  ]);
   // A skipped job counts as passed. The one condition is for keeping the traces
   // of a failed run.
   expect(conditions(file)).toEqual(["if: failure()"]);
@@ -929,20 +936,14 @@ test("every part of the split database tests runs", () => {
   expect(parts).toEqual(
     Array.from({ length: total }, (_, index) => `${index + 1}`),
   );
-  expect(lines).not.toMatch(/\b(exclude|include):/);
 });
 
 test("every source is collected every day, and can be chosen by hand", () => {
   const names = SOURCES.map(({ name }) => name);
   const on = under(workflow("collect.yml"), "on");
-  const source = under(
-    under(under(on, "workflow_dispatch", 2), "inputs", 4),
-    "source",
-    6,
-  );
+  const inputs = under(under(on, "workflow_dispatch", 2), "inputs", 4);
 
-  expect(under(on, "schedule", 2)).toHaveLength(1);
-  expect(under(source, "options", 8)).toEqual(
+  expect(under(under(inputs, "source", 6), "options", 8)).toEqual(
     names.map((name) => `          - ${name}`),
   );
   expect(job("collect.yml", "collect")).toContain(
@@ -952,12 +953,22 @@ test("every source is collected every day, and can be chosen by hand", () => {
   );
   // One that fails doesn't stop the others.
   expect(job("collect.yml", "collect")).toContain("      fail-fast: false");
+  // Otherwise a run could remove most events without anyone looking.
+  expect(under(inputs, "accept_fewer", 6)).toContain(
+    "        default: false",
+  );
 });
 
 test.each([
   ["collect.yml", "collect"],
   ["daily-checks.yml", "check"],
-])("%s, which has secrets, runs only for main", (file, name) => {
+])("%s, which has secrets, runs every day, only for main", (file, name) => {
+  const on = under(workflow(file), "on");
+  // Others, such as pull_request_target, run strangers' requests as main.
+  expect(keysAt(on, 2)).toEqual(["schedule", "workflow_dispatch"]);
+  expect(under(on, "schedule", 2)).toEqual([
+    expect.stringMatching(/^ {4}- cron: "\d+ \d+ \* \* \*"$/),
+  ]);
   expect(jobsOf(file)).toEqual([name]);
   expect(job(file, name)).toContain(ONLY_MAIN);
   expect(conditions(file)).toHaveLength(1);
@@ -981,6 +992,7 @@ test("only three steps get secrets, and only the deployment deploys", () => {
       "daily-checks.yml": DAILY_CHECKS_STEP,
     }[file];
     if (step) {
+      expect(text, file).toContain(step.join("\n"));
       text = text.replace(step.join("\n"), "");
       expect(text, file).not.toMatch(/secrets/i);
     }
@@ -993,9 +1005,9 @@ test("only three steps get secrets, and only the deployment deploys", () => {
       /scripts\/deploy|wrangler\S* deploy|npm run deploy/,
     );
   }
-  const rest = workflow("deploy.yml")
-    .join("\n")
-    .replace(DEPLOY_STEP.join("\n"), "");
+  const deployment = workflow("deploy.yml").join("\n");
+  expect(deployment).toContain(DEPLOY_STEP.join("\n"));
+  const rest = deployment.replace(DEPLOY_STEP.join("\n"), "");
   expect(rest).not.toMatch(/secrets/i);
   expect(rest).not.toMatch(names);
 });
