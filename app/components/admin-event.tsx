@@ -54,8 +54,9 @@ export function AdminEventView({
             publicId={found.event.eventId}
           />
           <div className={WIDE_SIDES}>
+            {/* Without any step there is no line either. */}
             <div
-              className={`border-t border-ink/25 pt-5 ${PARTS} ${PARTS_BESIDE}`}
+              className={`border-t border-ink/25 pt-5 empty:hidden ${PARTS} ${PARTS_BESIDE}`}
             >
               <Steps found={found} waiting={waiting} />
             </div>

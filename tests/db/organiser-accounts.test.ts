@@ -157,7 +157,11 @@ describe("my events", () => {
 
   test("gives the next date, or the last one, and nothing about the sender", async () => {
     const { data } = await myEvents(ana);
-    const rows = data as { title: string; starts_at: string }[];
+    const rows = data as {
+      title: string;
+      starts_at: string;
+      category: string;
+    }[];
     const daysAhead = (title: string) =>
       Math.round(
         (Date.parse(rows.find((row) => row.title === title)!.starts_at) -
@@ -167,6 +171,7 @@ describe("my events", () => {
 
     expect(daysAhead("Публикувано")).toBe(5);
     expect(daysAhead("Минало")).toBe(-4);
+    expect(rows[0].category).toBe("theatre");
     expect(Object.keys(rows[0]).sort()).toEqual([
       "category",
       "change_refusal_reason",
