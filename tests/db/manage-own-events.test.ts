@@ -59,6 +59,7 @@ async function add({
   decision = "approved" as string | null,
   published = (decision === "approved") as boolean,
   starts = "now() + interval '10 days'",
+  cancelled = false,
   title = `Обява ${run}`,
 } = {}) {
   const id = randomUUID();
@@ -66,9 +67,9 @@ async function add({
   await runSql(
     `insert into public.events
         (id, title, category, is_published, description, venue, address,
-          organiser, age_min)
+          organiser, age_min, cancelled_at)
       values ('${id}', '${title}', 'theatre', ${published}, 'Описание', 'Зала',
-        'ул. Примерна 1', 'Клуб', 4)`,
+        'ул. Примерна 1', 'Клуб', 4, ${cancelled ? "now()" : "null"})`,
     `insert into public.event_performances (event_id, starts_at)
       values ('${id}', ${starts})`,
     `insert into public.event_submissions
@@ -119,9 +120,12 @@ const decide = (id: string, verdict: string, reason = "") =>
     reason,
   });
 const mine = async (id: string, client = ana) =>
-  ((await call(client, "my_events", {})) as { event_id: string }[]).find(
-    ({ event_id }) => event_id === id,
-  );
+  (
+    (await call(client, "my_events", {})) as {
+      event_id: string;
+      state: string;
+    }[]
+  ).find(({ event_id }) => event_id === id);
 const publicDetails = async (id: string) =>
   (
     await call(visitor, "event_details", {
@@ -143,6 +147,37 @@ const changesOf = async (id: string) =>
     contact_email: string;
     decision: string | null;
   }[];
+
+// The first rule that applies: refused, over, cancelled, published, then
+// waiting or hidden. A withdrawn event isn't given at all.
+test("each event has one state, in the list and on its page", async () => {
+  const past = "now() - interval '2 days'";
+  const cases = [
+    ["waiting", { decision: null }, "waiting"],
+    ["published", {}, "published"],
+    ["published by hand", { decision: null, published: true }, "published"],
+    ["refused", { decision: "refused" }, "refused"],
+    ["hidden after approval", { published: false }, "hidden"],
+    ["over", { starts: past }, "over"],
+    ["cancelled", { cancelled: true }, "cancelled"],
+    ["refused and over", { decision: "refused", starts: past }, "refused"],
+    ["cancelled and over", { cancelled: true, starts: past }, "over"],
+    ["cancelled and hidden", { cancelled: true, published: false }, "hidden"],
+    ["waiting and over", { decision: null, starts: past }, "over"],
+  ] as const;
+  const given = await Promise.all(
+    cases.map(async ([name, options]) => {
+      const id = await add(options);
+      const page = await call(ana, "my_event", { wanted_id: id });
+      return [name, (await mine(id))?.state, page?.state];
+    }),
+  );
+  expect(given).toEqual(cases.map(([name, , state]) => [name, state, state]));
+
+  const withdrawn = await add({ decision: null });
+  await step(withdrawn, "withdraw");
+  expect(await mine(withdrawn)).toBeUndefined();
+}, 30_000);
 
 describe("cancelling", () => {
   test("Cancelling, and Taking it back", async () => {
