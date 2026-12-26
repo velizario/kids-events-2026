@@ -29,7 +29,8 @@ npm run dev                           # run locally, http://localhost:5173
 npm run db:start                      # start the local database (needs Docker)
 npm run db:reset                      # rebuild it from the migrations; deletes local data
 npm run db:stop                       # stop it
-npm run db:types                      # rewrite app/lib/database.types.ts from the local database; run after a migration and commit it
+npm run db:types                      # rewrite app/lib/database.types.ts from the local database
+npm run db:schema                     # rewrite supabase/schema.sql the same way; run both after a migration and commit them
 npx supabase migration up             # apply new migrations and keep local data
 openspec validate --all --strict      # check specs and in-progress changes
 ```
@@ -55,6 +56,7 @@ app/fonts/             the site's fonts and their licence
 workers/app.ts         entry point on Cloudflare Workers; sets the headers of pages and endpoints
 public/_headers        headers of the built files, which don't pass through the Worker
 supabase/migrations/   database changes
+supabase/schema.sql    the database as the migrations leave it; generated
 collector/             the daily job that collects events; reads pages with fixed rules, no AI
 scripts/               deployment, the check of a built site, the daily checks for the owner, the local inbox, helpers behind npm commands
 tests/                 automated tests, *.test.ts; browser tests are tests/browser/*.spec.ts
@@ -88,6 +90,7 @@ Business rules: those that decide what is on a page live in database functions (
 - Interface text goes in `app/texts/`, not in components.
 - Before you change how a page looks, read `docs/design.md`.
 - Database changes go through a migration file. Never edit a migration that has been applied elsewhere.
+- To change a database function, copy its current version from `supabase/schema.sql`, not from an old migration.
 - A migration must keep the previous version of the site working: a deployment changes the database first, and the old site runs on it until the new one is published.
 - Never log personal data.
 
@@ -125,5 +128,6 @@ This is a test project: speed matters more than complete coverage. This section 
 ## Known pitfalls
 
 - `vitest.config.ts` is separate from `vite.config.ts` on purpose: the tests start the app themselves. Don't merge them.
+- If you edit a migration after applying it locally, your database keeps the draft, and `supabase/schema.sql` gets it too. Only the pipeline notices.
 - After changing `wrangler.jsonc`, run `npm run typecheck`: it regenerates `worker-configuration.d.ts`, which is not committed.
 - Without `.env`, the build warns about missing secrets. That is expected.
