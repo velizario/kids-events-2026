@@ -20,6 +20,16 @@ const NOT_LISTED = "noindex, nofollow";
 const ONLY_HTTPS = "max-age=31536000";
 
 /**
+ * For every answer: no site may show it in a frame, where a visitor could press
+ * a button without knowing it, and browsers don't guess its type. This is the
+ * one place for the policy: it replaces one that a route sets.
+ */
+const PROTECTION = {
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+};
+
+/**
  * What a page tells about its address in the `Referer` of its requests: all of
  * it to this site, and to others nothing, or the site's name after the launch. The address for deciding on an event holds
  * a secret code, and Cloudflare's logs can hold `Referer`. So that page tells
@@ -50,7 +60,11 @@ export default {
     if (secure) {
       return new Response(null, {
         status: 308,
-        headers: { Location: secure, "X-Robots-Tag": NOT_LISTED },
+        headers: {
+          Location: secure,
+          "X-Robots-Tag": NOT_LISTED,
+          ...PROTECTION,
+        },
       });
     }
     const response = await requestHandler(request);
@@ -61,6 +75,9 @@ export default {
     }
     headers.set("Referrer-Policy", referrerPolicy(request));
     headers.set("Strict-Transport-Security", ONLY_HTTPS);
+    for (const [name, value] of Object.entries(PROTECTION)) {
+      headers.set(name, value);
+    }
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

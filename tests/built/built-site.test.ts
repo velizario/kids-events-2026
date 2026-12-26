@@ -149,23 +149,23 @@ test.each(["/", `/events/${EVENT_ID}`])(
 /** `fetch` wouldn't let a test name another host. */
 function askAs(host: string, path: string, method = "GET") {
   const { hostname, port } = new URL(siteUrl);
-  return new Promise<{ status?: number; location?: string; robots: unknown }>(
-    (resolve, reject) => {
-      request(
-        { hostname, port, path, method, headers: { Host: host } },
-        (response) => {
-          response.resume();
-          resolve({
-            status: response.statusCode,
-            location: response.headers.location,
-            robots: response.headers["x-robots-tag"],
-          });
-        },
-      )
-        .on("error", reject)
-        .end();
-    },
-  );
+  return new Promise<Record<string, unknown>>((resolve, reject) => {
+    request(
+      { hostname, port, path, method, headers: { Host: host } },
+      (response) => {
+        response.resume();
+        resolve({
+          status: response.statusCode,
+          location: response.headers.location,
+          robots: response.headers["x-robots-tag"],
+          frames: response.headers["content-security-policy"],
+          type: response.headers["x-content-type-options"],
+        });
+      },
+    )
+      .on("error", reject)
+      .end();
+  });
 }
 
 test.each(["GET", "POST"])(
@@ -176,6 +176,8 @@ test.each(["GET", "POST"])(
       status: 308,
       location: "https://site.localhost/submit-event?x=1",
       robots: "noindex, nofollow",
+      frames: "frame-ancestors 'none'",
+      type: "nosniff",
     });
     expect(database.calls).toHaveLength(calls);
   },
@@ -185,6 +187,22 @@ test("browsers are told to use only HTTPS, by pages and files", async () => {
   for (const path of ["/", "/favicon.ico", "/no-such-page"]) {
     expect((await get(path)).headers.get("strict-transport-security")).toBe(
       "max-age=31536000",
+    );
+  }
+});
+
+test("no answer may be shown in a frame or taken for another type", async () => {
+  const paths = [
+    "/",
+    "/favicon.ico",
+    await builtFile("js"),
+    await builtFile("css"),
+  ];
+  for (const path of paths) {
+    const { headers } = await get(path);
+    expect(headers.get("x-content-type-options"), path).toBe("nosniff");
+    expect(headers.get("content-security-policy"), path).toBe(
+      "frame-ancestors 'none'",
     );
   }
 });
