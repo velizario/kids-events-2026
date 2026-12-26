@@ -1,8 +1,8 @@
 import { data, useNavigation } from "react-router";
 
 import { AdminView } from "../components/admin";
-import { NOTICE_ID } from "../components/notice";
 import { type AdminNotice, isUnclear, parseSearch } from "../domain/admin";
+import { NOTICE_ID } from "../domain/element-ids";
 import { isEventId } from "../domain/event-id";
 import {
   askAsAdmin,

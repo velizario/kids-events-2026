@@ -8,7 +8,7 @@ export type Verdict = "approved" | "refused";
 export type Decision = Verdict | "withdrawn";
 
 /** The most characters of a reason, counted as those of a sent event. */
-export const REASON_LIMIT = 500;
+const REASON_LIMIT = 500;
 
 /** `unreadable` is a character that the database can't store. */
 export type ReasonMistake = "tooLong" | "unreadable";

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { NOTICE_ID } from "../components/notice";
-import { DECISION_ID, REASON_ID } from "../components/review-field-ids";
+import { DECISION_ID, NOTICE_ID, REASON_ID } from "../domain/element-ids";
 import type { EventReview, ReviewAnswer } from "../domain/review";
 
 /**

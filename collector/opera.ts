@@ -17,6 +17,7 @@ import {
 } from "./page.ts";
 import {
   type CollectedEvent,
+  groupDates,
   logSkipped,
   type Month,
   type Reading,
@@ -44,7 +45,7 @@ export async function readEvents({
 }: Reading): Promise<CollectedEvent[]> {
   const entries: Entry[] = [];
   const skipped: Skipped[] = [];
-  const events = new Map<string, CollectedEvent>();
+  const events: CollectedEvent[] = [];
   try {
     for (const month of months) {
       const calendar = await read(calendarUrl(month), (html) =>
@@ -67,14 +68,8 @@ export async function readEvents({
         continue;
       }
 
-      const key = `${showId}/${hall.toLowerCase()}`;
-      const event = events.get(key);
-      if (event) {
-        event.performances.push(startsAt);
-        continue;
-      }
-      events.set(key, {
-        key,
+      events.push({
+        key: `${showId}/${hall.toLowerCase()}`,
         title,
         category: "concert",
         area: null,
@@ -91,10 +86,7 @@ export async function readEvents({
     // Also when a page fails: it helps to find out why.
     logSkipped(skipped, log);
   }
-  return [...events.values()].map((event) => ({
-    ...event,
-    performances: [...new Set(event.performances)].sort(),
-  }));
+  return groupDates(events);
 }
 
 /** The calendar of one month, with only the performances for children. */

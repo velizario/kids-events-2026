@@ -1,3 +1,4 @@
+import { dateFieldId, fieldId, MISTAKES_ID } from "../domain/element-ids";
 import {
   type FieldMistakes,
   mistakenPart,
@@ -11,7 +12,6 @@ import {
   formatDateRow,
   texts,
 } from "../texts/bg";
-import { dateFieldId, fieldId, MISTAKES_ID } from "./submission-field-ids";
 
 /** What to do about the mistake of one field, if it has one. */
 export function fieldMistakeText(

@@ -1,7 +1,7 @@
 import { data, redirect, useNavigation } from "react-router";
 
-import { NOTICE_ID } from "../components/notice";
 import { KIND_ID, MESSAGE_ID, ReportFormView } from "../components/report-form";
+import { NOTICE_ID } from "../domain/element-ids";
 import { isEventId } from "../domain/event-id";
 import {
   EMPTY_REPORT,

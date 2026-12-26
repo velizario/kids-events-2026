@@ -1,6 +1,6 @@
 import { isRouteErrorResponse } from "react-router";
 
-import { NOTICE_ID } from "../components/notice";
+import { NOTICE_ID } from "../domain/element-ids";
 import type { SubmissionForm } from "../domain/submission";
 import { readSubmissionForm } from "../domain/submission-fields";
 import type {

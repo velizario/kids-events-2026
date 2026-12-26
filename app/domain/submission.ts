@@ -12,7 +12,7 @@ import { isDay, sofiaMoment } from "./moment";
  * with a line break as one. An emoji can be one character here and two for
  * `maxLength` in HTML.
  */
-export const TEXT_LIMITS = {
+const TEXT_LIMITS = {
   title: 120,
   description: 2000,
   venue: 120,

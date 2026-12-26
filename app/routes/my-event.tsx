@@ -1,7 +1,7 @@
 import { data, redirect, useNavigation } from "react-router";
 
 import { MyEventView } from "../components/my-event";
-import { NOTICE_ID } from "../components/notice";
+import { NOTICE_ID } from "../domain/element-ids";
 import { isEventId } from "../domain/event-id";
 import { type MyEventNotice, toMyEventStep } from "../domain/my-event";
 import { requireAccounts } from "../lib/accounts-setting.server";

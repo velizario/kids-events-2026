@@ -5,7 +5,7 @@ import {
   FORM_HEADING_ID,
   MISTAKES_ID,
   PREVIEW_HEADING_ID,
-} from "../components/submission-field-ids";
+} from "../domain/element-ids";
 import {
   EMPTY_ROW,
   MAX_DATES,

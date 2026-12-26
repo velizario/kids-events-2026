@@ -15,6 +15,7 @@ import {
 } from "./page.ts";
 import {
   type CollectedEvent,
+  groupDates,
   logSkipped,
   type Month,
   type Reading,
@@ -43,7 +44,7 @@ export async function readEvents({
   const shows = await read(`${SITE}/repertoires/kids`, readRepertoire);
 
   const skipped: Skipped[] = [];
-  const events = new Map<string, CollectedEvent>();
+  const events: CollectedEvent[] = [];
   try {
     for (const { id, title, url } of shows) {
       const { age, performances } = await read(url, (html) =>
@@ -62,14 +63,8 @@ export async function readEvents({
           continue;
         }
 
-        const key = `${id}/${name.toLowerCase()}`;
-        const event = events.get(key);
-        if (event) {
-          event.performances.push(startsAt);
-          continue;
-        }
-        events.set(key, {
-          key,
+        events.push({
+          key: `${id}/${name.toLowerCase()}`,
           title,
           category: "theatre",
           area: null,
@@ -87,10 +82,7 @@ export async function readEvents({
     // Also when a page fails: it helps to find out why.
     logSkipped(skipped, log);
   }
-  return [...events.values()].map((event) => ({
-    ...event,
-    performances: [...new Set(event.performances)].sort(),
-  }));
+  return groupDates(events);
 }
 
 /** The shows for children. The page has the whole programme too. */

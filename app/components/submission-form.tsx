@@ -7,6 +7,12 @@ import {
 } from "react";
 import { Form } from "react-router";
 
+import {
+  fieldId,
+  FORM_HEADING_ID,
+  MISTAKES_ID,
+  NOTICE_ID,
+} from "../domain/element-ids";
 import { AGES, AREA_NAMES, AREAS } from "../domain/event-filters";
 import type {
   FieldMistakes,
@@ -26,14 +32,9 @@ import { FormField, Mistake, TICK_BOX, tickBoxLook } from "./form-field";
 import { PageOpening } from "./page-opening";
 import { FormPart, PART_COLUMNS } from "./form-part";
 import { KindChoice, type WrittenKind } from "./kind-choice";
-import { Notice, NOTICE_ID } from "./notice";
+import { Notice } from "./notice";
 import { pageSides } from "./page-sides";
 import { SubmissionDates } from "./submission-dates";
-import {
-  fieldId,
-  FORM_HEADING_ID,
-  MISTAKES_ID,
-} from "./submission-field-ids";
 import { fieldMistakeText, SubmissionMistakeList } from "./submission-mistakes";
 import { TrapField } from "./trap-field";
 

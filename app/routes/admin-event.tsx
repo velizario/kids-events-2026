@@ -1,8 +1,8 @@
 import { data, useNavigation } from "react-router";
 
 import { AdminEventView } from "../components/admin-event";
-import { NOTICE_ID } from "../components/notice";
 import { type AdminNotice, isUnclear } from "../domain/admin";
+import { NOTICE_ID } from "../domain/element-ids";
 import { isEventId } from "../domain/event-id";
 import { askAsAdmin, loadAdminEvent, stepLimit } from "../lib/admin.server";
 import { readFormFields } from "../lib/form-fields.server";

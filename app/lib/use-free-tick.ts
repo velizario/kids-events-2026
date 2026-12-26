@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
-import { fieldId } from "../components/submission-field-ids";
 import type { FreeTick } from "../components/submission-form";
+import { fieldId } from "../domain/element-ids";
 
 /**
  * Whether „Безплатно“ is ticked. It is read from the page and not kept apart

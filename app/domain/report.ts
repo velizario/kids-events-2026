@@ -11,7 +11,7 @@ export const REPORT_KINDS = [
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 /** The most characters of a text, counted as those of a sent event. */
-export const MESSAGE_LIMIT = 500;
+const MESSAGE_LIMIT = 500;
 
 /** As typed. */
 export type ReportForm = { kind: string; message: string };

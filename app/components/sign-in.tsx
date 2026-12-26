@@ -1,5 +1,6 @@
 import { Form } from "react-router";
 
+import { NOTICE_ID } from "../domain/element-ids";
 import type { SignInStep } from "../domain/sign-in";
 import {
   accountNotices,
@@ -9,7 +10,7 @@ import {
 import { fieldMistakes, texts } from "../texts/bg";
 import { MAIN_BUTTON, OTHER_BUTTON } from "./buttons";
 import { FormField } from "./form-field";
-import { Notice, NOTICE_ID } from "./notice";
+import { Notice } from "./notice";
 import { PageOpening } from "./page-opening";
 import { pageSides, SHORT_FORM } from "./page-sides";
 

@@ -1,5 +1,6 @@
 import { Form } from "react-router";
 
+import { NOTICE_ID } from "../domain/element-ids";
 import {
   REPORT_KINDS,
   type ReportForm,
@@ -11,7 +12,7 @@ import { MAIN_BUTTON } from "./buttons";
 import { ChoiceGroup } from "./choice-group";
 import { FormField } from "./form-field";
 import { PageOpening } from "./page-opening";
-import { Notice, NOTICE_ID } from "./notice";
+import { Notice } from "./notice";
 import { pageSides } from "./page-sides";
 import { TrapField } from "./trap-field";
 
