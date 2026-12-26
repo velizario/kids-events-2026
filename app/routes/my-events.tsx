@@ -22,7 +22,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { organiser, session } = requireOrganiser(context);
   const [events, showsAdmin] = await Promise.all([
     loadMyEvents(request, organiser),
-    isAdmin(organiser),
+    isAdmin(request, organiser),
   ]);
   if (events === "signedOut") {
     session.end();
