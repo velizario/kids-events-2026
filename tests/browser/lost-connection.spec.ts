@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { reviewLink } from "../../app/lib/review-link.server";
 import { accountNotices } from "../../app/texts/accounts-bg";
-import { reviewNotices } from "../../app/texts/bg";
+import { reviewNotices, submissionNotices } from "../../app/texts/bg";
 import { myEventNotices } from "../../app/texts/my-event-bg";
 import { reportNotices } from "../../app/texts/report-bg";
 import type { ReviewRow } from "../stand-in-database";
@@ -112,7 +112,22 @@ test("refusing an event: the reason stays", async ({ app, page }) => {
   await expect(reason).toHaveValue("За възрастни.");
 });
 
-test("cancelling an own event, on a page without fields", async ({
+test("sending an event that is too large: what was typed stays", async ({
+  page,
+}) => {
+  await open(page, "/submit-event");
+  const title = page.getByRole("textbox", { name: "Заглавие", exact: true });
+  await title.fill("Ателие за маски");
+  // The site takes 64 KB at most.
+  await page.getByRole("textbox", { name: "Описание" }).fill("x".repeat(66_000));
+
+  await button(page, "Вижте как ще изглежда").click();
+
+  await expect(notice(page, submissionNotices.tooLarge)).toBeVisible();
+  await expect(title).toHaveValue("Ателие за маски");
+});
+
+test("cancelling an own event and deleting the account, without fields", async ({
   app,
   page,
 }) => {
@@ -136,4 +151,9 @@ test("cancelling an own event, on a page without fields", async ({
 
   await expect(notice(page, myEventNotices.noAnswer)).toBeVisible();
   await expect(button(page, "Отменете събитието")).toBeVisible();
+
+  await open(page, "/delete-account");
+  await button(page, "Изтрийте профила").click();
+
+  await expect(notice(page, accountNotices.noAnswer)).toBeVisible();
 });

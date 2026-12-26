@@ -9,7 +9,7 @@
 
 The app calls the database in 13 places, and each repeats the client, the time limit, the catch and the rule for the log. Three of them forgot something, so three failures leave no useful trace. The code that notices a lost connection in the browser is also written eight times.
 
-**Behaviour visible to callers does not change.** Pages, statuses and texts stay the same. Only the log changes, in three places that the owner approved.
+**Behaviour visible to callers does not change.** Pages, statuses and texts stay the same. Only the log changes, in three places that the owner approved. One answer differs on a wrongly set up site only: see "Risks" in design.md.
 
 ## What Changes
 
