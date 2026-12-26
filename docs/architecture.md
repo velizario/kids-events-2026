@@ -79,7 +79,7 @@ official sources ──► collection job (GitHub, daily) ┤
 9. Nothing typed is stored between steps, on the server or in the browser, and no answer to a POST is cached. React Router refuses a POST that comes from another site.
 10. All steps work without scripts, as complete pages. With them the page stays, the buttons are off while an answer is awaited, and what is typed stays in its fields. Either way the focus goes to what is new: `autofocus` moves it on a page from the server, and `app/lib/use-submission-steps.ts` in the browser.
 11. With scripts the preview has a place of its own in the browser's history. The open page remembers the last form in memory, so Back, like the preview's button, shows it filled in without asking the server. Forward then shows the form too, never an old preview. Leaving the page forgets it. The confirmation takes the preview's place, so Back from it shows an empty form.
-12. With scripts, a request that gets no answer or a 413 gives the form back with everything typed and a notice above it (`clientAction` in the route). Any other failure is the error page. If the connection is lost after the event was received, the confirmation still appears, without the promise of an email.
+12. With scripts, a request that gets no answer or a 413 gives the form back with everything typed and a notice above it (`clientAction` in the route, with `sendOrKeep()`). Any other failure is the error page. If the connection is lost after the event was received, the confirmation still appears, without the promise of an email.
 13. The kind of event is chosen with radio buttons. With scripts there is also a field to write or pick it in, kept at the same choice by `app/lib/use-written-kind.ts`. It has no name, so only the buttons are sent.
 14. „Безплатно“ isn't ticked at first. With scripts, ticking it switches both price fields off (`app/lib/use-free-tick.ts`), so a price typed before isn't sent, and a link to a mistake in them leads to the tick. Without scripts they stay on, and the server refuses a price together with „Безплатно“.
 
@@ -130,7 +130,7 @@ official sources ──► collection job (GitHub, daily) ┤
 2. `/sign-in` asks for the address and then for the code. `app/lib/sign-in-service.server.ts` has Supabase Auth send the code (10 seconds at most) and check it (3 seconds). The answer is the same whether there is an account or not. The log has a status and a code of the service, never the address, the code or the service's message.
 3. The two tokens go into the cookie `__Host-organiser`: `HttpOnly`, `Secure`, `SameSite=Lax`, 30 days. The middleware `withOrganiser` in `app/lib/organiser-session.server.ts` reads it for the pages that need it, renews tokens that run out within 30 seconds, sets or removes the cookie, and forbids storing the answer. If the service can't be reached, the cookie stays.
 4. The site reads the address from the token without checking its signature, only to show it and to fill it in. The database checks the token.
-5. `/my-events` shows what `my_events()` gives. A session that has ended leads to `/sign-in`. `/sign-out` ends the session at Supabase and removes the cookie, also when Supabase can't be reached. `/delete-account` asks once more and calls `delete_my_account()`.
+5. `/my-events` shows what `my_events()` gives, and the way to `/admin` if `is_admin()` says so. If that question fails, the page comes without it and the failure is logged. A session that has ended leads to `/sign-in`. `/sign-out` ends the session at Supabase and removes the cookie, also when Supabase can't be reached. `/delete-account` asks once more and calls `delete_my_account()`.
 6. While signed in, the form for sending an event (flow 7) uses the account's address whatever the request says. The event is still sent as a visitor. The address is also in a hidden field, so nothing is lost if the session ends meanwhile.
 7. Supabase counts tries by IP address, and all of them come from the Worker: ADR 0004.
 
@@ -149,7 +149,7 @@ official sources ──► collection job (GitHub, daily) ┤
 ### Flow 17: count visits
 1. After each answer, `workers/app.ts` asks `countedKinds()` in `app/domain/visit.ts` what it adds: a view for the list or an event, a visit if the request came from outside the site. Robots that say so, pages loaded in advance and errors add nothing.
 2. A click on the link to an organiser sends `POST /count-click` with `navigator.sendBeacon()`, which doesn't delay the link.
-3. `count_visits()` raises one number for each day and kind in `daily_counts`. Nothing about the visitor or the event is sent or stored. It runs in `waitUntil()`, and a failure is only logged. Without email settings there is no key, and nothing is counted.
+3. `count_visits()` raises one number for each day and kind in `daily_counts`. Nothing about the visitor or the event is sent or stored. It runs in `waitUntil()`, and a failure is only logged, with the ID of the request. Without email settings there is no key, and nothing is counted.
 4. `/admin` shows the totals from `admin_site_use()`.
 
 ### Flow 18: search engines
@@ -173,13 +173,14 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/routes/error-page.tsx` | Error page, for the shell and for each page |
 | `app/routes.ts`, `app/routes/` | Addresses, pages and endpoints |
 | `app/components/` | Parts of a page that only display what they are given |
-| `app/lib/supabase.server.ts` | Database client with an anonymous visitor's rights, and the time limit for its calls; server only |
+| `app/lib/supabase.server.ts` | Database client with an anonymous visitor's rights, and `callDatabase()`, the one way to call a function of the database: with a time limit, for who is signed in if there is a token, and with only a safe code after a failure. Four callers use the client themselves, because they log the database's message too: the list, an event's page, the health check and sending an event; server only |
 | `app/lib/events.server.ts` | Reads one page of event cards from the database; server only |
 | `app/lib/event-page.server.ts` | The same for a visitor's request: adds the time limit and logs a failure; server only |
 | `app/lib/event-details.server.ts` | Reads one event for a visitor's request, and tells "not found" from "failed"; server only |
 | `app/lib/form-fields.server.ts` | Reads the fields of a form from a request, up to a size; server only |
 | `app/lib/submission-request.server.ts` | Reads the form for sending an event from a request; server only |
 | `app/lib/answer-submission.server.ts`, `app/lib/submission-steps.ts` | The steps that the forms for sending and for changing an event share, on the server and in the browser |
+| `app/lib/send-or-keep.ts` | Notices in the browser that a request got no answer, and gives the page what was typed |
 | `app/lib/send-submission.server.ts` | Sends a checked event to the database, and logs a failure without anything typed; server only |
 | `app/lib/send-emails.server.ts` | Sends the emails that are due, and stores and logs what became of them; server only |
 | `app/lib/email-settings.server.ts` | The settings for emails, all or none; server only |
@@ -203,13 +204,13 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
-| `app/domain/` | What an event card holds, what an event's page holds, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, the colours of days and cards, which drawing an event has, checking email addresses and the email settings, turning texts into an email; shared by server and browser |
+| `app/domain/` | What an event card holds, what an event's page holds, the IDs of elements that several parts of a page need, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, the colours of days and cards, which drawing an event has, checking email addresses and the email settings, turning texts into an email; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
 | `supabase/seed.sql` | Made-up events and the hash of the local site key, for the local database only |
 | `collector/collect.ts` | One collection: the checks before it, which months, storing and the log; only the pipeline runs it |
 | `collector/collection-settings.ts`, `collector/sources.ts` | Check the job's settings, and list the known sources with their records and permissions |
-| `collector/source.ts`, `collector/page.ts` | What every reader gets and gives, and what they share for reading pages, dates, ages and addresses |
+| `collector/source.ts`, `collector/page.ts` | What every reader gets and gives, and what they share for reading pages, dates, ages and addresses and for grouping an event's dates |
 | `collector/database-error.ts` | Puts into words why a call to the database failed, for the jobs on GitHub |
 | `collector/fetch-page.ts` | Gets a source's pages slowly and honestly |
 | `collector/puppet-theatre.ts`, `collector/opera.ts`, `collector/theatre-sofia.ts` | Read the pages of one source each |

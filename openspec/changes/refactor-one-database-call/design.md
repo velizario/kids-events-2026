@@ -61,6 +61,14 @@ Each step leaves every test green and could be released alone: the pinning tests
 - [A listed site whose database address is missing or wrong answers for the file for search engines with 503 and a log entry, where it now gives an unhandled 500] → it follows from the helper's catch. Deployment checks the settings, and both mean "try again later" to a search engine.
 - [Somebody calls the client directly again] → `docs/architecture.md` names the helper and the four exceptions.
 
+## Decisions made while building
+
+- **The report of the code review wasn't in the repository.** `docs/health/code-review.md` is neither in git nor in the working folder. Its text was taken from the record of the session that wrote it, and is still not committed. If the owner changed it afterwards, those changes are missing here.
+- **`admin_not_checked` is the name of the new log entry.** If it is wrong: one word in `app/lib/admin.server.ts` and its test.
+- **Six tests pin today's behaviour and were never seen failing:** four in `tests/browser/lost-connection.spec.ts`, one for a review in an unexpected form, and the whole log entry of a failed sitemap. The three tests of the changed log entries were seen failing first.
+- **The pages of the admin and for deleting an account have no browser test of a lost connection.** They use the same helper with a fixed answer and keep no typed text. If wrong: the error page instead of a notice.
+- **A gap that was there before and stays:** the page of an organiser's own event loads again after each step (`shouldRevalidate`). If the connection is still lost then, the error page comes instead of the notice. Changing that would change behaviour, so it needs a decision of its own.
+
 ## Personal data
 
 None is newly stored, shown or logged. The access token goes only into the header of the call, as before. The new log entries hold a name, a request ID and a code of the database.
