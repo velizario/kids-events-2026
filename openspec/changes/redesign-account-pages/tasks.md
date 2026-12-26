@@ -32,7 +32,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 2.2: Final check
 
-- [ ] 2.2 Run the test files this change concerns together, `npm run lint`, `npm run typecheck` and `openspec validate --all --strict`. The test budget leaves the full verify command, browser, database and built-site suites to the pull request's pipeline. Write the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the account pages`
+- [x] 2.2 Run the test files this change concerns together, `npm run lint`, `npm run typecheck` and `openspec validate --all --strict`. The test budget leaves the full verify command, browser, database and built-site suites to the pull request's pipeline. Write the decisions made while building into `design.md`. Verify: all pass. Commit: `NOKEY: Finish the redesign of the account pages`
 
 ## Workflow follow-up
 

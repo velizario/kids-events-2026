@@ -31,6 +31,16 @@ Proposed, not seen by the owner:
 12. **`EventDetailsView` gets a choice for the wide layout,** apart from `isPreview`, so that the preview while sending an event stays one column.
 13. **`Part` loses its flag for the admin's page:** its space comes from the page around it. The IDs that links lead to stay.
 
+## Decisions made while building
+
+- **The description on the admin's pages stays below the card,** as on the public page, although the mockup had it in the right column. The box says „Ето как ще изглежда страницата му“, so it should look like that. If wrong: one layout more in `event-details.tsx`.
+- **Deleting an account and the step for the code have the width of sign-in** (600 px in line with the header). The mockup showed only the first step wide. If wrong: a class.
+- **„Към всички събития“ keeps its words.** The mockup said „Обратно към…“, but the texts were to stay. If wrong: one text.
+- **Every part of these pages now has its ID,** not only on the admin's pages. It replaces the flag of decision 13. If wrong: nothing breaks.
+- **The dot between state and date in the admin's search is a full stop now,** because `docs/design.md` rules such dots out and named this one for this change.
+- **No subagents for building:** seven tasks, below the eight from which they are required. The final review is by a fresh agent.
+- **Tests never seen failing:** in "Something waits", the test data was corrected in the same step as the code was written. The test had failed before, for lack of any number. All other new tests failed for the right reason first.
+
 ## Personal data
 
 Nothing new. An organiser sees their own address and events, and the admin what they see today. The new column is the kind of an event.
