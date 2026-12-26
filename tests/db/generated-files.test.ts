@@ -9,13 +9,28 @@ it.each(Object.values(generatedFiles))(
   ({ path, command, generate }) => {
     const file = locate(path);
     const committed = existsSync(file) ? readFileSync(file, "utf8") : "";
+    const generated = generate();
 
     // Not `toBe` on the texts: a failure would print thousands of lines.
     expect(
-      generate() === committed,
+      generated === committed,
       `${path} doesn't match the local database. Run "${command}" and commit the file. ` +
         `A local database with other migrations, for example from another branch, ` +
-        `also causes this: "npm run db:reset" repairs that.`,
+        `also causes this: "npm run db:reset" repairs that, but deletes local data.\n` +
+        firstDifference(committed, generated),
     ).toBe(true);
   },
 );
+
+/** The first line in which the two texts differ, as each of them has it. */
+function firstDifference(committed: string, generated: string) {
+  const file = committed.split("\n");
+  const database = generated.split("\n");
+  const found = database.findIndex((line, index) => line !== file[index]);
+  // Without one, the file only has more lines.
+  const index = found === -1 ? database.length : found;
+  const quoted = (line: string | undefined) =>
+    line === undefined ? "no such line" : JSON.stringify(line);
+  return `Line ${index + 1} in the file: ${quoted(file[index])}
+Line ${index + 1} from the database: ${quoted(database[index])}`;
+}
