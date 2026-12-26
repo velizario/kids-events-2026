@@ -8,7 +8,7 @@
 
 ### Task 1.2: Built files
 
-- [ ] 1.2 In `tests/built/built-site.test.ts`, first add a test that a script, a style file, the icon and the redirect to HTTPS have both headers (scenarios "The site's own files" and "Address without encryption"), then add them to `public/_headers`. Verify with `npm run verify:built`. Commit: `NOKEY: Forbid frames and type guessing for the built files`
+- [x] 1.2 In `tests/built/built-site.test.ts`, first add a test that a script, a style file, the icon and the redirect to HTTPS have both headers (scenarios "The site's own files" and "Address without encryption"), then add them to `public/_headers`. Verify with `npm run verify:built`. Commit: `NOKEY: Forbid frames and type guessing for the built files`
 
 ### Task 1.3: Final check
 
