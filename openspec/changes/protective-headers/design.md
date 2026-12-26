@@ -28,3 +28,8 @@ None is stored or shown.
 ## Rollback plan
 
 Revert the commit and deploy. Browsers don't remember either header.
+
+## Decisions made while building
+
+- **The deployment's check of the live site doesn't look for these headers.** The tests of the built site do. If Cloudflare ever dropped them, nobody would be told.
+- **The redirect to HTTPS is tested on the built site,** because only there a test can already ask without encryption.

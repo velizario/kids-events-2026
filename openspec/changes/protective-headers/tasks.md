@@ -12,4 +12,4 @@
 
 ### Task 1.3: Final check
 
-- [ ] 1.3 Run lint, typecheck and `openspec validate --all --strict`; the pipeline of the pull request runs the full verify command and the slow suites. Commit: `NOKEY: Finish the protective headers`
+- [x] 1.3 Run lint, typecheck and `openspec validate --all --strict`; the pipeline of the pull request runs the full verify command and the slow suites. Commit: `NOKEY: Finish the protective headers`
