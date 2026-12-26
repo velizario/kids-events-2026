@@ -97,6 +97,10 @@ async function expectUnlisted(
   expect(response.status).toBe(status);
   expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   expect(response.headers.get("referrer-policy")).toBe("same-origin");
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(response.headers.get("content-security-policy")).toBe(
+    "frame-ancestors 'none'",
+  );
   expect(response.headers.get("content-type")?.split(";")[0] ?? null).toBe(
     contentType,
   );
@@ -111,7 +115,7 @@ test.each([
   ["the health check", "/health", 200, JSON_TYPE, "no-store"],
   ["an unknown address", "/nyama-takava", 404, HTML, null],
 ])(
-  "%s must not be listed and doesn't pass on the address",
+  "%s must not be listed or framed and doesn't pass on the address",
   async (_name, address, status, contentType, cacheControl) => {
     database.answerWithEvents([event]);
     if (address === "/health") {
