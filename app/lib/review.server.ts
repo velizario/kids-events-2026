@@ -1,7 +1,7 @@
 import type { Decision, EventReview, Verdict } from "../domain/review";
 import { type DetailsRow, toDetails } from "./event-details.server";
-import { codeForLog, logFailure } from "./log.server";
-import { createSupabaseClient } from "./supabase.server";
+import { logFailure } from "./log.server";
+import { callDatabase } from "./supabase.server";
 
 /** What `submission_for_review()` gives; the generated types only say JSON. */
 type ReviewRow = DetailsRow & {
@@ -40,21 +40,24 @@ export async function loadReview(
   eventId: string,
   signal: AbortSignal,
 ): Promise<LoadedReview> {
-  let code: string | undefined;
-  try {
-    const { data, error } = await createSupabaseClient()
-      .rpc("submission_for_review", { site_key: siteKey, wanted_id: eventId })
-      .abortSignal(signal);
-    if (!error) {
-      return data === null
-        ? { status: "notFound" }
-        : { status: "found", review: toReview(data as unknown as ReviewRow) };
+  const { data, failure } = await callDatabase(
+    (client) =>
+      client.rpc("submission_for_review", {
+        site_key: siteKey,
+        wanted_id: eventId,
+      }),
+    { signal },
+  );
+  if (!failure) {
+    if (data === null) return { status: "notFound" };
+    try {
+      const review = toReview(data as unknown as ReviewRow);
+      return { status: "found", review };
+    } catch {
+      // A row in an unexpected form, of which nothing is logged.
     }
-    code = codeForLog(error.code);
-  } catch {
-    // Not the exception's text: nobody knows what it holds.
   }
-  logFailure(request, { event: "review_not_loaded", code });
+  logFailure(request, { event: "review_not_loaded", code: failure?.code });
   return { status: "failed" };
 }
 
@@ -70,24 +73,20 @@ export async function decide(
   { verdict, reason }: { verdict: Verdict; reason: string },
   signal: AbortSignal,
 ): Promise<Outcome> {
-  let code: string | undefined;
-  try {
-    const { data, error } = await createSupabaseClient()
-      .rpc("decide_submission", {
+  const { data, failure } = await callDatabase(
+    (client) =>
+      client.rpc("decide_submission", {
         site_key: siteKey,
         wanted_id: eventId,
         verdict,
         reason,
-      })
-      .abortSignal(signal);
-    const outcome = error ? undefined : OUTCOMES.get(data);
-    if (outcome) return outcome;
-    // An error's message could repeat the reason.
-    code = codeForLog(error?.code);
-  } catch {
-    // As above.
-  }
-  logFailure(request, { event: "decision_failed", code });
+      }),
+    { signal },
+  );
+  // An answer that isn't known is a failure too.
+  const outcome = OUTCOMES.get(data);
+  if (outcome) return outcome;
+  logFailure(request, { event: "decision_failed", code: failure?.code });
   return "failed";
 }
 

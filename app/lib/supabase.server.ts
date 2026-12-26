@@ -35,6 +35,10 @@ export type DatabaseCall<T> = (
  * Without a `signal` the call has a time limit of its own. Never throws, and
  * logs nothing: whoever calls does that. A failure holds only what is safe to
  * log.
+ *
+ * The list, an event's page, the health check and sending an event call the
+ * client themselves: they log the database's message too. It isn't given here,
+ * because elsewhere it could hold what somebody typed.
  */
 export async function callDatabase<T>(
   run: DatabaseCall<T>,
