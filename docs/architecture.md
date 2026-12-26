@@ -204,6 +204,7 @@ official sources ──► collection job (GitHub, daily) ┤
 | `app/lib/use-scripts-run.ts` | Tells whether scripts run, for what only works with them |
 | `app/lib/log.server.ts` | Structured log entry for a failure; server only |
 | `app/lib/database.types.ts` | Database types, written by `npm run db:types`; never edited by hand |
+| `supabase/schema.sql` | The database's schema `public` as the migrations leave it, written by `npm run db:schema`; never edited by hand |
 | `app/domain/` | What an event card holds, what an event's page holds, the IDs of elements that several parts of a page need, the calendar file of a performance, grouping cards and performances by day, what the list becomes when more cards arrive, checking page numbers, moments and event IDs from addresses, checking an event that a visitor sends and turning it into a preview, checking the reason for refusing one, reading and writing filters in an address, the colours of days and cards, which drawing an event has, checking email addresses and the email settings, turning texts into an email; shared by server and browser |
 | `app/texts/` | Interface text, kept apart from code |
 | `supabase/migrations/` | Database changes |
@@ -334,7 +335,7 @@ On every pull request:
 |---|---|---|
 | `aidd-checks.yml` | `build-and-test` | `npm run verify` |
 | `aidd-checks.yml` | `openspec-validate` | checks the specs and changes |
-| `project-checks.yml` | `database` | reserves the database's ports and starts a new local Supabase, then `npm run verify:db`; two machines each run half of the test files |
+| `project-checks.yml` | `database` | reserves the database's ports and starts a new local Supabase, then `npm run verify:db`, which also compares the generated types and schema with the database; two machines each run half of the test files |
 | `project-checks.yml` | `browser` | installs Chromium, then `npm run verify:browser`; keeps Playwright's traces for 7 days if it fails |
 | `project-checks.yml` | `built-site` | `npm run verify:built`: builds the site, serves the build with a stand-in database and runs `checkSite()` on it |
 
