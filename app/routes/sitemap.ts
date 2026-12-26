@@ -1,18 +1,21 @@
 import { LISTED_PAGES } from "../domain/listing";
-import { causeOf } from "../lib/events.server";
 import { requireListed } from "../lib/listed-setting.server";
 import { logFailure } from "../lib/log.server";
-import { createSupabaseClient, DATABASE_TIMEOUT_MS } from "../lib/supabase.server";
+import { callDatabase } from "../lib/supabase.server";
 import type { Route } from "./+types/sitemap";
 
 /** The addresses of all public pages and upcoming events, for search engines. */
 export async function loader({ request }: Route.LoaderArgs) {
   requireListed();
-  const { data, error } = await createSupabaseClient()
-    .rpc("upcoming_event_ids", { as_of: new Date().toISOString() })
-    .abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS));
-  if (error || !Array.isArray(data)) {
-    logFailure(request, { event: "sitemap_failed", ...causeOf(error) });
+  const { data, failure } = await callDatabase((client) =>
+    client.rpc("upcoming_event_ids", { as_of: new Date().toISOString() }),
+  );
+  if (failure || !Array.isArray(data)) {
+    logFailure(request, {
+      event: "sitemap_failed",
+      code: failure?.code,
+      reason: "unexpected answer",
+    });
     return new Response(null, {
       status: 503,
       headers: { "Cache-Control": "no-store" },

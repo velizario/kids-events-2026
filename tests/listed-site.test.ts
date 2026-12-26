@@ -108,3 +108,16 @@ test("Harmful text: no script runs, and the data stays readable", async () => {
     },
   ]);
 });
+
+test("the database fails: no file, and the log has the request's ID and the code", async () => {
+  app.database.failFunction("upcoming_event_ids");
+  const response = await fetch(new URL("/sitemap.xml", app.siteUrl), {
+    headers: { "cf-ray": "test-ray-1" },
+  });
+  expect(response.status).toBe(503);
+  const logged = () =>
+    /\{"event":"sitemap_failed".*\}/.exec(app.logged.join("\n"))?.[0] ?? "{}";
+  await expect
+    .poll(() => JSON.parse(logged()))
+    .toMatchObject({ requestId: "test-ray-1", code: "XX000" });
+});

@@ -92,3 +92,15 @@ test("a click counts only from the site's own page", async () => {
   await settle();
   expect(counted()).toEqual(["click"]);
 });
+
+test("counting fails: the page is there, and the log has the request's ID and the code", async () => {
+  app.database.failFunction("count_visits");
+  expect(await ask(EVENT, { "cf-ray": "test-ray-1" })).toBe(200);
+  const logged = () =>
+    /\{"event":"count_failed".*\}/.exec(app.logged.join("\n"))?.[0] ?? "{}";
+  await expect.poll(() => JSON.parse(logged())).toEqual({
+    event: "count_failed",
+    requestId: "test-ray-1",
+    code: "XX000",
+  });
+});
