@@ -309,7 +309,7 @@ function Finding({
               </a>
               <p className="text-muted">
                 {adminStates[event.state]}
-                {event.startsAt && " · "}
+                {event.startsAt && ". "}
                 <Day startsAt={event.startsAt} asOf={asOf} />
               </p>
             </li>

@@ -28,7 +28,7 @@ The scenarios are in this change's `specs/`. "Look" means: compare with `mockup.
 
 ### Task 2.1: Documents
 
-- [ ] 2.1 Update `docs/design.md` (which pages have the whole style, the opening, own events, marks of states, numbers, the admin's page, widths) and what is no longer true in `docs/architecture.md`. Verify: every file and value they name exists; `openspec validate --all --strict`. Commit: `NOKEY: Describe the design of the account pages`
+- [x] 2.1 Update `docs/design.md` (which pages have the whole style, the opening, own events, marks of states, numbers, the admin's page, widths) and what is no longer true in `docs/architecture.md`. Verify: every file and value they name exists; `openspec validate --all --strict`. Commit: `NOKEY: Describe the design of the account pages`
 
 ### Task 2.2: Final check
 
